@@ -198,6 +198,8 @@ const PRESETS=[
  {id:'pianobar',instrument:'piano',name:'Piano de bar',note:'Honky-tonk: un chorus leve que desafina, cinta y sala pequeña.',
   rig:{on:true,instrument:'piano',out:0,stomps:[st('chorus',{rate:1.5,depth:3,mix:3.5}),st('eq4',{hpf:60,low:-2,mid:2,midf:1500,high:1,level:0}),st('tape',{drive:4,warmth:5,level:0}),null],amp:null,cab:null,racks:[rk('room',{size:8,decay:800,predelay:5,mix:16}),null]}},
  // Batería
+ {id:'tomvivo',instrument:'drums',name:'Tom · mezcla en vivo',note:'Como en la serie de Cristian Villanueva: puerta suave que actúa como expansor (deja la resonancia y no deja pasar el ride), EQ que limpia y define, y compresión 5:1 solo para los picos.',
+  rig:{on:true,instrument:'drums',out:0,stomps:[st('gate',{threshold:-45,release:0.35,depth:-15}),st('eq4',{hpf:70,low:0,mid:-3,midf:400,high:1.5,level:0}),st('comp',{threshold:-18,ratio:5,level:5.5}),null],amp:null,cab:null,racks:[rk('room',{size:6,decay:600,predelay:3,mix:10}),null]}},
  {id:'bateriarock',instrument:'drums',name:'Batería rock',note:'EQ con pegada, compresor de bus con ataque lento para que pase el golpe y una sala.',
   rig:{on:true,instrument:'drums',out:0,stomps:[st('eq4',{hpf:30,low:2,mid:-2,midf:450,high:2,level:0}),st('buscomp',{threshold:-20,ratio:4,attack:30,release:200,makeup:3,mix:100}),null,null],amp:null,cab:null,racks:[rk('room',{size:10,decay:900,predelay:6,mix:15}),null]}},
  {id:'bateria88',instrument:'drums',name:'Batería thrash · 1988',note:'Graves y agudos arriba, medios muy abajo, compresión fuerte y una sala corta y seca.',

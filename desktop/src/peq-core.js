@@ -72,6 +72,11 @@ const PRESETS=[
   bands:[{type:'lowcut',model:'clean',freq:128,slope:24,q:0.707},{type:'bell',model:'clean',freq:200,gain:0,q:1.2},{type:'bell',model:'clean',freq:900,gain:-3,q:1.2},{type:'bell',model:'clean',freq:3000,gain:-2,q:1.4},{type:'highshelf',model:'clean',freq:8000,gain:3,q:1}]},
  {id:'caja-abajo',name:'Caja abajo · bordona',note:'Corte en 128 Hz, menos medios-agudos para evitar lo metálico y agudos arriba para el chasquido de la bordona. Revisa la polaridad junto a la caja de arriba.',
   bands:[{type:'lowcut',model:'clean',freq:128,slope:24,q:0.707},{type:'bell',model:'clean',freq:2500,gain:-3,q:1.4},{type:'highshelf',model:'clean',freq:8000,gain:4,q:1}]},
+ // Toms y overheads de la misma serie: limpiar graves, despejar medios y no abusar de los agudos (resaltan platillos y caja).
+ {id:'toms',name:'Toms · mezcla en vivo',note:'Corte bajo 70 Hz, −3 dB en 400 Hz para definir y apenas +1,5 dB de ataque arriba: más agudos traerían platillos y caja.',
+  bands:[{type:'lowcut',model:'clean',freq:70,slope:24,q:0.707},{type:'bell',model:'clean',freq:400,gain:-3,q:1.3},{type:'highshelf',model:'clean',freq:5000,gain:1.5,q:1}]},
+ {id:'overheads',name:'Overheads',note:'Corte bajo 180 Hz para que no entre el bombo, −1,5 dB en 3 kHz para suavizar el ataque de los toms y brillo moderado arriba.',
+  bands:[{type:'lowcut',model:'clean',freq:180,slope:24,q:0.707},{type:'bell',model:'clean',freq:3000,gain:-1.5,q:1},{type:'highshelf',model:'master',freq:10000,gain:1,q:1}]},
  {id:'voz',name:'Voz clara',note:'Corte bajo 90 Hz, −2 dB en 300 Hz (barro), +2 dB en 3 kHz (presencia) y aire arriba de 10 kHz.',
   bands:[{type:'lowcut',model:'clean',freq:90,slope:24,q:0.7},{type:'bell',model:'brit',freq:300,gain:-2,q:1.2},{type:'bell',model:'brit',freq:3000,gain:2,q:1},{type:'highshelf',model:'master',freq:10000,gain:2,q:1}]},
  {id:'guitarra',name:'Guitarra en la mezcla',note:'Corte bajo 100 Hz para dejar sitio al bajo y al bombo, −2 dB en 400 Hz y algo de mordida en 2,5 kHz.',
