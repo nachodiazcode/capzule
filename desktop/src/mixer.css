@@ -1,0 +1,73 @@
+/* Mezclador: consola inferior. Tiras de aluminio oscuro, fader con tapa metálica sobre escala en dB,
+   medidor segmentado verde → ámbar → rojo y paneo que se llena desde el centro. */
+#desktopMixer{--mx-bg:#121417;--mx-strip:#1f2328;--mx-strip-2:#191c20;--mx-edge:#2c3238;--mx-groove:#07080a;--mx-text:var(--text,#d9dcdf);--mx-dim:#7d868f;--mx-lcd:#0b0d0f;--mx-lcd-text:#9fe0b0;
+ --mx-green:#3fcf6e;--mx-amber:#e9b13c;--mx-red:#ef4b3f;--mx-body:136px;
+ flex:0 0 var(--dock-h,296px);min-height:0;display:flex;flex-direction:column;border-top:1px solid #000;background:radial-gradient(120% 140% at 50% 0,#1b1e22,var(--mx-bg));box-shadow:inset 0 1px #ffffff12}
+#desktopMixer[hidden]{display:none}
+.mixer-toolbar{height:30px;flex:0 0 30px;padding:0 16px;display:flex;align-items:center;gap:14px;font-size:11px;color:var(--mx-dim)}
+.mixer-toolbar strong{letter-spacing:.18em;color:var(--mx-text);font-size:10px}
+.mixer-toolbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixer-toolbar button{background:none;border:1px solid #ffffff1a;color:var(--mx-dim);border-radius:5px;padding:2px 10px;font-size:11px;cursor:pointer}
+.mixer-toolbar button:hover{color:var(--mx-text);border-color:#ffffff33}
+#mixerStrips{flex:1;min-height:0;display:flex;align-items:stretch;gap:4px;padding:2px 16px 12px;overflow-x:auto;overflow-y:hidden}
+#mixerEmpty{align-self:center;margin:0 24px;color:var(--mx-dim);font-size:12px}
+
+.mixer-strip{--track:#4f8fd6;position:relative;flex:0 0 88px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0 6px 9px;border-radius:7px;
+ background:linear-gradient(var(--mx-strip),var(--mx-strip-2));box-shadow:inset 0 0 0 1px var(--mx-edge),inset 0 1px #ffffff10;overflow:hidden}
+.mixer-strip::before{content:"";align-self:stretch;margin:0 -6px;height:3px;background:var(--track);box-shadow:0 0 10px color-mix(in srgb,var(--track) 60%,transparent)}
+.mixer-strip.selected{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--track) 70%,#fff 0%),inset 0 1px #ffffff10,0 0 0 1px color-mix(in srgb,var(--track) 35%,transparent)}
+.mixer-strip.silent .mixer-body{opacity:.4}
+.mixer-head{width:100%;display:flex;align-items:baseline;gap:5px;min-width:0}
+.mixer-num{font:600 9px ui-monospace,Menlo,monospace;color:var(--mx-dim);flex:none}
+.mixer-name{flex:1;min-width:0;background:none;border:0;padding:0;color:var(--mx-text);font-size:11px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mixer-master .mixer-name{cursor:default;letter-spacing:.16em;font-size:10px;text-align:center}
+
+/* Paneo: barra con marca central; el color va del centro al valor (variables --pl y --pr). */
+.mixer-pan{width:100%;display:grid;justify-items:center;gap:2px}
+.mixer-pan input{-webkit-appearance:none;appearance:none;width:100%;height:12px;margin:0;background:none;cursor:ew-resize}
+.mixer-pan input::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+ background:linear-gradient(to right,transparent calc(50% - .5px),#ffffff55 calc(50% - .5px) calc(50% + .5px),transparent 0),
+ linear-gradient(to right,var(--mx-groove) var(--pl,50%),var(--track) var(--pl,50%) var(--pr,50%),var(--mx-groove) var(--pr,50%))}
+.mixer-pan input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:12px;margin-top:-4px;border-radius:2px;background:linear-gradient(#f1f3f5,#9aa3ab);box-shadow:0 1px 2px #000a}
+.mixer-pan output{font:9px ui-monospace,Menlo,monospace;color:var(--mx-dim);font-variant-numeric:tabular-nums;line-height:1}
+
+/* Cuerpo: escala · fader · medidor. El fader es un range horizontal girado, así su tapa se puede dibujar. */
+.mixer-body{position:relative;height:var(--mx-body);flex:none;display:flex;align-items:stretch;justify-content:center;gap:5px}
+.mixer-scale{position:relative;width:18px}
+.mixer-scale span{position:absolute;right:0;transform:translateY(50%);font:8px ui-monospace,Menlo,monospace;color:var(--mx-dim);line-height:1;white-space:nowrap}
+.mixer-scale span::after{content:"";display:inline-block;width:3px;height:1px;margin-left:2px;vertical-align:middle;background:#ffffff40}
+.mixer-scale span.zero{color:var(--mx-text)}
+.mixer-fader-box{position:relative;width:30px}
+.mixer-fader-box::before{content:"";position:absolute;left:50%;top:7px;bottom:7px;width:4px;transform:translateX(-50%);border-radius:2px;background:var(--mx-groove);box-shadow:inset 0 1px 2px #000,0 1px #ffffff12}
+.mixer-fader{-webkit-appearance:none;appearance:none;position:absolute;left:50%;top:50%;width:var(--mx-body);height:30px;margin:0;background:none;transform:translate(-50%,-50%) rotate(-90deg);cursor:ns-resize}
+.mixer-fader::-webkit-slider-runnable-track{height:30px;background:none}
+.mixer-fader::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:30px;border-radius:3px;
+ background:linear-gradient(to right,#6c747c,#e7ebee 30%,#c9cfd4 44%,#1c1f22 46% 54%,#c9cfd4 56%,#e7ebee 70%,#6c747c);box-shadow:0 2px 4px #000c,inset 0 0 0 1px #00000040}
+.mixer-fader:focus-visible{outline:none}
+.mixer-fader:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent,#3d9be9),0 2px 4px #000c}
+.mixer-meter{position:relative;width:7px;border-radius:2px;overflow:hidden;
+ background:linear-gradient(to top,var(--mx-green) 0 66%,var(--mx-amber) 66% 86%,var(--mx-red) 86%)}
+.mixer-meter::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to top,transparent 0 3px,#0d0f12 3px 4px)}
+.mixer-meter i{position:absolute;left:0;right:0;top:0;height:100%;background:var(--mx-groove);transition:height 40ms linear}
+.mixer-meters{display:flex;gap:2px}
+
+.mixer-db{min-width:56px;padding:3px 0;border-radius:4px;background:var(--mx-lcd);box-shadow:inset 0 1px 3px #000;text-align:center;font:600 10px ui-monospace,Menlo,monospace;color:var(--mx-lcd-text);font-variant-numeric:tabular-nums}
+.mixer-buttons{display:flex;gap:5px}
+.mixer-buttons button{width:30px;height:20px;padding:0;border-radius:4px;border:0;background:linear-gradient(#353b42,#2a2f35);box-shadow:inset 0 1px #ffffff1a,0 1px 2px #0008;color:#aeb6be;font-size:10px;font-weight:800;cursor:pointer}
+.mixer-buttons button:hover{color:var(--mx-text)}
+.mixer-buttons [data-mix=mute].active{background:var(--mute,#e2a234);color:#1b1d20;box-shadow:0 0 10px #e2a23466}
+.mixer-buttons [data-mix=solo].active{background:var(--solo,#e9d84a);color:#1b1d20;box-shadow:0 0 10px #e9d84a66}
+.mixer-lr{height:20px;display:flex;align-items:center;font:600 9px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--mx-dim)}
+
+/* Master: justo después de las pistas, fijo al borde derecho cuando hay muchas. */
+.mixer-master{--track:#e7ebee;flex-basis:100px;position:sticky;right:0;margin-left:10px;background:linear-gradient(#262b31,#1c2025)}
+.mixer-master::after{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:1px;background:#ffffff14}
+.mixer-master .mixer-db{color:#f3f5f7}
+.mixer-pan-spacer{height:26px}
+
+.mixer-strip button:focus-visible,.mixer-pan input:focus-visible,#mixerToggle:focus-visible,.mixer-toolbar button:focus-visible{outline:2px solid var(--accent,#3d9be9);outline-offset:2px}
+#mixerToggle{background:none;border:1px solid transparent;border-radius:4px;color:var(--text-dim,#8a9198);font:inherit;padding:1px 8px;margin-right:12px;cursor:pointer}
+#mixerToggle:hover{color:var(--text,#d9dcdf);border-color:#ffffff24}
+#mixerToggle.active{color:var(--text,#d9dcdf);background:#ffffff12;border-color:#ffffff24}
+#mixerToggle kbd{font:10px ui-monospace,Menlo,monospace;opacity:.7;margin-left:4px}
+@media (prefers-reduced-motion:reduce){.mixer-meter i{transition:none}}

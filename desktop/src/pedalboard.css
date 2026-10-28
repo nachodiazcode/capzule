@@ -1,0 +1,67 @@
+/* Pedalera: vista desde arriba sobre piso de madera, pedales metálicos unidos por cables de instrumento. */
+#desktopPedalboard{flex:0 0 var(--dock-h,296px)!important;background:#2a1d13!important}
+#pedalCards{height:calc(100% - 34px);box-sizing:border-box;display:flex!important;align-items:center;gap:0!important;padding:14px 22px!important;overflow-x:auto;overflow-y:hidden;
+ background:radial-gradient(130% 120% at 50% 0,transparent 45%,#0009),repeating-linear-gradient(90deg,#00000030 0 1px,transparent 1px 132px),
+ repeating-linear-gradient(90deg,#7b5634 0 41px,#6e4c2e 41px 83px,#835c3a 83px 132px)}
+.stomp-jack-board{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font:700 9px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#f3e3cc;opacity:.75;text-shadow:0 1px 2px #000}
+.stomp-cable{flex:0 0 26px;height:6px;border-radius:3px;background:linear-gradient(#3a3a3a,#111 60%,#2a2a2a);box-shadow:0 3px 4px #0008;position:relative}
+.stomp-cable::before,.stomp-cable::after{content:"";position:absolute;top:-3px;width:7px;height:12px;border-radius:2px;background:linear-gradient(90deg,#9aa1a8,#e3e7ea,#8d949b)}
+.stomp-cable::before{left:-2px}.stomp-cable::after{right:-2px}
+
+.effect-pedal.stomp{--c:#3c6fb0;--ink:#f4f6f8;--knob:#151515;position:relative;flex:0 0 172px!important;height:228px!important;padding:0!important;border:0!important;border-radius:12px!important;color:var(--ink);
+ background:linear-gradient(155deg,color-mix(in srgb,var(--c) 70%,#fff) 0%,var(--c) 22%,color-mix(in srgb,var(--c) 78%,#000) 100%)!important;
+ box-shadow:0 14px 22px #000b,0 2px 0 color-mix(in srgb,var(--c) 50%,#000),inset 0 1px #ffffff70,inset 0 -2px #0004!important;display:flex;flex-direction:column;align-items:center}
+.effect-pedal.stomp:not(.pedal-on){filter:saturate(.75) brightness(.86)}
+.stomp-eq{--c:#c7cdd3;--ink:#1d2125}.stomp-drive{--c:#e2742c;--ink:#1a1209}.stomp-comp{--c:#2f5fa8}.stomp-delay{--c:#365245}.stomp-verb{--c:#7cc3d8;--ink:#0f2329}
+.effect-pedal.stomp.stomp-eq{--c:#c7cdd3;--ink:#1d2125;--knob:#1d2125}
+.effect-pedal.stomp.stomp-drive{--c:#e2742c;--ink:#1a1209}
+.effect-pedal.stomp.stomp-comp{--c:#2f5fa8;--ink:#eef3fa}
+.effect-pedal.stomp.stomp-delay{--c:#3e6a55;--ink:#eaf3ee}
+.effect-pedal.stomp.stomp-verb{--c:#6fb6cb;--ink:#0f2329}
+.stomp-screw{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f1f1f1,#8c8c8c 60%,#4a4a4a);box-shadow:inset 0 0 0 1px #0004}
+.stomp-screw::after{content:"";position:absolute;left:1px;right:1px;top:3px;height:1px;background:#0006;transform:rotate(35deg)}
+.stomp-screw.a{top:7px;left:7px}.stomp-screw.b{top:7px;right:7px}.stomp-screw.c{bottom:7px;left:7px}.stomp-screw.d{bottom:7px;right:7px}
+.stomp-jack{position:absolute;top:34px;width:9px;height:18px;background:linear-gradient(#cfd4d8,#7d848a);border-radius:2px;box-shadow:0 1px 2px #0008}
+.stomp-jack.in{right:-6px}.stomp-jack.out{left:-6px}
+.effect-pedal.stomp .pedal-led{position:absolute;top:12px;left:50%;margin-left:-5px;width:10px;height:10px;border-radius:50%;background:#4a1310;box-shadow:inset 0 1px 2px #000}
+.effect-pedal.stomp.pedal-on .pedal-led{background:radial-gradient(circle at 40% 35%,#ffb3a8,#ff3b2a 60%);box-shadow:0 0 10px #ff3b2a,0 0 2px #fff}
+.stomp-face{margin-top:30px;width:100%;min-height:78px;display:flex;justify-content:center;align-items:flex-start;gap:6px;padding:0 10px;box-sizing:border-box;flex-wrap:wrap}
+.stomp-knob{display:grid;justify-items:center;gap:2px;width:46px}
+.stomp-knob-dial{--t:.5;position:relative;width:36px;height:36px;border-radius:50%;cursor:ns-resize;touch-action:none;
+ background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--knob) 60%,#888),var(--knob) 65%);box-shadow:0 3px 5px #000a,0 0 0 2px #0002,inset 0 1px #ffffff3a}
+.stomp-knob-dial::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 225deg,color-mix(in srgb,var(--ink) 55%,transparent) calc(var(--t) * 270deg),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);opacity:.75}
+.stomp-knob-dial i{position:absolute;left:50%;top:4px;width:3px;height:12px;margin-left:-1.5px;border-radius:2px;background:#f6f6f6;transform-origin:50% 14px;transform:rotate(calc(-135deg + var(--t) * 270deg))}
+.stomp-knob-dial:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.stomp-knob span{font:800 8px -apple-system,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.stomp-knob output{font:9px ui-monospace,Menlo,monospace;color:var(--ink);opacity:0;transition:opacity .15s;white-space:nowrap}
+.stomp:hover .stomp-knob output,.stomp-knob-dial.active+span+output,.stomp-knob-dial:focus-visible+span+output{opacity:.85}
+.stomp-eq .stomp-face{flex-direction:column;align-items:center}
+.stomp-eq{cursor:default}
+button.stomp-eq{display:flex;gap:5px;align-items:stretch;height:58px;padding:6px 8px;border:0;border-radius:4px;background:#14171a;box-shadow:inset 0 2px 4px #000;cursor:pointer}
+button.stomp-eq i{position:relative;width:5px;border-radius:2px;background:#30363c}
+button.stomp-eq i::after{content:"";position:absolute;left:-3px;top:calc(var(--g) * 100% - 3px);width:11px;height:6px;border-radius:1px;background:linear-gradient(#f4f4f4,#a9aeb3)}
+.stomp-eq-label{font:600 8px -apple-system,sans-serif;letter-spacing:.06em;color:var(--ink);opacity:.7;margin-top:3px}
+.stomp-name{margin-top:auto;display:grid;justify-items:center;gap:1px;padding-bottom:4px}
+.stomp-name strong{font:800 italic 19px 'Avenir Next Condensed','Futura','Arial Narrow',sans-serif;letter-spacing:.01em;color:var(--ink);text-shadow:0 1px 0 #ffffff33}
+.stomp-name small{font:700 7px -apple-system,sans-serif;letter-spacing:.16em;color:var(--ink);opacity:.75}
+.effect-pedal.stomp .pedal-stomp{position:static!important;margin:4px 0 16px;width:48px!important;height:48px!important;border:0!important;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#fafafa,#b3b9be 45%,#62686d 80%)!important;box-shadow:0 0 0 4px #00000030,0 4px 0 #3a3f43,0 6px 8px #000a!important;cursor:pointer}
+.effect-pedal.stomp .pedal-stomp:active{transform:translateY(3px);box-shadow:0 0 0 4px #00000030,0 1px 0 #3a3f43!important}
+.effect-pedal.stomp .pedal-stomp:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.stomp-note{position:absolute;bottom:4px;font:600 8px -apple-system,sans-serif;color:var(--ink);opacity:.8}
+.effect-pedal.stomp .pedal-state{display:none}
+@media (prefers-reduced-motion:reduce){.stomp-knob output{transition:none}}
+
+/* Barra de la pedalera: banda tipo cuero y botones con icono. */
+#desktopPedalboard .pedalboard-toolbar{background:repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 5px),linear-gradient(#2a201a,#1a1310)!important;border-bottom:1px solid #000!important;box-shadow:inset 0 1px #ffffff12;color:#c9b8a6!important}
+#desktopPedalboard .pedalboard-toolbar strong{color:#f1e2cf!important;letter-spacing:.24em!important;font-size:10px}
+#desktopPedalboard .pedalboard-toolbar select{background:#120d0a!important;border-color:#5a4535!important;color:#f1e2cf!important;border-radius:5px!important}
+#desktopPedalboard .pb-btn{display:inline-flex!important;align-items:center;gap:7px;height:24px;padding:0 12px!important;border-radius:6px!important;font:600 11px -apple-system,sans-serif!important;color:#f6ead9!important;cursor:pointer;
+ background:linear-gradient(#4a3a2e,#2e241d)!important;border:1px solid #00000080!important;box-shadow:inset 0 1px #ffffff26,0 1px 2px #0008}
+#desktopPedalboard .pb-btn:hover{background:linear-gradient(#5a473a,#382c23)!important}
+#desktopPedalboard .pb-btn svg{width:16px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#desktopPedalboard .pb-btn svg circle{fill:currentColor;stroke:none}
+#desktopPedalboard .pb-rig{color:#ffcf8a!important}
+#desktopPedalboard .pb-capa{color:#ffd76a!important}
+#desktopPedalboard .pb-fold{width:28px;padding:0!important;justify-content:center}
+#desktopPedalboard .pb-btn:focus-visible{outline:2px solid #ffcf8a;outline-offset:2px}

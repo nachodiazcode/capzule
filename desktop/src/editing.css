@@ -1,0 +1,33 @@
+/* Edición: manija para cambiar el alto de los paneles inferiores, panel de historial y cursores de mano. */
+body.theme-desktop #gearSection,body.theme-desktop #desktopPedalboard,body.theme-desktop #desktopMixer,body.theme-desktop #desktopScore{position:relative}
+.dock-grip{position:absolute;top:-4px;left:0;right:0;height:8px;z-index:20;cursor:ns-resize}
+.dock-grip::after{content:"";position:absolute;left:50%;top:2px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:#ffffff26;opacity:0;transition:opacity .15s}
+.dock-grip:hover::after,body.dock-resizing .dock-grip::after{opacity:1;background:#5fb4ff}
+body.dock-resizing,body.dock-resizing *{cursor:ns-resize!important;user-select:none}
+
+/* Mano sobre las pistas: el carril y la cabecera se pueden tomar; los controles mantienen su cursor. */
+body.theme-desktop .track-lane-row,body.theme-desktop #trackHeadersList .track-header-row{cursor:pointer}
+body.theme-desktop #trackHeadersList .track-header-row :is(input,select,button){cursor:default}
+body.theme-desktop #trackHeadersList .track-header-row button{cursor:pointer}
+
+/* Historial flotante. */
+#historyPanel{position:fixed;top:96px;right:24px;z-index:60;width:300px;max-height:min(520px,calc(100vh - 140px));display:flex;flex-direction:column;border-radius:12px;overflow:hidden;
+ background:#1b1f24f2;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid #000;box-shadow:0 22px 50px #000c,inset 0 0 0 1px #ffffff12;color:#dde4ea;font:12.5px -apple-system,BlinkMacSystemFont,sans-serif}
+#historyPanel[hidden]{display:none}
+.history-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#262c33,#1e2329);border-bottom:1px solid #000;cursor:grab;user-select:none}
+.history-head strong{font-size:10px;letter-spacing:.26em;color:#9fd4ff}
+.history-count{flex:1;font-size:11px;color:#8b97a3}
+.history-close{width:22px;height:22px;border-radius:50%;border:0;background:#ffffff12;color:#dde4ea;cursor:pointer}
+.history-list{flex:1;overflow:auto;padding:6px}
+.history-row{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.history-row:hover{background:#ffffff0d}
+.history-row i{width:8px;height:8px;border-radius:50%;background:#5fb4ff;justify-self:center}
+.history-row.start i{background:#8b97a3}
+.history-row.undone{color:#6d7883}.history-row.undone i{background:transparent;box-shadow:inset 0 0 0 1.5px #6d7883}
+.history-row.current{background:#2d5a85;color:#fff}.history-row.current i{background:#fff}
+.history-row kbd{font:10px -apple-system,sans-serif;opacity:.7}
+.history-row:focus-visible{outline:2px solid #5fb4ff;outline-offset:-2px}
+.history-foot{display:flex;gap:6px;padding:8px;border-top:1px solid #000;background:#171a1e}
+.history-foot button{flex:1;white-space:nowrap;padding:5px 6px;border-radius:6px;border:1px solid #ffffff1c;background:#262c33;color:#dde4ea;font:12px -apple-system,sans-serif;cursor:pointer}
+.history-foot button:hover{background:#2f363e}
+.history-foot kbd{font:10px -apple-system,sans-serif;opacity:.6}

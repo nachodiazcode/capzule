@@ -1,0 +1,48 @@
+{
+  "project": "Capzule Web 0.7.0 — Guitar DAW",
+  "retrievedAtUTC": "2026-10-28T01:07:39.773344+00:00",
+  "files": [
+    {
+      "path": "app.js",
+      "bytes": 106014,
+      "sha256": "3804f9bc82aa21e9d1564444088f33b6fc3437a7515b26e70305d1fdaae1ad4d",
+      "source": "https://capzule-daw.netlify.app/app.js"
+    },
+    {
+      "path": "assets/icon.png",
+      "bytes": 351198,
+      "sha256": "ff70580378580ffdb8a2e96ee273eb20ee0a391cd7e74cbabadbbc0037fb350f",
+      "source": "https://capzule-daw.netlify.app/assets/icon.png"
+    },
+    {
+      "path": "desktop.css",
+      "bytes": 22987,
+      "sha256": "188567a8c1addaa6c11a500c32a28d8325973703f9af052a2264cdb94b4a9455",
+      "source": "https://capzule-daw.netlify.app/desktop.css"
+    },
+    {
+      "path": "index.html",
+      "bytes": 24409,
+      "sha256": "bf4103d9e54df63c681ac7f4b4c0b158810de2fbd5381b6c954241c15695f88f",
+      "source": "https://capzule-daw.netlify.app/"
+    },
+    {
+      "path": "recorder-worklet.js",
+      "bytes": 1726,
+      "sha256": "24765149ed804d4046a1ff8a310eb353ca5ee948000d533f556871e91a0bb972",
+      "source": "https://capzule-daw.netlify.app/recorder-worklet.js"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 36853,
+      "sha256": "d08265ebe957553c87e2acd28c0571785435717abb6fd88825100fec1960dc92",
+      "source": "https://capzule-daw.netlify.app/styles.css"
+    }
+  ],
+  "missingServerSource": [
+    "/.netlify/functions/login",
+    "/.netlify/functions/logout",
+    "/.netlify/functions/session"
+  ],
+  "notes": "Publicly served frontend files, preserved without modifications. Does not include original Git history, server functions, environment variables, or user audio stored in browser IndexedDB."
+}

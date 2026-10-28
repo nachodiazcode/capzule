@@ -1,0 +1,50 @@
+/* Partitura: papel oscuro con cuerdas finas, trastes en blanco y cursor en el acento de la consola. */
+#desktopScore{--sc-bg:#15181b;--sc-paper:#1b1f23;--sc-line:#4a535c;--sc-text:var(--text,#d9dcdf);--sc-dim:#7d868f;--sc-accent:var(--accent,#3d9be9);--sc-loop:#e9b13c;
+ flex:0 0 var(--dock-h,236px);min-height:0;display:flex;flex-direction:column;border-top:1px solid #000;background:var(--sc-bg);box-shadow:inset 0 1px #ffffff12}
+#desktopScore[hidden]{display:none}
+.score-toolbar{flex:0 0 auto;min-height:34px;padding:4px 16px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--sc-dim)}
+.score-toolbar strong{letter-spacing:.18em;color:var(--sc-text);font-size:10px}
+.score-title{color:var(--sc-text);font-weight:600;max-width:22ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score-toolbar select{background:#0003;border:1px solid #ffffff22;color:var(--sc-text);border-radius:5px;padding:3px 6px;font-size:11px;max-width:200px}
+.score-toolbar label{display:flex;align-items:center;gap:6px}
+.score-toolbar input[type=range]{width:90px;accent-color:var(--sc-accent)}
+.score-toolbar output{font:10px ui-monospace,Menlo,monospace;color:var(--sc-text);min-width:3.2em;font-variant-numeric:tabular-nums}
+.score-toolbar button{background:#ffffff0d;border:1px solid #ffffff1f;color:var(--sc-text);border-radius:5px;padding:3px 10px;font-size:11px;cursor:pointer}
+.score-toolbar button:hover{border-color:#ffffff3a}
+.score-toolbar button:disabled{opacity:.4;cursor:default}
+#scorePlay{background:var(--play,#4cc46a);border-color:transparent;color:#0f1a12;font-weight:700}
+#scorePlay.active{background:var(--record,#e5413b);color:#fff}
+.score-loop{color:var(--sc-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44ch}
+.score-spacer{flex:1}
+.score-view{position:relative;flex:1;min-height:0;margin:0 16px 12px;border-radius:8px;background:var(--sc-paper);box-shadow:inset 0 0 0 1px #ffffff10;overflow:auto}
+#scoreEmpty{position:absolute;inset:0;display:grid;place-content:center;gap:6px;text-align:center;color:var(--sc-dim);font-size:12px;line-height:1.5}
+#scoreEmpty strong{color:var(--sc-text);font-size:13px}
+#scoreSvg{display:block;cursor:text}
+#scoreEmpty[hidden],#scoreSvg[hidden]{display:none}
+#scoreSvg text{font:11px ui-monospace,Menlo,monospace;user-select:none}
+.score-string{stroke:var(--sc-line);stroke-width:1}
+.score-bar{stroke:#8a939c;stroke-width:1}
+.score-bar.end{stroke-width:3}
+.score-tuning{fill:var(--sc-dim);text-anchor:middle;font-size:10px!important}
+.score-measure{cursor:pointer}
+.score-measure rect{fill:transparent}
+.score-measure:hover rect{fill:#ffffff08}
+.score-measure text{fill:var(--sc-dim);font-size:10px!important}
+.score-measure:hover text{fill:var(--sc-text)}
+.score-fret-bg{fill:var(--sc-paper)}
+.score-fret{fill:#f3f5f7;text-anchor:middle;font-weight:600}
+.score-fret.tie{fill:var(--sc-dim);font-weight:400}
+.score-stem{stroke:#aeb6be;stroke-width:1.2}
+.score-head{fill:#aeb6be}.score-head.whole{fill:none;stroke:#aeb6be}
+.score-dot{fill:#aeb6be}
+.score-loop-band{fill:color-mix(in srgb,var(--sc-loop) 12%,transparent);stroke:color-mix(in srgb,var(--sc-loop) 55%,transparent)}
+#scoreCursor{stroke:var(--sc-accent);stroke-width:2;filter:drop-shadow(0 0 4px var(--sc-accent))}
+#scoreToggle{background:none;border:1px solid transparent;border-radius:4px;color:var(--text-dim,#8a9198);font:inherit;padding:1px 8px;margin-right:4px;cursor:pointer}
+#scoreToggle:hover{color:var(--text,#d9dcdf);border-color:#ffffff24}
+#scoreToggle.active{color:var(--text,#d9dcdf);background:#ffffff12;border-color:#ffffff24}
+#scorePasteDialog{width:min(640px,calc(100vw - 48px));max-width:none}
+#scorePasteDialog textarea{box-sizing:border-box;width:100%;min-height:220px;background:#14171a;color:#e1e5eb;border:1px solid #465463;border-radius:6px;padding:10px;font:12px/1.35 ui-monospace,Menlo,monospace;resize:vertical;white-space:pre;overflow:auto}
+#scorePasteDialog .score-paste-actions{display:flex;justify-content:flex-end;gap:8px}
+#scorePasteError{color:#ff8a80}
+.score-toolbar button:focus-visible,.score-toolbar select:focus-visible,.score-toolbar input:focus-visible,#scoreToggle:focus-visible{outline:2px solid var(--sc-accent);outline-offset:2px}
+#scoreToggle kbd{font:10px ui-monospace,Menlo,monospace;opacity:.7;margin-left:4px}

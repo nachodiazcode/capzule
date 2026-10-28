@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+*.log
+
+# Apps compiladas y respaldos locales
+desktop/dist/
+desktop/backups/
+
+# Copias duplicadas de la recuperación (recovered-site es la que usa la compilación)
+capzule-web-0.7.0-recuperado/
+capzule-web-0.7.0-recuperado.zip

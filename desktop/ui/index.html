@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capzule Desktop 0.8.5</title>
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="desktop.css"><link rel="stylesheet" href="desktop-extra.css"><link rel="stylesheet" href="channel.css">
+<link rel="stylesheet" href="capa.css"><link rel="stylesheet" href="mixer.css"><link rel="stylesheet" href="score.css"><link rel="stylesheet" href="rig.css"><link rel="stylesheet" href="pedalboard.css"><link rel="stylesheet" href="clips.css"><link rel="stylesheet" href="channel-skin.css"><link rel="stylesheet" href="editing.css"><link rel="stylesheet" href="peq.css"></head>
+<body class="theme-desktop">
+
+  <!-- ========================================== -->
+  <!-- LOGIN: el servidor comprueba usuario y contraseña. No van en esta página. -->
+  <!-- ========================================== -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-modal-wood">
+      <div class="login-faceplate">
+        <div class="login-brand">
+          <div class="brand-badge">
+            <span class="logo-mark">🎛</span>
+            <span class="logo-text">CAPZULE</span>
+            <span class="logo-sub">STUDIO CONSOLE</span>
+          </div>
+          <div class="login-led-indicator">
+            <span class="led-dot standby"></span>
+            <span class="led-label">STANDBY</span>
+          </div>
+        </div>
+
+        <div class="login-intro">
+          <h2>Estación de Producción & Pedales DSP</h2>
+          <p>Inicia sesión para entrar al estudio: grabar, editar, mezclar y exportar desde el navegador.</p>
+        </div>
+
+        <div class="login-vu-preview">
+          <div class="mini-vu-case">
+            <div class="mini-vu-scale">
+              <span>-20</span><span>-10</span><span>-5</span><span>-1</span><span>0</span><span class="vu-red">+3</span>
+            </div>
+            <div class="mini-needle" id="loginNeedle"></div>
+          </div>
+        </div>
+
+        <form id="loginForm" class="login-form">
+          <div class="input-group">
+            <label for="loginUser">USUARIO DE CONSOLA</label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <input type="text" id="loginUser" placeholder="Usuario" autocomplete="username" required autofocus>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="loginPass">CONTRASEÑA MAESTRA</label>
+            <div class="input-wrap">
+              <span class="input-icon">🔑</span>
+              <input type="password" id="loginPass" placeholder="Contraseña" autocomplete="current-password" required>
+              <button type="button" id="togglePasswordBtn" class="btn-icon-subtle" title="Ver contraseña">👁</button>
+            </div>
+          </div>
+
+          <div id="loginError" class="login-error-msg hidden">
+            <span>⚠️ Credenciales inválidas. Comprueba usuario y contraseña.</span>
+          </div>
+
+          <div class="login-actions">
+            <button type="submit" id="btnLoginSubmit" class="btn-login-gold">
+              <span class="btn-glow"></span>
+              <span class="btn-text">CONECTAR CONSOLA</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+
+          <div class="credentials-badge">
+            <span class="cred-pill">Sesión privada · Capzule Web</span>
+          </div>
+        </form>
+
+        <div class="login-footer">
+          <span>Capzule Web v0.7.0 • WebAudio • Grabación, mezcla y exportación</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MAIN APPLICATION SHELL -->
+  <!-- ========================================== -->
+  <div id="appRoot" class="app-container app-locked">
+
+    <header class="transport desktop-transport">
+ <div class="logo" title="Capzule Desktop"><span class="pill" aria-hidden="true"></span><span class="logo-word">Cap<span>zule</span></span></div>
+ <div class="transport-main-controls"><div class="transport-buttons"><button id="btnRewind" class="icon-btn" title="Ir al inicio (Inicio)">
+          <svg viewBox="0 0 12 10" aria-hidden="true"><rect x="0" y="0" width="2" height="10"/><polygon points="11,0 11,10 2.5,5"/></svg>
+        </button><button id="btnStop" class="icon-btn" title="Detener (otro clic vuelve al inicio)">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0" y="0" width="10" height="10"/></svg>
+        </button><button id="btnPlay" class="icon-btn play-btn" title="Reproducir / detener (Espacio)">
+          <svg class="ico-play" viewBox="0 0 9 10" aria-hidden="true"><polygon points="0,0 0,10 9,5"/></svg>
+          <svg class="ico-pause" viewBox="0 0 10 10" aria-hidden="true"><rect x="0" y="0" width="3" height="10"/><rect x="7" y="0" width="3" height="10"/></svg>
+          <span class="lbl">PLAY</span>
+        </button><button id="btnRecord" class="icon-btn rec-btn" title="Grabar en la pista armada (R)">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.2"/></svg>
+          <span class="lbl">REC</span>
+        </button></div><div class="transport-secondary"><button id="btnLoop" class="icon-btn toggle-btn" title="Ciclo (L) · dibuja la región arrastrando en la franja de arriba de la regla">
+        <svg viewBox="0 0 14 10" aria-hidden="true"><path d="M2 2 H10 L8 0 M2 2 L4 4 M12 8 H4 L6 10 M12 8 L10 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button><button id="btnMetronome" class="icon-btn toggle-btn" title="Metrónomo (C)">
+        <span class="metronome-light" id="metronomePulse"></span>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L10 11 H2 Z"/><rect x="5.2" y="1" width="1.6" height="8"/></svg>
+      </button></div></div>
+ <div class="clock-slot"><div class="clock-display">
+        <span id="counterBars" class="bars-readout">001.1.00</span>
+        <span id="counterTime" class="time-readout-sub">0:00.0</span>
+      </div></div>
+ <div class="tempo-stat"><label for="bpmInput">TEMPO</label><div><input type="number" id="bpmInput" value="120" min="40" max="280"><span>BPM</span></div><div hidden><button id="bpmUp" class="btn-bpm" title="Subir tempo">+</button><button id="bpmDown" class="btn-bpm" title="Bajar tempo">−</button></div></div>
+ <div class="transport-utilities"><button id="desktopAudio" class="btn" title="Elegir interfaz de audio">Audio…</button><button id="btnLiveMic" class="icon-btn mic-btn" title="Activar la entrada (micrófono o interfaz)">
+        <svg viewBox="0 0 10 14" aria-hidden="true"><rect x="2" y="0" width="6" height="8" rx="3"/><path d="M1 6.5 a4 4 0 0 0 8 0 M5 10.5 V13" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button><button id="transportMore" class="icon-btn" popovertarget="transportOptions" aria-label="Más controles" title="Rejilla, cuenta previa, canal y archivos"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg></button></div>
+ <div class="master-block">
+        <span class="field-label">MASTER</span>
+        <div class="master-meters">
+          <div class="meter-well" id="vuMeterL"><div class="meter-bar" id="needleLeft"></div></div>
+          <div class="meter-well" id="vuMeterR"><div class="meter-bar" id="needleRight"></div></div>
+          <span class="clip-led" id="masterClipLed" title="Se encendió si algún pico pasó de 0 dBFS (clic para apagar)"></span>
+        </div>
+        <input type="range" id="masterVolume" min="-24" max="6" step="0.1" value="0" class="slider-master" title="Master (doble clic: 0 dB)">
+        <span id="masterVolumeDb" class="db-val">0.0 dB</span>
+      </div>
+ <div id="transportOptions" popover><header>CONTROLES DE SESIÓN</header><div class="transport-options-grid"><label>Rejilla<select id="gridSnapSelect" class="styled-select grid-select" title="A qué se ajustan las tomas al moverlas y recortarlas (⇧: libre)">
+          <option value="4">Compás</option>
+          <option value="1" selected>Negra</option>
+          <option value="0.5">Corchea</option>
+          <option value="0.25">Semicorchea</option>
+          <option value="0">Libre</option>
+        </select></label><label>Cuenta previa<select id="countInSelect" class="styled-select grid-select" title="Cuenta previa antes de grabar">
+          <option value="0">Sin cuenta</option>
+          <option value="1" selected>1 compás</option>
+          <option value="2">2 compases</option>
+        </select></label></div><div class="transport-options-tap"><button id="btnTapTempo" class="tap-btn" title="Tap tempo: toca 4 veces al ritmo">TAP</button><span id="armedDisplay">REC 0/1</span></div><div class="transport-options-tools"><button id="btnOpenFx" class="icon-btn" title="Canal de la pista: entrada, EQ, drive y envíos (E)">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="5" r="1.2"/><circle cx="8" cy="7.5" r="1.2"/></svg>
+      <span class="overflow-caption">Canal y EQ</span></button><button id="btnOpenDrums" class="icon-btn drum-btn" title="Batería (B)">
+        <svg viewBox="0 0 14 12" aria-hidden="true"><ellipse cx="7" cy="7" rx="6" ry="3.2"/><ellipse cx="7" cy="5" rx="6" ry="2.4"/><line x1="2" y1="2" x2="5" y2="6"/></svg>
+      <span class="overflow-caption">Batería</span></button><button id="btnImport" class="icon-btn" title="Importar audio (WAV, MP3, AIFF...) · también puedes arrastrar archivos a las pistas">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11 V4 M3 6.5 L6 3.5 L9 6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 1.5 H10.5" stroke="currentColor" stroke-width="1.4"/></svg>
+      <span class="overflow-caption">Importar audio</span></button><button id="btnExportWav" class="icon-btn bounce-btn" title="Exportar la mezcla a WAV 24 bits (⌘E)">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 V8 M3 5.5 L6 8.5 L9 5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 10.5 H10.5" stroke="currentColor" stroke-width="1.4"/></svg>
+      <span class="overflow-caption">Exportar WAV</span></button></div></div>
+ <div hidden><input type="file" id="importFile" accept="audio/*" multiple hidden><button id="btnNewProject" class="tap-btn" title="Proyecto nuevo (el actual se puede deshacer con ⌘Z)">Nuevo</button><button id="btnDemo" class="tap-btn" title="Cargar la demo: riff, guitarra aguda y batería">Demo</button><button id="btnHelp" class="tap-btn" title="Atajos y cómo se usa (?)">?</button><button id="btnLogout" class="btn-logout" title="Guardar la sesión en este Mac">Guardar</button><span id="sessionUserName">Este Mac</span></div>
+ </header>
+
+    <main class="console-body">
+
+      <section class="arranger-section">
+        <div class="arrange-frame" id="arrangementContainer">
+          <div class="header-corner desktop-sidebar-heading"><div class="sidebar-heading-title"><strong>PISTAS</strong><span id="trackCountLabel">0</span></div><div class="sidebar-heading-actions"><button id="btnAddTrack" class="corner-btn" title="Agregar pista (⌥⌘N)">+</button></div><div id="sidebarOptions" popover hidden><strong>EDITAR REGIONES</strong><button id="btnSplitClip" class="corner-btn" title="Dividir en el cabezal (⌘T)">✂<span>Dividir en el cursor</span></button><button id="btnDuplicateClip" class="corner-btn" title="Repetir a continuación (⌘R)">⎘<span>Repetir selección</span></button><button id="btnDeleteClip" class="corner-btn" title="Borrar las tomas seleccionadas (⌫)">⌫<span>Eliminar selección</span></button><hr><button id="btnZoomOut" class="corner-btn" title="Alejar (G)">−<span>Alejar timeline</span></button><button id="btnZoomIn" class="corner-btn" title="Acercar (H)">+<span>Acercar timeline</span></button></div></div>
+
+          <div class="ruler-scroll" id="rulerScroll">
+            <div class="timeline-ruler" id="timelineRuler">
+              <canvas id="rulerCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="track-headers-column" id="trackHeadersList"></div>
+
+          <div class="timeline-scroll-area" id="timelineScrollArea">
+            <div class="timeline-grid" id="timelineGrid">
+              <div class="cycle-shade hidden" id="cycleShade"></div>
+              <div class="playhead-line" id="playheadLine">
+                <div class="playhead-tag"></div>
+              </div>
+              
+              <div class="track-lanes" id="trackLanesList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="gear-section is-closed" id="gearSection">
+        <div class="gear-navbar">
+          <div class="gear-tabs">
+            <button class="gear-tab-btn active" data-tab="tab-studio-fx">Sonido</button>
+            <button class="gear-tab-btn" data-tab="tab-drums">Batería</button>
+          </div>
+          <div class="selected-track-indicator">
+            <span>PISTA</span>
+            <strong id="activeTrackTag">1: Pista 1</strong>
+            <button id="btnCloseGear" class="corner-btn" title="Cerrar" type="button">✕</button>
+          </div>
+        </div>
+
+        <div class="gear-viewport">
+          <div id="tab-studio-fx" class="gear-tab-pane active">
+            <div class="studio-rack-enclosure">
+ <nav class="channel-navigation" role="tablist" aria-label="Sonido de la pista"><button type="button" id="channel-nav-level" role="tab" data-channel-page="level" aria-controls="channel-level" aria-selected="false" class="" tabindex="-1">Nivel</button><button type="button" id="channel-nav-eq" role="tab" data-channel-page="eq" aria-controls="channel-eq" aria-selected="true" class="active" tabindex="0">Ecualizador</button><button type="button" id="channel-nav-drive" role="tab" data-channel-page="drive" aria-controls="channel-drive" aria-selected="false" class="" tabindex="-1">Distorsión</button><button type="button" id="channel-nav-space" role="tab" data-channel-page="space" aria-controls="channel-space" aria-selected="false" class="" tabindex="-1">Eco y ambiente</button><button type="button" id="channel-nav-assistant" role="tab" data-channel-page="assistant" aria-controls="channel-assistant" aria-selected="false" class="" tabindex="-1">Sugerencias</button></nav>
+ <section class="rack-unit channel-page" id="channel-level" role="tabpanel" aria-labelledby="channel-nav-level" hidden>
+ <div class="channel-page-heading"><div><h3>Nivel de entrada</h3><p>Deja margen para que la pista suene clara y no se sature.</p></div></div>
+ <div class="channel-content"><button id="btnAutoMinus18" class="channel-button" title="Medir una toma o tres segundos de la entrada activa y ajustar su nivel">Ajustar nivel automáticamente</button><p class="channel-help">Mide una toma grabada o la entrada activa mientras tocas. Puedes deshacer con ⌘Z.</p><p class="rack-readout" id="gainReadout" aria-live="polite">Todavía no se ha medido esta pista.</p>
+ <details class="channel-advanced"><summary>Ajustes manuales</summary><div class="channel-level-controls"><label class="channel-control"><span>Ganancia de entrada</span><output data-channel-value="trim"></output><input aria-label="Ganancia de entrada" type="range" data-channel-param="trim" data-channel-scope="track" min="-24" max="24" step="0.1" value="0"></label><label class="channel-control"><span>Quitar graves muy bajos</span><output data-channel-value="hpf"></output><input aria-label="Quitar graves muy bajos" type="range" data-channel-param="hpf" data-channel-scope="track" min="0" max="200" step="1" value="0"></label></div><p class="channel-help">La ganancia de tu interfaz USB se regula en la propia interfaz. El filtro reduce golpes y vibraciones graves.</p></details></div></section>
+ <section class="rack-unit channel-page" id="channel-eq" role="tabpanel" aria-labelledby="channel-nav-eq">
+ <div class="channel-page-heading"><div><h3>Ecualizador</h3><p>Sube o baja una zona del sonido. En 0 dB no se modifica esa banda.</p></div><label class="channel-toggle" ><input type="checkbox" id="swPrismaEq"><span id="swPrismaEqState">Ecualizador encendido</span></label></div>
+ <div class="channel-content"><div class="channel-eq-layout"><div><div class="prisma-spectrum-box"><canvas id="prismaCurveCanvas" width="600" height="180" role="img" aria-label="Respuesta del ecualizador, de graves a agudos"></canvas></div><p class="channel-help channel-curve-caption">Graves → Agudos<br>La curva muestra los cambios de tono.</p><button class="channel-button channel-secondary" id="channelAsk">Pedir una sugerencia</button><details class="channel-advanced"><summary>Volumen de salida</summary><label class="channel-control"><span>Salida del ecualizador</span><span id="eqOutputValue">0.0 dB</span><input aria-label="Salida del ecualizador" id="eqOutputGain" type="range" min="-12" max="12" step="0.1" value="0"></label></details></div><div class="prisma-sliders-row" id="eqSliders"></div></div><div class="channel-page-footer"><button class="channel-button channel-secondary" id="eqReset">Restablecer ecualizador</button><span class="channel-help">Doble clic en un deslizador para volver a 0 dB.</span></div><details class="channel-advanced"><summary>Frecuencias y ancho de las bandas</summary><div id="eqAdvancedFields"></div></details></div></section>
+ <section class="rack-unit channel-page" id="channel-drive" role="tabpanel" aria-labelledby="channel-nav-drive" hidden>
+ <div class="channel-page-heading"><div><h3>Distorsión</h3><p>Añade fuerza y una textura más áspera al sonido.</p></div><label class="channel-toggle" id="driveSwitchWrap"><input type="checkbox" id="swDrive"><span id="swDriveState">Distorsión apagada</span></label></div>
+ <div class="channel-content"><div class="channel-level-controls"><label class="channel-control"><span>Cantidad de distorsión</span><output data-channel-value="drive"></output><input aria-label="Cantidad de distorsión" type="range" data-channel-param="drive" data-channel-scope="track" min="0" max="1" step="0.01" value="0.3"></label><label class="channel-control"><span>Tono · oscuro a brillante</span><output data-channel-value="tone"></output><input aria-label="Tono · oscuro a brillante" type="range" data-channel-param="tone" data-channel-scope="track" min="0" max="1" step="0.01" value="0.6"></label></div><p class="rack-readout" id="driveNote"></p><details class="channel-advanced"><summary>Volumen de salida</summary><label class="channel-control"><span>Volumen después de la distorsión</span><output data-channel-value="driveLevel"></output><input aria-label="Volumen después de la distorsión" type="range" data-channel-param="driveLevel" data-channel-scope="track" min="-18" max="6" step="0.1" value="0"></label></details></div></section>
+ <section class="rack-unit channel-page" id="channel-space" role="tabpanel" aria-labelledby="channel-nav-space" hidden>
+ <div class="channel-page-heading"><div><h3>Eco y ambiente</h3><p>Eco repite lo que tocas. Ambiente añade la sensación de estar en una sala.</p></div></div>
+ <div class="channel-content"><div class="channel-level-controls"><label class="channel-control"><span>Cantidad de eco</span><output data-channel-value="delaySend"></output><input aria-label="Cantidad de eco" type="range" data-channel-param="delaySend" data-channel-scope="track" min="0" max="1" step="0.01" value="0"></label><label class="channel-control"><span>Cantidad de ambiente</span><output data-channel-value="reverbSend"></output><input aria-label="Cantidad de ambiente" type="range" data-channel-param="reverbSend" data-channel-scope="track" min="0" max="1" step="0.01" value="0"></label></div><p class="channel-help">En 0% el efecto no recibe sonido de esta pista.</p><details class="channel-advanced"><summary>Ajustar repeticiones y tamaño de sala</summary><div class="channel-level-controls"><label class="channel-control"><span>Tiempo entre repeticiones</span><output data-channel-value="delayTime"></output><input aria-label="Tiempo entre repeticiones" type="range" data-channel-param="delayTime" data-channel-scope="space" min="0.05" max="1" step="0.001" value="0.375"></label><label class="channel-control"><span>Duración de las repeticiones</span><output data-channel-value="feedback"></output><input aria-label="Duración de las repeticiones" type="range" data-channel-param="feedback" data-channel-scope="space" min="0" max="0.85" step="0.01" value="0.3"></label><label class="channel-control"><span>Tamaño de sala</span><output data-channel-value="size"></output><input aria-label="Tamaño de sala" type="range" data-channel-param="size" data-channel-scope="space" min="0" max="1" step="0.01" value="0.5"></label></div><p class="channel-help">Estos tres ajustes se comparten con las otras pistas que usan eco o ambiente.</p></details></div></section>
+ <section class="rack-unit channel-page" id="channel-assistant" role="tabpanel" aria-labelledby="channel-nav-assistant" hidden>
+ <div class="channel-page-heading"><div><h3>Sugerencias para el ecualizador</h3><p>Elige qué buscas. Analizaremos una toma de esta pista y podrás revisar los cambios antes de aplicarlos.</p></div></div>
+ <div class="channel-content desktop-assistant"><div class="assistant-presets"><button type="button" data-assistant-goal="Más brillo">Más brillo</button><button type="button" data-assistant-goal="Más cálido">Más cálido</button><button type="button" data-assistant-goal="Suavizar agudos">Suavizar agudos</button></div><label for="assistantGoal" class="channel-help">¿Cómo quieres que suene?</label><textarea id="assistantGoal" rows="2" placeholder="Por ejemplo: más cálido o menos agudos"></textarea><button id="assistantAnalyze" class="channel-button">Analizar y mostrar sugerencia</button><button id="btnSmartEqTrigger" hidden>Analizar pista</button><p class="channel-help">Primero graba o importa audio. La entrada en vivo no se analiza aquí.</p><details class="channel-advanced"><summary>Opciones y funcionamiento</summary><label class="channel-help" for="assistantMode">Modo de aplicación</label><select id="assistantMode"><option value="proposal">Revisar antes de aplicar</option><option value="explicit">Aplicar al pulsar Analizar</option><option value="manual">Solo ajustes manuales</option></select><p class="channel-help">Usa análisis de audio y reglas locales, sin un modelo de IA. El audio se queda en este Mac. ⌘Z deshace los ajustes.</p></details></div></section>
+ </div>
+          </div>
+
+          <div id="tab-drums" class="gear-tab-pane">
+            <div class="drum-machine-panel">
+              <div class="drum-machine-header">
+                <div class="drum-title">
+                  <span class="icon">🥁</span>
+                  <h3>CAJA DE RITMOS · 16 PASOS</h3>
+                </div>
+                <div class="drum-presets">
+                  <label class="toggle-switch" title="Batería encendida">
+                    <input type="checkbox" id="swDrums" checked>
+                    <span class="slider-toggle"></span>
+                  </label>
+                  <span>RITMO:</span>
+                  <select id="drumPatternSelect" class="styled-select">
+                    <option value="" selected>Vacío</option>
+                    <option value="reptilia">Garage rock (Reptilia)</option>
+                    <option value="joropo">Joropo</option>
+                    <option value="huayno">Carnavalito / huayno</option>
+                    <option value="funk">Funk con notas fantasma</option>
+                    <option value="ballad">Power ballad 80s</option>
+                  </select>
+                  <span>VOLUMEN</span>
+                  <input type="range" id="drumVolume" min="-30" max="6" step="0.5" value="-6" class="slider-master" title="Volumen de la batería">
+                  <span id="drumVolumeDb" class="db-val">−6.0 dB</span>
+                  <button id="btnDrumClear" class="btn-mini-sec">Limpiar</button>
+                </div>
+              </div>
+              <div class="step-sequencer-table" id="stepSequencerTable"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <section id="desktopPedalboard"><div class="pedalboard-toolbar"><strong>PEDALERA</strong><label>Pista <select id="pedalTrack"></select></label><label>USB / entrada mono <select id="pedalInput"></select></label><span id="pedalTarget"></span><button id="rigOpenPedals" class="pb-btn pb-rig" title="Amplificadores, gabinetes y pedales de la pista · ⌘E"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="2" width="18" height="12" rx="2"/><path d="M1 9h18"/><circle cx="5" cy="5.5" r="1"/><circle cx="9" cy="5.5" r="1"/><circle cx="13" cy="5.5" r="1"/></svg><span>Efectos</span></button><button id="capaOpen" class="pb-btn pb-capa" title="Looper de 4 capas · ⌘L"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M4 9a5 5 0 0 1 9-3l2 2M16 7a5 5 0 0 1-9 3l-2-2"/><path d="M15 4v4h-4M5 12V8h4"/></svg><span>Looper Capa</span></button><button id="pedalHide" class="pb-btn pb-fold" title="Plegar pedalera · ⌘⇧P" aria-label="Plegar pedalera"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M5 6l5 5 5-5"/></svg></button></div><div id="pedalCards"></div></section><section id="desktopScore" hidden aria-label="Partitura"><div class="score-toolbar"><strong>PARTITURA</strong><span id="scoreTitle" class="score-title">Sin partitura</span><select id="scoreTrack" aria-label="Pista de la partitura"></select><button type="button" id="scorePlay" disabled>▶ Practicar</button><label>Velocidad <input id="scoreSpeed" type="range" min="25" max="150" step="5" value="100" aria-label="Velocidad de práctica"><output id="scoreSpeedOut">100%</output></label><label><input type="checkbox" id="scoreSound" checked> Sonido</label><label><input type="checkbox" id="scoreClick"> Clic</label><span id="scoreLoop" class="score-loop"></span><button type="button" id="scoreLoopClear" hidden>Quitar loop</button><span class="score-spacer"></span><button type="button" id="scoreOpen">Abrir archivo…</button><button type="button" id="scorePaste">Pegar tab</button><input type="file" id="scoreFile" accept=".xml,.musicxml,.mxl,.gp,.txt,.tab" hidden></div><div id="scoreView" class="score-view"><div id="scoreEmpty"><strong>Abre una partitura para practicar</strong><span>MusicXML (.xml, .musicxml, .mxl), Guitar Pro 7/8 (.gp) o tablatura en texto.</span></div><svg id="scoreSvg" hidden xmlns="http://www.w3.org/2000/svg"></svg></div></section><section id="desktopMixer" hidden aria-label="Mezclador"><div class="mixer-toolbar"><strong>MEZCLADOR</strong><span>Doble clic en un fader o paneo para volver a 0 · ⌘M muestra u oculta</span></div><div id="mixerStrips"><p id="mixerEmpty" hidden>Agrega una pista para mezclar.</p></div></section><footer class="console-footer">
+      <div class="footer-left">
+        <span class="dot-ok" id="footerDot">●</span>
+        <span id="footerStatusText">Listo</span>
+      </div>
+      <div class="footer-center">
+        <span id="footerEngine">Capzule Desktop 0.8.5 · guardado local en este Mac</span>
+      </div>
+      <div class="footer-right"><button type="button" id="scoreToggle" aria-pressed="false" title="Mostrar u ocultar la partitura · ⌘P">Partitura<kbd>⌘P</kbd></button><button type="button" id="mixerToggle" aria-pressed="false" title="Mostrar u ocultar el mezclador · ⌘M">Mezclador<kbd>⌘M</kbd></button>
+        <span>Sesión: <strong id="footerUserName">—</strong></span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Informes (EQ inteligente, exportar, gain staging) -->
+  <div id="smartEqModal" class="smart-eq-modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="smartEqModalTitle">✨ EQ INTELIGENTE</h3>
+        <button id="btnCloseSmartEqModal" class="btn-close-modal" title="Cerrar (Esc)">✕</button>
+      </div>
+      <div class="modal-body" id="smartEqModalContent"></div>
+      <div class="modal-actions">
+        <button id="btnApplySmartEq" class="btn-primary">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ayuda -->
+  <div id="helpModal" class="smart-eq-modal hidden">
+    <div class="modal-card help-card">
+      <div class="modal-header">
+        <h3>ATAJOS DE CAPZULE WEB</h3>
+        <button id="btnCloseHelp" class="btn-close-modal" title="Cerrar (Esc)">✕</button>
+      </div>
+      <div class="modal-body help-grid">
+        <div>
+          <h4>TRANSPORTE</h4>
+          <p><kbd>Espacio</kbd> reproducir / detener</p>
+          <p><kbd>R</kbd> grabar (con cuenta previa)</p>
+          <p><kbd>L</kbd> ciclo · arrastra en la franja de arriba de la regla para dibujarlo</p>
+          <p><kbd>C</kbd> metrónomo · <kbd>Inicio</kbd> volver al inicio</p>
+          <h4>PISTAS</h4>
+          <p><kbd>↑</kbd><kbd>↓</kbd> elegir pista · <kbd>M</kbd> <kbd>S</kbd> <kbd>A</kbd> mute, solo, armar</p>
+          <p><kbd>E</kbd> canal de la pista · <kbd>B</kbd> batería · <kbd>⌥⌘N</kbd> pista nueva</p>
+          <p>Doble clic en el nombre: renombrar</p>
+        </div>
+        <div>
+          <h4>TOMAS</h4>
+          <p>Arrastrar: mover (también a otra pista) · <kbd>⇧</kbd> sin rejilla · <kbd>⌥</kbd> copia</p>
+          <p>Bordes: recortar · clic derecho: menú (tomas apiladas, normalizar, silenciar)</p>
+          <p><kbd>⇧</kbd>clic suma a la selección · <kbd>⌘A</kbd> todas</p>
+          <p><kbd>⌘T</kbd> dividir · <kbd>⌘R</kbd> repetir · <kbd>⌫</kbd> borrar · <kbd>←</kbd><kbd>→</kbd> empujar</p>
+          <p><kbd>⌘Z</kbd> deshacer · <kbd>⇧⌘Z</kbd> rehacer · <kbd>⌘E</kbd> exportar</p>
+          <h4>EL PROYECTO</h4>
+          <p>Se guarda solo en este navegador (no sale de tu equipo). Graba en ciclo y cada vuelta queda como una toma.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="contextMenu" class="context-menu hidden"></div>
+
+  <dialog id="desktopAudioDialog"><h3>Dispositivos de audio</h3><label>Entrada <select id="desktopInput"></select></label><label>Canal mono <select id="desktopMono"><option value="0">Entrada 1</option><option value="1">Entrada 2</option></select></label><label>Salida <select id="desktopOutput"></select></label><p id="desktopAudioInfo"></p><p>Direct Monitor de la UM2 es físico. E activa la escucha por software, sin Play ni R.</p><button id="desktopAudioRefresh">Autorizar micrófono y actualizar</button><button id="desktopAudioApply">Aplicar</button><button id="desktopAudioClose">Cerrar</button></dialog><dialog id="capaDialog" aria-labelledby="capaTitle"><div class="capa-body">
+  <div class="capa-top"><div class="capa-brand" id="capaTitle">Capa<small>4 CAPAS · LOOPER</small></div><div class="capa-top-right"><div class="capa-tempo"><b id="capaTempoLed"></b><span id="capaTempo">TEMPO LIBRE</span></div><button type="button" id="capaClose" class="capa-close" aria-label="Cerrar CAPA (las capas siguen sonando)">×</button></div></div>
+  <label class="capa-input">ENTRADA <select id="capaInput" aria-label="Entrada mono de la interfaz para CAPA"></select><span id="capaLink">ENTRADA APAGADA</span></label>
+  <div class="capa-faders" id="capaFaders"></div>
+  <div class="capa-switches" id="capaSwitches"></div>
+  <div class="capa-todo-row"><button type="button" id="capaTodo" aria-label="TODO: tocar para parar o reanudar; mantener 2 segundos para borrar todas las capas">TODO</button></div>
+  <div class="capa-readout" aria-live="polite"><div id="capaNow">Toca cualquier capa para grabar.</div><div id="capaLog"></div></div>
+  <div class="capa-footer"><p>Tocar: grabar, cerrar, mutear o recuperar. Mantener 1 s: borrar esa capa. <kbd>1</kbd>–<kbd>4</kbd> capas · <kbd>espacio</kbd> TODO. Escúchate con el Direct Monitor de tu interfaz. Las capas viven en memoria hasta que las llevas a pistas.</p><button type="button" id="capaToSession" disabled>Llevar a pistas</button></div>
+ </div></dialog><dialog id="scorePasteDialog" aria-labelledby="scorePasteTitle"><h3 id="scorePasteTitle">Pegar tablatura</h3><textarea id="scorePasteText" spellcheck="false" aria-label="Tablatura en texto" placeholder="e|-----------------|&#10;B|-----------------|&#10;G|-------10-8------|&#10;D|-----10-----8----|&#10;A|---10----------10|&#10;E|-----------------|"></textarea><p>La tab en texto no trae ritmo: cada compás entre | dura 4 tiempos y la separación entre números marca cuándo suena cada nota. Las letras de la izquierda ajustan afinaciones como Drop D.</p><p id="scorePasteError" role="alert" hidden></p><div class="score-paste-actions"><button type="button" id="scorePasteCancel">Cancelar</button><button type="button" id="scorePasteLoad">Cargar</button></div></dialog><dialog id="rigDialog" aria-labelledby="rigTitle"><header class="rig-header"><span class="rig-brand" id="rigTitle">EFECTOS</span><label>Pista <select id="rigTrack"></select></label><label><input type="checkbox" id="rigOn"> Encendido</label><label>Preset <select id="rigPreset"></select></label><button type="button" id="rigSave">Guardar preset…</button><form id="rigSaveForm" hidden><input id="rigSaveName" maxlength="40" placeholder="Nombre del preset" aria-label="Nombre del preset"><button type="submit">Guardar</button><button type="button" id="rigSaveCancel">Cancelar</button></form><span class="rig-spacer"></span><span class="rig-history"><button type="button" id="rigUndo" title="Deshacer · ⌘Z" aria-label="Deshacer">↶</button><button type="button" id="rigRedo" title="Rehacer · ⇧⌘Z" aria-label="Rehacer">↷</button></span><button type="button" id="rigListen">Escucharme (E)</button><button type="button" id="rigClose" aria-label="Cerrar efectos">×</button></header><nav id="rigInstruments" class="rig-instruments" role="tablist" aria-label="Instrumento"></nav><div id="rigBody"><div id="rigChain" class="rig-chain"></div><div class="rig-main"><section id="rigStage" class="rig-stage" aria-live="polite"></section><aside class="rig-catalog"><div class="rig-cat-head" id="rigCatTitle"></div><div id="rigCatalog"></div></aside></div></div><footer class="rig-footer"><p id="rigNote"></p><span>Usa audífonos y apaga el Direct Monitor de la interfaz para oír solo los efectos.</span></footer><input type="file" id="rigIrFile" accept=".wav,.aif,.aiff,audio/wav" hidden></dialog><script src="analysis-core.js"></script><script src="features.js"></script><script src="sidebar.js"></script><script src="channel.js"></script><script src="rig-core.js"></script><script src="rig.js"></script><script src="app.js"></script><script src="clips.js"></script><script src="timeline.js"></script><script src="channel-skin.js"></script><script src="editing.js"></script><script src="peq-core.js"></script><script src="peq.js"></script><script src="capa-core.js"></script><script src="capa.js"></script><script src="mixer.js"></script><script src="score-core.js"></script><script src="score.js"></script><script src="rig-ui.js"></script>
+</body>
+</html>
+

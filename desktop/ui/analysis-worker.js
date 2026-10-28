@@ -1,0 +1,1 @@
+"use strict";importScripts('analysis-core.js');self.onmessage=event=>{try{self.postMessage({ok:true,result:CapzuleAnalysis.analyze(event.data.samples,event.data.rate)})}catch(error){self.postMessage({ok:false,error:error.message})}};
