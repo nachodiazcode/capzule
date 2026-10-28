@@ -9,7 +9,7 @@ if (smoke) app.setPath('userData',path.join(app.getPath('temp'),'capzule-desktop
 app.setName('Capzule Desktop');
 protocol.registerSchemesAsPrivileged([{scheme:'capzule', privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 let win, quitting=false;
-const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','assets/icon.png']);
+const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','assets/icon.png']);
 app.whenReady().then(async()=>{
  protocol.handle('capzule',async request=>{
   const url=new URL(request.url);const file=decodeURIComponent(url.pathname).replace(/^\//,'') || 'index.html';
@@ -145,7 +145,13 @@ async function runChecks(window){
     const probeF=new Float32Array([128,160,200,256,400]),mg=new Float32Array(5),phs=new Float32Array(5),cutDb=[0,0,0,0,0];for(const n of cutNodes.nodes){n.getFrequencyResponse(probeF,mg,phs);mg.forEach((v,i)=>cutDb[i]+=20*Math.log10(v))}
     if(Math.abs(cutDb[0]+3)>0.3||Math.max(...cutDb)>0.05)throw Error('Corte del EQ con joroba: '+cutDb.map(v=>v.toFixed(2)));
     const eqCheck={cutAtF:+cutDb[0].toFixed(2),boost1kDb:+(boost1k-flat1k).toFixed(2),lowcut50Db:+(cut50-flat50).toFixed(1)};
-    toggleDrums();if(document.getElementById('gearSection').classList.contains('is-closed')||!document.querySelector('.gear-tab-btn[data-tab="tab-drums"]').classList.contains('active'))throw Error('⌘B no abrió la batería');toggleDrums();if(!document.getElementById('gearSection').classList.contains('is-closed'))throw Error('⌘B no cerró la batería');
+    toggleDrums();if(!DrumUI.isOpen())throw Error('⌘B no abrió la Batería Capzule');
+    DrumUI.choose('rock8');const tracksBeforeDrums=project.tracks.length,drumTrack=await DrumUI.addToSession(),drumClip=drumTrack.clips[0],drumBuf=buffers.get(drumClip.bufferId);
+    let drumPeak=0;for(const v of drumBuf.getChannelData(0))drumPeak=Math.max(drumPeak,Math.abs(v));
+    if(project.tracks.length!==tracksBeforeDrums+1||!(drumPeak>0.05)||drumPeak>1||Math.abs(drumBuf.duration-(DrumUI.state().kit.bars*4*60/project.bpm+2))>0.05)throw Error('La batería no se agregó bien: '+JSON.stringify({peak:drumPeak,dur:drumBuf.duration}));
+    undoRedo(false);if(project.tracks.length!==tracksBeforeDrums)throw Error('⌘Z no quitó la batería');
+    toggleDrums();if(DrumUI.isOpen())throw Error('⌘B no cerró la Batería Capzule');
+    const drumCheck={peak:+drumPeak.toFixed(3),seconds:+drumBuf.duration.toFixed(2)};
     delete project.tracks[0].fx.rig;resetHistory();
     const editCheck={shortcuts:true,silenceParts:parts.length,smartCutSec:+((cutAt-40)*spb()).toFixed(3),duplicated:true,history:rows.length};
     // Rig: audio real por amplificador, gabinete y gate; un IR propio; y la ventana aplicando un preset.
@@ -200,7 +206,7 @@ async function runChecks(window){
     const zoomed=ui.pxPerBeat<pxBefore;ui.pxPerBeat=pxBefore;renderLanes();drawRuler();
     if(!fills||!zoomed||rulerTime(75,15)!=='1:15'||rulerTime(3725,5)!=='1:02:05'||rulerTime(1.5,0.5)!=='0:01.5')throw Error('Regla: '+JSON.stringify({fills,zoomed,t:rulerTime(75,15)}));
     const measured=strip.eq[3].frequency.value;
-    return {localLogin:true,secureContext:isSecureContext,audioWorklet:true,offlineWavBytes:wav.size,analysisWorker:true,staleProposalRejected:true,proposalUndo:true,monoRouting:true,sidebarControls:true,channelNavigation:true,channelControlUndo:true,capaCapture:capaFrames,capa:capaResult,mixer:{strips:project.tracks.length+1,height:mixerHeight},score:{frets,scheduledNotes:practice.sources},clips:{wavePixels:wavePixelCount},recording:recLive,ruler:{fills,zoomed},editing:editCheck,eq:eqCheck,rig:{balladPeak:+ballad.peak.toFixed(3),noiseTailDb:+(20*Math.log10(loud.tail)).toFixed(1),gatedTailDb:+(20*Math.log10(gated.tail+1e-12)).toFixed(1),irPeak:+irOut.peak.toFixed(3),instruments:instrumentPeaks,compressor:{dry:+dryOut.peak.toFixed(3),compressed:+compOut.peak.toFixed(3),fetAll:+fetOut.peak.toFixed(3)}},pedals:5,persistence:restored,parametricFrequency:measured,tracks:project.tracks.length};
+    return {localLogin:true,secureContext:isSecureContext,audioWorklet:true,offlineWavBytes:wav.size,analysisWorker:true,staleProposalRejected:true,proposalUndo:true,monoRouting:true,sidebarControls:true,channelNavigation:true,channelControlUndo:true,capaCapture:capaFrames,capa:capaResult,mixer:{strips:project.tracks.length+1,height:mixerHeight},score:{frets,scheduledNotes:practice.sources},clips:{wavePixels:wavePixelCount},recording:recLive,ruler:{fills,zoomed},editing:editCheck,eq:eqCheck,drums:drumCheck,rig:{balladPeak:+ballad.peak.toFixed(3),noiseTailDb:+(20*Math.log10(loud.tail)).toFixed(1),gatedTailDb:+(20*Math.log10(gated.tail+1e-12)).toFixed(1),irPeak:+irOut.peak.toFixed(3),instruments:instrumentPeaks,compressor:{dry:+dryOut.peak.toFixed(3),compressed:+compOut.peak.toFixed(3),fetAll:+fetOut.peak.toFixed(3)}},pedals:5,persistence:restored,parametricFrequency:measured,tracks:project.tracks.length};
   })()`,true);
   const widths=[];window.showInactive();
   for(const width of [1000,1280,1440]){

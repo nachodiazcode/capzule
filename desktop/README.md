@@ -80,7 +80,7 @@ Arriba del panel hay cinco pestañas: **Voz · Guitarra · Bajo · Piano · Bate
 ## Edición
 
 - **Compresor (⌘C):** abre los efectos de la pista directo en su compresor; si no tiene, agrega un Compresor de estudio en el primer espacio libre. Otro ⌘C lo cierra. Si estás escribiendo o tienes texto seleccionado, ⌘C sigue copiando.
-- **Batería (⌘B):** abre y cierra el secuenciador de batería en el panel inferior.
+- **Batería (⌘B):** abre y cierra la Batería Capzule.
 - **Ecualizador (⌘Q):** abre y cierra el ecualizador de la pista. Por eso **Salir de Capzule pasa a ⌥⌘Q**.
 - **Duplicar pista (⌘D):** copia la pista con sus efectos y tomas justo debajo, como «(copia)». También con clic derecho en la cabecera de la pista.
 - **Corte inteligente (⇧⌘T):** corta cerca del cabezal, pero en el punto más silencioso a ±250 ms y en un cruce por cero, para que no haya clics.
@@ -101,6 +101,16 @@ Ecualizador por pista en ventana flotante (se mueve desde la barra y se redimens
 - **Presets:** Bombo y Caja arriba / abajo (de la serie «Mezcla en vivo»), Voz clara, Guitarra en la mezcla y Bajo con cuerpo.
 - Fase mínima (sin latencia). Próxima etapa: fase lineal y analógica, Mid/Side y EQ dinámico con lookahead.
 - El ecualizador sencillo del panel Sonido sigue disponible; tiene un botón para abrir el EQ Capzule.
+
+## Batería Capzule (⌘B)
+
+Ventana flotante con la batería vista desde arriba: cada pieza se ilumina al sonar y se puede tocar con un clic.
+
+- **Grooves propios** (rock, half-time, balada 6/8, shuffle, funk con fantasmas, pop, metal, punk y un fill de toms) y **tus archivos MIDI** (Abrir MIDI…): lee MIDI estándar con el mapa General MIDI de batería y guarda tus grooves en «Mis MIDI».
+- **Patrón por pieza** con la fuerza de cada golpe y el cabezal mientras suena; **Compases** para repetirlo (1 a 16).
+- **Mezclador por canal** estilo consola de batería: Bombo, Caja, Hi-hat, Toms, Crash y Ride con fader, paneo, M y S; **Humanizar** (variación de fuerza y de tiempo); **Sala** compartida y **Master**.
+- **＋ Agregar a la sesión:** graba el groove humanizado con esa mezcla como **pista de audio** nueva en el cabezal, al tempo de la sesión (⌘Z la quita).
+- El kit es sintetizado (no usa muestras grabadas). La caja de ritmos de 16 pasos sigue en Sonido › Batería.
 
 ## Grabación
 

@@ -1,0 +1,49 @@
+/* Batería Capzule: escenario cálido con el kit desde arriba, navegador de grooves, patrón por pieza y mezclador por canal. */
+#drumPanel{position:fixed;left:calc(50% - 480px);top:80px;z-index:56;width:min(960px,calc(100vw - 40px));height:min(640px,calc(100vh - 110px));min-width:700px;min-height:480px;resize:both;overflow:hidden;
+ display:grid;grid-template-rows:auto 1fr auto;border-radius:12px;background:#121417;border:1px solid #000;box-shadow:0 26px 60px #000d,inset 0 0 0 1px #ffffff10;color:#e4e7ea;font:12px -apple-system,BlinkMacSystemFont,sans-serif}
+#drumPanel[hidden]{display:none}
+.dk-top{display:flex;align-items:center;gap:12px;padding:8px 12px;background:linear-gradient(#24272b,#191b1e);border-bottom:1px solid #000;cursor:grab;user-select:none}
+.dk-top>*{flex:none}.dk-top .dk-spacer{flex:1}
+.dk-brand{font:600 11px -apple-system,sans-serif;letter-spacing:.24em;color:#9aa4ae}.dk-brand b{color:#ff6b5e;font-weight:800}
+.dk-name{font-weight:700;color:#fff;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dk-bpm{font:600 11px ui-monospace,Menlo,monospace;color:#9fe0b0;background:#0b0d0f;padding:3px 7px;border-radius:5px}
+.dk-top label{display:flex;align-items:center;gap:6px;color:#9aa4ae;cursor:default}
+.dk-top input[type=range]{width:70px;accent-color:#ff6b5e}
+.dk-top select{background:#0b0d0f;border:1px solid #33383e;color:#e4e7ea;border-radius:6px;padding:3px 6px}
+.dk-top button{background:#262a2f;border:1px solid #3a3f45;color:#e4e7ea;border-radius:6px;padding:4px 10px;font:600 12px -apple-system,sans-serif;cursor:pointer}
+.dk-top button:hover{border-color:#5a6068}
+.dk-play.on{background:#4a1f1b!important;border-color:#ff6b5e!important;color:#ffd0ca!important}
+.dk-add{background:linear-gradient(#ff7a6b,#d9473a)!important;border-color:#00000080!important;color:#fff!important}
+.dk-close{width:26px;height:26px;padding:0!important;border-radius:50%!important}
+.dk-main{display:grid;grid-template-columns:190px 1fr;min-height:0}
+.dk-browser{overflow:auto;padding:8px;background:#0f1113;border-right:1px solid #000}
+.dk-browser h4{margin:10px 6px 4px;font:700 9.5px -apple-system,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ff8f80}
+.dk-groove{display:flex;justify-content:space-between;align-items:baseline;gap:6px;width:100%;padding:6px 8px;border:0;border-radius:6px;background:none;color:#d6dbe0;font:12px -apple-system,sans-serif;text-align:left;cursor:pointer}
+.dk-groove small{color:#7d868f;font-size:10px;white-space:nowrap}
+.dk-groove:hover{background:#ffffff0c}.dk-groove.on{background:#3a1f1c;color:#fff;box-shadow:inset 2px 0 #ff6b5e}
+.dk-stage{display:grid;grid-template-rows:1fr 150px;min-height:0;background:radial-gradient(90% 80% at 50% 30%,#3a2a1f,#1b1410 70%),repeating-linear-gradient(90deg,#00000018 0 2px,transparent 2px 90px)}
+.dk-kit{width:100%;height:100%;min-height:0;padding:10px 20px 0;box-sizing:border-box;filter:drop-shadow(0 10px 14px #000a)}
+.dk-pc{cursor:pointer;transition:filter .25s ease-out}
+.dk-pc:hover{filter:brightness(1.12)}
+.dk-pc.hit{animation:dkHit .32s ease-out}
+.dk-pc.cym.hit{animation:dkCym .5s ease-out}
+@keyframes dkHit{0%{filter:brightness(1.6) drop-shadow(0 0 14px #fff8)}100%{filter:none}}
+@keyframes dkCym{0%{filter:brightness(1.5) drop-shadow(0 0 18px #ffd166)}100%{filter:none}}
+.dk-logo{font:800 italic 13px 'Avenir Next Condensed',sans-serif;letter-spacing:.24em;fill:#ff6b5e;text-anchor:middle}
+.dk-pattern{width:100%;height:150px;display:block;border-top:1px solid #000}
+.dk-mixer{display:flex;gap:6px;padding:10px 12px;background:linear-gradient(#1b1d20,#131517);border-top:1px solid #000;overflow-x:auto}
+.dk-strip{flex:0 0 86px;display:grid;justify-items:center;gap:6px;padding:8px 6px;border-radius:8px;background:linear-gradient(#24272b,#1a1c1f);border:1px solid #00000080;border-top:3px solid var(--c);box-shadow:inset 0 1px #ffffff10}
+.dk-strip-name{font:700 10px -apple-system,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+.dk-pan{width:64px;height:12px;accent-color:var(--c)}
+.dk-fader,.dk-roomk{writing-mode:vertical-lr;direction:rtl;width:26px;height:92px;accent-color:var(--c);cursor:ns-resize}
+.dk-strip output{font:600 10px ui-monospace,Menlo,monospace;color:#d6dbe0;background:#0b0d0f;padding:1px 5px;border-radius:4px}
+.dk-ms{display:flex;gap:4px}
+.dk-ms button{width:26px;padding:2px 0;border-radius:4px;border:1px solid #00000080;background:#2c3035;color:#aab2ba;font:700 10px -apple-system,sans-serif;cursor:pointer}
+.dk-m.on{background:#d9443a;color:#fff}.dk-s.on{background:#f0c419;color:#1b1a18}
+#openDrumKit{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.dk-pc.hit,.dk-pc.cym.hit{animation:none}}
+.dk-strip.dk-human{flex-basis:132px}
+.dk-human-pair{display:flex;gap:14px}
+.dk-human-pair label{display:grid;justify-items:center;gap:4px;font:600 9.5px -apple-system,sans-serif;color:#9aa4ae}
+.dk-hv,.dk-ht{writing-mode:vertical-lr;direction:rtl;width:22px;height:78px;accent-color:#ff9f43;cursor:ns-resize}
+.dk-stage{grid-template-rows:1fr 132px}.dk-pattern{height:132px}
