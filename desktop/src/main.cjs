@@ -9,10 +9,33 @@ if (smoke) app.setPath('userData',path.join(app.getPath('temp'),'capzule-desktop
 app.setName('Capzule Desktop');
 protocol.registerSchemesAsPrivileged([{scheme:'capzule', privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 let win, quitting=false;
-const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','assets/icon.png']);
+// Kits de batería con muestras: viven fuera de la app (son grandes) en ~/Library/Application Support/Capzule Desktop/kits.
+const KITS=path.join(app.getPath('appData'),'Capzule Desktop','kits');
+const KIT_INFO={NakedDrums:{name:'Naked Drums',credit:'Naked Drums © Wilkinson Audio 2016 · CC BY 4.0 · versión SFZ de kinwie',url:'https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums',
+ root:'Wilkinson Audio/Naked Drums/Stereo/Naked Drums.sfz',pieces:{kick:[36],snare:[38],hhc:[42],hho:[49],tom1:[48],tom2:[45],tom3:[41],crash:[55],ride:[51]}}};
+const kitMaps=new Map();
+async function serveKit(rel){
+ const json=data=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
+ if(rel==='index.json'){const list=[];for(const [id,info] of Object.entries(KIT_INFO)){let installed=true;try{await fs.access(path.join(KITS,id,info.root))}catch{installed=false}list.push({id,name:info.name,credit:info.credit,url:info.url,installed})}return json(list)}
+ const [id,...rest]=rel.split('/'),info=KIT_INFO[id];if(!info)return new Response('Not found',{status:404});
+ const dir=path.join(KITS,id),inner=rest.join('/');
+ if(inner==='capzule-kit.json'){
+  if(!kitMaps.has(id)){
+   const sfz=require(path.join(ROOT,'sfz-core.js')),files=new Map();
+   const read=p=>{if(!files.has(p))files.set(p,require('node:fs').readFileSync(path.join(dir,p),'utf8'));return files.get(p)};
+   const regions=sfz.parse(info.root,read);kitMaps.set(id,{id,name:info.name,credit:info.credit,pieces:sfz.kitMap(regions,info.pieces)});
+  }
+  return json(kitMaps.get(id));
+ }
+ const file=path.resolve(dir,inner);
+ if(!file.startsWith(dir+path.sep)||!/\.(flac|wav|ogg)$/i.test(file))return new Response('Not found',{status:404});
+ try{return new Response(await fs.readFile(file),{headers:{'Content-Type':file.endsWith('.flac')?'audio/flac':file.endsWith('.wav')?'audio/wav':'audio/ogg'}})}catch{return new Response('Not found',{status:404})}
+}
+const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','sfz-core.js','assets/icon.png']);
 app.whenReady().then(async()=>{
  protocol.handle('capzule',async request=>{
   const url=new URL(request.url);const file=decodeURIComponent(url.pathname).replace(/^\//,'') || 'index.html';
+  if(url.host==='studio'&&file.startsWith('kits/'))return serveKit(file.slice(5));
   if(url.host!=='studio'||!allowed.has(file))return new Response('Not found',{status:404});
   try{const bytes=await fs.readFile(path.join(ROOT,file));return new Response(bytes,{headers:{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':'text/html','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self'; connect-src 'self'; object-src 'none'"}})}catch{return new Response('Not found',{status:404})}
  });
@@ -150,8 +173,17 @@ async function runChecks(window){
     let drumPeak=0;for(const v of drumBuf.getChannelData(0))drumPeak=Math.max(drumPeak,Math.abs(v));
     if(project.tracks.length!==tracksBeforeDrums+1||!(drumPeak>0.05)||drumPeak>1||Math.abs(drumBuf.duration-(DrumUI.state().kit.bars*4*60/project.bpm+2))>0.05)throw Error('La batería no se agregó bien: '+JSON.stringify({peak:drumPeak,dur:drumBuf.duration}));
     undoRedo(false);if(project.tracks.length!==tracksBeforeDrums)throw Error('⌘Z no quitó la batería');
+    // Kit grabado (si está instalado en este Mac): carga liviana (solo directos, 2 tomas), alterna tomas y graba sin saturar.
+    let sampledCheck='no instalado';const kits=await (await fetch('kits/index.json')).json();
+    if(kits.some(k=>k.id==='NakedDrums'&&k.installed)){
+     const saved=JSON.stringify(DrumUI.state().kit);Object.assign(DrumUI.state().kit,{kit:'NakedDrums',rr:2,mics:{OH:-60,CR:-60,FR:-60,MS:-60,CH:-60}});
+     if(!await DrumUI.ensureKit()||DrumUI.state().samples<20)throw Error('No cargó el kit grabado: '+DrumUI.state().samples);
+     const realTrack=await DrumUI.addToSession(),realBuf=buffers.get(realTrack.clips[0].bufferId);let realPeak=0;for(const v of realBuf.getChannelData(0))realPeak=Math.max(realPeak,Math.abs(v));
+     if(!(realPeak>0.05&&realPeak<=1))throw Error('Kit grabado fuera de rango: '+realPeak);
+     sampledCheck={samples:DrumUI.state().samples,peak:+realPeak.toFixed(3)};undoRedo(false);Object.assign(DrumUI.state().kit,JSON.parse(saved));localStorage.setItem('capzule.drumkit',saved);
+    }
     toggleDrums();if(DrumUI.isOpen())throw Error('⌘B no cerró la Batería Capzule');
-    const drumCheck={peak:+drumPeak.toFixed(3),seconds:+drumBuf.duration.toFixed(2)};
+    const drumCheck={peak:+drumPeak.toFixed(3),seconds:+drumBuf.duration.toFixed(2),sampled:sampledCheck};
     delete project.tracks[0].fx.rig;resetHistory();
     const editCheck={shortcuts:true,silenceParts:parts.length,smartCutSec:+((cutAt-40)*spb()).toFixed(3),duplicated:true,history:rows.length};
     // Rig: audio real por amplificador, gabinete y gate; un IR propio; y la ventana aplicando un preset.

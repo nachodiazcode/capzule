@@ -17,6 +17,6 @@ module.exports=function clips(html,js,ui){
  if(!html.includes(toolbar))throw Error('Clips: no se encontró la barra de la pedalera');
  html=html.replace(toolbar,`<button id="rigOpenPedals" class="pb-btn pb-rig" title="Amplificadores, gabinetes y pedales de la pista · ⌘E">${amp}<span>Efectos</span></button><button id="capaOpen" class="pb-btn pb-capa" title="Looper de 4 capas · ⌘L">${loop}<span>Looper Capa</span></button><button id="pedalHide" class="pb-btn pb-fold" title="Plegar pedalera · ⌘⇧P" aria-label="Plegar pedalera">${fold}</button>`)
   .replace('id="capaTitle">CAPA<small>4 CAPAS · LOOPER','id="capaTitle">Capa<small>4 CAPAS · LOOPER');
- for(const file of ['clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css'])fs.copyFileSync(path.join(__dirname,'..','src',file),path.join(ui,file));
+ for(const file of ['clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','sfz-core.js'])fs.copyFileSync(path.join(__dirname,'..','src',file),path.join(ui,file));
  return {html,js};
 };

@@ -47,3 +47,8 @@
 .dk-human-pair label{display:grid;justify-items:center;gap:4px;font:600 9.5px -apple-system,sans-serif;color:#9aa4ae}
 .dk-hv,.dk-ht{writing-mode:vertical-lr;direction:rtl;width:22px;height:78px;accent-color:#ff9f43;cursor:ns-resize}
 .dk-stage{grid-template-rows:1fr 132px}.dk-pattern{height:132px}
+.dk-loading{font:600 11px -apple-system,sans-serif;color:#ffd166;background:#3a2f12;padding:3px 8px;border-radius:999px}
+.dk-top .dk-kitsel{max-width:190px}
+.dk-credit{padding:4px 12px 6px;background:#131517;color:#7d868f;font-size:10.5px;border-top:1px solid #000}
+.dk-micstrip .dk-fader{accent-color:#8fb4ff}
+#drumPanel{grid-template-rows:auto 1fr auto auto}

@@ -110,7 +110,16 @@ Ventana flotante con la batería vista desde arriba: cada pieza se ilumina al so
 - **Patrón por pieza** con la fuerza de cada golpe y el cabezal mientras suena; **Compases** para repetirlo (1 a 16).
 - **Mezclador por canal** estilo consola de batería: Bombo, Caja, Hi-hat, Toms, Crash y Ride con fader, paneo, M y S; **Humanizar** (variación de fuerza y de tiempo); **Sala** compartida y **Master**.
 - **＋ Agregar a la sesión:** graba el groove humanizado con esa mezcla como **pista de audio** nueva en el cabezal, al tempo de la sesión (⌘Z la quita).
-- El kit es sintetizado (no usa muestras grabadas). La caja de ritmos de 16 pasos sigue en Sonido › Batería.
+- **Kit:** «Sintetizado» o **Naked Drums · grabado** (batería Yamaha Recording Custom real). El sampler elige la capa de fuerza (hasta 5) y la toma (round robin, la misma en todos los micrófonos para que no haya desfase), el hi-hat cerrado corta al abierto, y cada pieza suena por su micrófono directo (canal de la pieza) más los micrófonos de ambiente: **Overheads, Sala cercana, Sala lejana, Mid-Side y OH abiertos** (−60 dB = apagado y no se carga).
+- Los kits grabados se instalan fuera del proyecto, en `~/Library/Application Support/Capzule Desktop/kits/`. Naked Drums:
+
+```bash
+git clone --depth 1 https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums.git ~/Library/Application\ Support/Capzule\ Desktop/kits/NakedDrums
+```
+
+- Capzule lee el formato SFZ (incluido el de ARIA: `#include`, `#define`, capas, round robin) con `src/sfz-core.js`.
+- **Créditos:** Naked Drums © Wilkinson Audio 2016, licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); versión SFZ de kinwie ([sfzinstruments](https://github.com/sfzinstruments/WilkinsonAudio.NakedDrums)). Las muestras no se incluyen en este repositorio.
+- La caja de ritmos de 16 pasos sigue en Sonido › Batería.
 
 ## Grabación
 
