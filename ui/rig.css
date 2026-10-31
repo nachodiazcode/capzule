@@ -1,0 +1,378 @@
+/* Rig: estudio oscuro, piso de madera para los pedales y equipos dibujados con CSS (sin imágenes externas). */
+#rigDialog{--rg-bg:#121417;--rg-panel:#1b1e22;--rg-edge:#2b3036;--rg-text:#e2e6ea;--rg-dim:#8b949c;--rg-accent:#e8a33d;--rg-led:#ff4b3a;
+ width:min(1180px,calc(100vw - 40px));height:min(740px,calc(100vh - 40px));max-width:none;padding:0;border:1px solid #000;border-radius:14px;background:var(--rg-bg);color:var(--rg-text);overflow:hidden;box-shadow:0 30px 80px #000c}
+#rigDialog::backdrop{background:#000a}
+/* Panel flotante: se mueve desde el encabezado y se redimensiona desde la esquina. */
+#rigDialog{position:fixed;inset:auto;left:60px;top:70px;margin:0;z-index:50;width:min(1040px,calc(100vw - 80px));height:min(640px,calc(100vh - 110px));min-width:620px;min-height:420px;resize:both;box-shadow:0 24px 60px #000d,0 0 0 1px #ffffff0f}
+#rigDialog .rig-header{cursor:grab;user-select:none}
+#rigDialog.dragging{opacity:.96}#rigDialog.dragging .rig-header{cursor:grabbing}
+#rigDialog .rig-header select,#rigDialog .rig-header button,#rigDialog .rig-header label{cursor:pointer}
+#rigDialog[open]{display:flex;flex-direction:column}
+.rig-header{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:12px 18px;background:linear-gradient(#202429,#181b1f);border-bottom:1px solid #000}
+.rig-brand{font-weight:800;letter-spacing:.3em;font-size:15px;color:var(--rg-accent)}
+#rigDialog .rig-header label{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:var(--rg-dim)}
+#rigDialog select{background:#0d0f11;border:1px solid #ffffff22;color:var(--rg-text);border-radius:6px;padding:5px 8px;font-size:12px;max-width:260px}
+#rigDialog button{background:#ffffff0f;border:1px solid #ffffff22;color:var(--rg-text);border-radius:6px;padding:5px 11px;font-size:12px;cursor:pointer}
+#rigDialog button:hover{border-color:#ffffff44}
+#rigDialog button:focus-visible,#rigDialog select:focus-visible,#rigDialog [role=slider]:focus-visible,#rigDialog [role=switch]:focus-visible{outline:2px solid var(--rg-accent);outline-offset:2px}
+.rig-spacer{flex:1}
+#rigListen.active{background:var(--rg-accent);color:#1d1407;border-color:transparent;font-weight:700}
+#rigClose{width:30px;height:30px;padding:0!important;border-radius:50%!important;font-size:18px!important;line-height:1}
+#rigSaveForm{display:flex;gap:6px;align-items:center}
+#rigSaveForm[hidden]{display:none}
+#rigSaveName{background:#0d0f11;border:1px solid #ffffff22;color:var(--rg-text);border-radius:6px;padding:5px 8px;font-size:12px;width:160px}
+#rigBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#rigBody.bypassed .rig-chain,#rigBody.bypassed .rig-main{opacity:.45;filter:saturate(.4)}
+
+/* Cadena */
+.rig-chain{flex:none;display:flex;align-items:center;gap:0;padding:14px 18px;overflow-x:auto;background:#0e1013;border-bottom:1px solid #000}
+.rig-jack{font:700 9px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--rg-dim);padding:0 6px;white-space:nowrap}
+.rig-wire{flex:0 0 18px;height:3px;background:linear-gradient(90deg,#c8822a,#e8a33d);box-shadow:0 0 6px #e8a33d55}
+#rigDialog .rig-node{position:relative;flex:none;width:96px;height:70px;padding:6px!important;border-radius:8px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;background:#1a1d21!important;border:1px solid #ffffff1a!important}
+#rigDialog .rig-node.selected{border-color:var(--rg-accent)!important;box-shadow:0 0 0 1px var(--rg-accent),0 0 18px #e8a33d44}
+#rigDialog .rig-node.empty{border-style:dashed!important;color:var(--rg-dim)}
+.rig-node.off .rig-node-art{filter:grayscale(1) brightness(.6)}
+.rig-node-art{flex:1;width:100%;border-radius:5px;background:var(--c);box-shadow:inset 0 -6px 10px #0005,inset 0 1px #fff3}
+.slot-amp .rig-node-art{background:linear-gradient(#141414 0 45%,var(--c) 45% 70%,#141414 70%)}
+.slot-cab .rig-node-art{background:radial-gradient(circle at 30% 50%,#2a2622 0 22%,transparent 23%),radial-gradient(circle at 70% 50%,#2a2622 0 22%,transparent 23%),#4b443b}
+.slot-rack .rig-node-art{background:linear-gradient(#2a2d31,#1d2023);box-shadow:inset 0 0 0 2px #0006}
+.rig-node.empty .rig-node-art{background:none;box-shadow:none}
+.rig-node-name{font-size:10px;line-height:1.1;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rig-led{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#3a1714;box-shadow:inset 0 1px 2px #000;cursor:pointer}
+.rig-led.on{background:var(--rg-led);box-shadow:0 0 8px var(--rg-led)}
+
+/* Escenario + catálogo */
+.rig-main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 260px}
+.rig-stage{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;overflow:auto;
+ background:repeating-linear-gradient(90deg,#6b4a2c 0 2px,transparent 2px 120px),repeating-linear-gradient(90deg,#7b5634 0 37px,#6f4d2f 37px 74px,#80593a 74px 120px)}
+.rig-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 30%,transparent 40%,#000a)}
+.rig-stage>*{position:relative;z-index:1}
+.rig-stage.slot-amp,.rig-stage.slot-cab,.rig-stage.slot-rack,.rig-stage.studio{background:radial-gradient(120% 120% at 50% 0,#22262b,#0f1114)}
+.rig-empty{display:grid;gap:6px;text-align:center;color:#f1e6d8;text-shadow:0 1px 2px #000}
+.rig-empty span{opacity:.75;font-size:12px}
+.rig-stage-actions{display:flex;gap:8px}
+.rig-catalog{min-height:0;display:flex;flex-direction:column;background:var(--rg-panel);border-left:1px solid #000}
+.rig-cat-head{flex:none;padding:12px 14px 6px;font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--rg-dim);text-transform:uppercase}
+#rigCatalog{flex:1;min-height:0;overflow:auto;padding:0 10px 12px;display:flex;flex-direction:column;gap:6px}
+#rigCatalog h4{margin:10px 4px 2px;font-size:11px;color:var(--rg-accent);font-weight:600}
+#rigDialog .rig-tile{display:flex!important;align-items:center;gap:10px;text-align:left;padding:7px 9px!important;background:#ffffff08!important;border-color:transparent!important}
+#rigDialog .rig-tile.selected{border-color:var(--rg-accent)!important;background:#e8a33d14!important}
+.rig-tile-art{flex:none;width:28px;height:36px;border-radius:4px;background:var(--c);box-shadow:inset 0 -4px 6px #0005}
+.rig-tile strong{display:block;font-size:12px;font-weight:600}
+.rig-tile small{display:block;font-size:10.5px;line-height:1.35;color:var(--rg-dim);margin-top:2px}
+.rig-footer{flex:none;display:flex;align-items:center;gap:16px;padding:9px 18px;background:#16191c;border-top:1px solid #000;font-size:11.5px;color:var(--rg-dim)}
+#rigNote{margin:0;flex:1;min-width:0;line-height:1.45;color:#c9d0d6}
+
+/* Perilla */
+.rig-knobs{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 18px}
+.rig-knob{display:grid;justify-items:center;gap:4px;width:64px}
+.rig-knob-dial{--t:.5;--size:50px;position:relative;width:var(--size);height:var(--size);border-radius:50%;cursor:ns-resize;touch-action:none;
+ background:conic-gradient(from 225deg,var(--knob-arc,var(--rg-accent)) calc(var(--t) * 270deg),#00000055 0 270deg,transparent 0);padding:4px;box-sizing:border-box}
+.rig-knob-dial i{position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4f55,#16181b 70%);box-shadow:0 3px 6px #000b,inset 0 1px #ffffff26}
+.rig-knob-dial i::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:30%;margin-left:-1.5px;border-radius:2px;background:#f4f4f4;transform-origin:50% calc(var(--size) / 2 - 10px);transform:rotate(calc(-135deg + var(--t) * 270deg))}
+.rig-knob.small .rig-knob-dial{--size:42px}
+.rig-knob-label{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink,var(--rg-text));text-align:center;white-space:nowrap}
+.rig-knob output{font:10px ui-monospace,Menlo,monospace;color:var(--ink,var(--rg-dim));opacity:.8;font-variant-numeric:tabular-nums;min-height:1.2em}
+.rig-knob.active output{opacity:1;color:var(--rg-accent)}
+
+/* Pedal */
+.rig-pedal{--c:#3c9a5b;--ink:#fff;position:relative;width:230px;padding:22px 16px 18px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:14px;
+ background:linear-gradient(160deg,color-mix(in srgb,var(--c) 92%,#fff),var(--c) 40%,color-mix(in srgb,var(--c) 80%,#000));box-shadow:0 18px 30px #000a,inset 0 1px #fff6,inset 0 -3px 0 #0003;color:var(--ink)}
+.rig-pedal.wide{width:330px}
+.rig-pedal.off{filter:brightness(.75)}
+.rig-pedal .rig-knob-dial i{background:radial-gradient(circle at 35% 30%,#3a3a3a,#0d0d0d 70%)}
+.rig-pedal-name{font-weight:800;font-size:17px;letter-spacing:.02em;text-align:center;color:var(--ink)}
+.rig-pedal-led{width:10px;height:10px;border-radius:50%;background:#4a1310;box-shadow:inset 0 1px 2px #000}
+.rig-pedal-led.on{background:var(--rg-led);box-shadow:0 0 10px var(--rg-led)}
+#rigDialog .rig-footswitch{width:58px;height:58px;border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#f2f2f2,#9da3a8 50%,#5d6368)!important;border:0!important;box-shadow:0 4px 0 #3a3f43,0 6px 10px #0008}
+#rigDialog .rig-footswitch:active{transform:translateY(3px);box-shadow:0 1px 0 #3a3f43}
+.rig-sliders{display:flex;gap:8px;padding:10px;border-radius:8px;background:#121416}
+.rig-slider{display:grid;justify-items:center;gap:4px;margin:0!important}
+.rig-slider input{writing-mode:vertical-lr;direction:rtl;width:22px;height:120px;accent-color:#f1f1f1}
+.rig-slider span,.rig-slider output{font:9px ui-monospace,Menlo,monospace;color:#cfd4d8}
+
+/* Amplificador */
+.rig-amp{--panel:#d4b25f;--tolex:#141414;width:min(760px,100%);border-radius:12px;overflow:hidden;box-shadow:0 24px 40px #000c;background:var(--tolex)}
+.rig-amp.off{filter:brightness(.7) saturate(.6)}
+.rig-amp-top{display:flex;align-items:baseline;justify-content:space-between;padding:14px 22px;background:repeating-linear-gradient(45deg,#ffffff06 0 2px,transparent 2px 5px),var(--tolex)}
+.rig-amp-logo{font:italic 700 26px Georgia,'Times New Roman',serif;color:#f2ead8;letter-spacing:.02em;text-shadow:0 2px 3px #000}
+.rig-amp-model{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#cfc7b5}
+.rig-amp-panel{--ink:#1c160c;--knob-arc:#1c160c;position:relative;display:flex;align-items:center;gap:16px;padding:16px 22px;background:linear-gradient(var(--panel),color-mix(in srgb,var(--panel) 75%,#000));box-shadow:inset 0 2px #fff7,inset 0 -2px #0005}
+.rig-amp-panel .rig-knobs{flex:1;justify-content:space-around}
+.rig-amp-panel .rig-knob-dial i{background:radial-gradient(circle at 35% 30%,#fff6dc,#d7c08a 45%,#8f7a45 85%)}
+.rig-amp-panel .rig-knob-dial i::after{background:#1c160c}
+.rig-amp-jewel{flex:none;width:18px;height:18px;border-radius:50%;background:#4a1110;box-shadow:inset 0 2px 3px #000}
+.rig-amp-jewel.on{background:radial-gradient(circle at 40% 35%,#ff9b8a,#e02a1c 60%);box-shadow:0 0 14px #ff3b2a}
+.rig-amp-grille{padding:28px 22px;min-height:70px;font-size:12px;color:#bdb6a6;text-align:center;background:repeating-linear-gradient(45deg,#26221d 0 2px,#16130f 2px 4px),#1a1714}
+
+/* Gabinete */
+.rig-cab{display:flex;align-items:center;gap:28px;flex-wrap:wrap;justify-content:center}
+.rig-cab.off{filter:brightness(.7)}
+.rig-speaker{position:relative;width:260px;max-width:100%;aspect-ratio:1}
+.rig-speaker svg{display:block;width:100%;height:100%}
+.sp-frame{fill:#2a2d30;stroke:#5a5f64;stroke-width:3}
+.sp-cone{fill:#111214}
+.sp-ring{fill:none;stroke:#2b2e31;stroke-width:2}
+.sp-cap{fill:#1f2124;stroke:#3b3f43;stroke-width:2}
+.sp-axis{stroke:#e8a33d88;stroke-width:2;stroke-dasharray:6 5}
+.rig-mic{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle,#ffd27a,#e8a33d 55%,#8a5a12);box-shadow:0 0 0 4px #e8a33d44,0 0 16px #e8a33d;cursor:ew-resize;touch-action:none}
+.rig-cab-side{display:grid;gap:14px;justify-items:center;max-width:320px}
+.rig-cab-info{font-size:12px;color:#cfd4d8;text-align:center;line-height:1.5}
+
+/* Rack */
+.rig-rack{position:relative;width:min(560px,100%);padding:18px 40px 22px;border-radius:6px;background:linear-gradient(#2a2d31,#1c1e21);box-shadow:0 18px 30px #000a,inset 0 1px #ffffff1a;color:#d9dde0}
+.rig-rack.off{filter:brightness(.7)}
+.rig-rack-ears::before,.rig-rack-ears::after{content:"";position:absolute;top:10px;bottom:10px;width:14px;border-radius:3px;background:radial-gradient(circle at 50% 12%,#0008 0 3px,transparent 4px),radial-gradient(circle at 50% 88%,#0008 0 3px,transparent 4px),#34383d}
+.rig-rack-ears::before{left:10px}.rig-rack-ears::after{right:10px}
+.rig-rack-title{margin-bottom:14px;padding:3px 10px;width:max-content;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;background:#c9cfd6;color:#1b1e22;border-radius:2px}
+.rig-rack .rig-knob output{background:#2a0d0b;color:var(--ink,#f05a4f);padding:1px 6px;border-radius:2px;font-weight:700;opacity:1}
+#rigToggle{background:none;border:1px solid transparent;border-radius:4px;color:var(--text-dim,#8a9198);font:inherit;padding:1px 8px;margin-right:4px;cursor:pointer}
+#rigToggle:hover{color:var(--text,#d9dcdf);border-color:#ffffff24}
+@media (max-width:900px){.rig-main{grid-template-columns:1fr}.rig-catalog{max-height:200px;border-left:0;border-top:1px solid #000}}
+@media (prefers-reduced-motion:reduce){.rig-knob-dial i::after{transition:none}}
+
+/* Secciones por instrumento: pestañas con icono; el color de acento del panel cambia con cada instrumento. */
+.rig-instruments{flex:none;display:flex;gap:4px;padding:8px 18px 0;background:linear-gradient(#181b1f,#15181b);border-bottom:1px solid #000}
+#rigDialog .rig-instruments button{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 9px!important;border:1px solid transparent!important;border-bottom:0!important;border-radius:9px 9px 0 0!important;background:transparent!important;color:var(--rg-dim);font:600 12.5px -apple-system,BlinkMacSystemFont,sans-serif;position:relative;top:1px}
+#rigDialog .rig-instruments button:hover{color:var(--rg-text);background:#ffffff08!important}
+#rigDialog .rig-instruments button.active{color:#fff;background:var(--rg-bg)!important;border-color:#000!important;box-shadow:inset 0 2px var(--tab)}
+.rig-instruments svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+#rigDialog .rig-instruments button.active svg{color:var(--tab)}
+#rigDialog .rig-brand{transition:color .2s}
+
+/* Procesadores de estudio: frente de rack de su color, título con tipo y vúmetro de reducción. */
+.rig-rack.rig-studio{background:linear-gradient(color-mix(in srgb,var(--face) 92%,#fff),var(--face) 30%,color-mix(in srgb,var(--face) 80%,#000))}
+.rig-studio .rig-rack-title{display:flex;align-items:baseline;gap:10px;background:#0d0f11;color:var(--ink);box-shadow:inset 0 1px 2px #000}
+.rig-studio .rig-rack-title small{font-size:9px;letter-spacing:.12em;opacity:.6}
+.rig-studio-body{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center}
+.rig-vu{flex:none;display:grid;justify-items:center;gap:2px;width:150px;padding:8px 8px 6px;border-radius:6px;background:linear-gradient(#f3e7c4,#d9c99c);box-shadow:inset 0 2px 6px #0008,0 0 0 3px #0b0c0e}
+.rig-vu svg{width:132px;height:76px}
+.rig-vu span{font:700 8px ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3a3024}
+.rig-vu .vu-arc{fill:none;stroke:#3a3024;stroke-width:1.4}
+.rig-vu .vu-red{fill:none;stroke:#c8372d;stroke-width:3}
+.rig-vu .vu-tick{stroke:#3a3024;stroke-width:1.4}
+.rig-vu .vu-needle{stroke:#1b1a18;stroke-width:1.6;stroke-linecap:round}
+.rig-vu .vu-hub{fill:#1b1a18}
+
+/* Compresor de estudio: gráfico con la línea roja del umbral, medidor de reducción y explicación en palabras. */
+.rig-comp{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+.rig-comp-view{display:flex;gap:8px;align-items:stretch}
+.rig-comp-graph{width:200px;height:200px;border-radius:6px;box-shadow:inset 0 2px 6px #000,0 0 0 1px #000,0 1px #ffffff14}
+.rig-comp-gr{position:relative;width:14px;border-radius:4px;background:#0b0f12;box-shadow:inset 0 1px 3px #000;overflow:hidden}
+.rig-comp-gr i{position:absolute;top:0;left:2px;right:2px;height:0;border-radius:0 0 3px 3px;background:linear-gradient(#ff9f43,#ff4b3a);transition:height 60ms linear}
+.rig-comp-gr span{position:absolute;bottom:3px;left:0;right:0;text-align:center;font:700 7px ui-monospace,Menlo,monospace;color:#8b949c}
+.rig-comp-side{display:grid;gap:12px;max-width:360px}
+.rig-comp-side .rig-knobs{flex-wrap:wrap;justify-content:flex-start}
+.rig-comp-styles{display:flex;flex-wrap:wrap;gap:6px}
+#rigDialog .rig-comp-styles button{padding:3px 10px;border-radius:999px;font-size:11px;background:#0d1114;border-color:#ffffff1f}
+#rigDialog .rig-comp-styles button.active{border-color:var(--rg-accent);color:#fff;box-shadow:0 0 0 1px var(--rg-accent) inset}
+.rig-comp-explain{margin:0;padding:8px 10px;border-radius:6px;background:#0b0f12;color:#c9d6de;font:12px/17px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:inset 0 1px 3px #000}
+.rig-comp-auto{display:flex;align-items:center;gap:8px;font:12px -apple-system,sans-serif;color:var(--ink,#c9d6de)}
+.rig-comp-auto input{accent-color:var(--rg-accent)}
+.rig-rack.rig-studio:has(.rig-comp){width:min(780px,100%);padding:16px 36px 18px}
+.rig-comp{flex-wrap:nowrap;align-items:center}
+.rig-comp-side{flex:1;min-width:0;max-width:none}
+.rig-comp-side .rig-knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px}
+@media (max-width:900px){.rig-comp{flex-wrap:wrap}}
+
+/* Compresor FET: frente negro cepillado, perillas plateadas con escala, botones de ratio con luz y vúmetro amarillo. */
+.rig-rack.rig-studio.rig-fet-unit{width:min(960px,100%);padding:18px 40px 20px;background:repeating-linear-gradient(90deg,#ffffff03 0 1px,transparent 1px 3px),linear-gradient(#202224,#121314 40%,#0c0d0e)}
+.rig-fet-unit .rig-rack-ears::before,.rig-fet-unit .rig-rack-ears::after{background:radial-gradient(circle at 50% 12%,#0008 0 3px,transparent 4px),radial-gradient(circle at 50% 88%,#0008 0 3px,transparent 4px),linear-gradient(90deg,#9ea3a8,#e6e9ec 45%,#8b9096)}
+.rig-fet-unit .rig-rack-title{background:transparent;box-shadow:none;color:#e9e4d6;padding-left:0}
+.rig-fet{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%}
+.rig-fet .rig-knob{display:grid;justify-items:center;gap:4px}
+.rig-fet .rig-knob-label{font:700 10px -apple-system,sans-serif;letter-spacing:.16em;color:#e9e4d6;text-transform:uppercase}
+.rig-fet .rig-knob output{background:none!important;color:#a9a39a!important;font:600 10px ui-monospace,Menlo,monospace;padding:0!important}
+.rig-fet .rig-knob-dial{position:relative;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ffffff,#d9dde0 22%,#9ba1a6 55%,#5b6066 85%)!important;box-shadow:0 6px 10px #000c,0 0 0 3px #0b0c0d,0 0 0 4px #ffffff14,inset 0 -3px 5px #0006,inset 0 2px 2px #fff!important}
+.rig-fet .rig-knob-dial::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:repeating-conic-gradient(from -135deg,#d8d2c4 0 1.4deg,transparent 1.4deg 27deg);-webkit-mask:radial-gradient(circle,transparent 66%,#000 67% 74%,transparent 75%);mask:radial-gradient(circle,transparent 66%,#000 67% 74%,transparent 75%);clip-path:polygon(50% 50%,0 100%,0 0,100% 0,100% 100%);pointer-events:none}
+.rig-fet .rig-knob-dial i{background:#1b1c1d!important;width:3px!important;box-shadow:none!important}
+.rig-fet .fet-big .rig-knob-dial{width:76px!important;height:76px!important}
+.rig-fet .fet-mid .rig-knob-dial{width:56px!important;height:56px!important}
+.rig-fet .fet-small .rig-knob-dial{width:40px!important;height:40px!important;background:radial-gradient(circle at 38% 30%,#f2f2f2,#b8bcc0 45%,#5e6368)!important}
+.rig-fet .fet-small .rig-knob-dial::before{inset:-10px}
+.fet-col{display:grid;gap:10px}
+.fet-hint{font:600 8px -apple-system,sans-serif;letter-spacing:.1em;color:#8a857c;text-align:center;text-transform:uppercase}
+.fet-ratios{display:grid;gap:5px;justify-items:stretch}
+.fet-caption{font:700 9px -apple-system,sans-serif;letter-spacing:.18em;color:#e9e4d6;text-align:center;margin-bottom:2px}
+#rigDialog .fet-ratios button{display:flex;align-items:center;gap:7px;min-width:66px;padding:4px 8px!important;border-radius:3px!important;background:linear-gradient(#2a2c2e,#17181a)!important;border:1px solid #000!important;box-shadow:inset 0 1px #ffffff1a,0 2px 3px #0008;color:#cfc9bc;font:700 10px ui-monospace,Menlo,monospace}
+#rigDialog .fet-ratios button i{width:7px;height:7px;border-radius:50%;background:#3a1d14;box-shadow:inset 0 1px 1px #000}
+#rigDialog .fet-ratios button.on{color:#fff;background:linear-gradient(#36383b,#202224)!important}
+#rigDialog .fet-ratios button.on i{background:#ffb347;box-shadow:0 0 6px #ffb347,0 0 1px #fff}
+.fet-meter{display:grid;justify-items:center;gap:8px}
+.fet-vu{padding:6px;border-radius:6px;background:#0b0c0d;box-shadow:inset 0 0 0 1px #ffffff12,0 4px 8px #000a}
+.fet-vu svg{display:block;width:200px;height:115px;border-radius:3px;background:radial-gradient(120% 100% at 50% 100%,#ffd257,#f2b52c 60%,#d99a1c);box-shadow:inset 0 0 18px #7a4a0055}
+.fet-vu .vu-arc{fill:none;stroke:#2b1d07;stroke-width:1.2}
+.fet-vu .vu-red{fill:none;stroke:#c8372d;stroke-width:4}
+.fet-vu .vu-tick{stroke:#2b1d07;stroke-width:1.2}
+.fet-vu .vu-num{font:600 8px -apple-system,sans-serif;fill:#2b1d07;text-anchor:middle;dominant-baseline:middle}
+.fet-vu .vu-num.red{fill:#b42a20}
+.fet-vu .vu-label{font:700 11px -apple-system,sans-serif;fill:#2b1d0799;text-anchor:middle}
+.fet-vu .vu-needle{stroke:#141414;stroke-width:1.4;stroke-linecap:round}
+.fet-vu .vu-hub{fill:#141414}
+.fet-brand{display:grid;justify-items:center;gap:2px}
+.fet-brand strong{font:800 15px 'Avenir Next','Futura',-apple-system,sans-serif;letter-spacing:.32em;color:#f1ece0}
+.fet-brand span{font:600 8.5px -apple-system,sans-serif;letter-spacing:.16em;color:#a9a39a}
+.fet-drywet{display:flex;justify-content:space-between;width:78px;font:700 8px -apple-system,sans-serif;letter-spacing:.12em;color:#8a857c}
+.fet-drywet b{font-weight:700}
+@media (max-width:980px){.rig-fet{flex-wrap:wrap;justify-content:center}}
+
+/* Nivelador óptico: frente de rack 3U con tres acabados. Perillas negras con escala 0–100, placas rojas y VU crema. */
+.rig-opto-wrap{display:grid;justify-items:center;gap:10px;width:100%}
+.rig-opto{--face:#cfc7b7;--face2:#b9b09e;--ink:#2a2622;--red:#b3262b;position:relative;width:990px;flex:none;box-sizing:border-box;padding:16px 64px 18px;border-radius:4px;color:var(--ink);
+ display:grid;grid-template-columns:88px 64px 150px minmax(210px,1fr) 150px 150px;grid-template-rows:64px auto;align-items:center;gap:4px 10px;
+ grid-template-areas:"brand brand model vu . right" "left emph gain vu peak right";
+ background:radial-gradient(60% 40% at 20% 30%,#ffffff22,transparent),radial-gradient(3px 3px at 33% 62%,#0002,transparent),radial-gradient(4px 2px at 71% 24%,#0002,transparent),radial-gradient(2px 3px at 58% 81%,#0002,transparent),linear-gradient(var(--face),var(--face2));
+ box-shadow:0 18px 30px #000a,inset 0 1px #ffffff80,inset 0 -2px #0003}
+.rig-opto::before,.rig-opto::after{content:"";position:absolute;top:0;bottom:0;width:46px;background:linear-gradient(90deg,#0000001a,#ffffff26 40%,#0000001f),var(--face2);box-shadow:inset 0 0 0 1px #0002}
+.rig-opto::before{left:0;border-radius:4px 0 0 4px;-webkit-mask:radial-gradient(8px 6px at 22px 26%,transparent 98%,#000),radial-gradient(8px 6px at 22px 74%,transparent 98%,#000);-webkit-mask-composite:source-in;mask-composite:intersect}
+.rig-opto::after{right:0;border-radius:0 4px 4px 0;-webkit-mask:radial-gradient(8px 6px at 24px 26%,transparent 98%,#000),radial-gradient(8px 6px at 24px 74%,transparent 98%,#000);-webkit-mask-composite:source-in;mask-composite:intersect}
+.rig-opto.finish-plata{--face:#d9dcdf;--face2:#aeb3b8;background:repeating-linear-gradient(0deg,#ffffff14 0 1px,#0000000d 1px 2px),linear-gradient(#e2e5e8,#a9aeb3)}
+.rig-opto.finish-clasico{--face:#b4bcc3;--face2:#9aa3ab;--red:#c3272b;background:linear-gradient(#b8c0c7,#98a1a9)}
+.rig-opto.off{filter:saturate(.7) brightness(.85)}
+.opto-screw{position:absolute;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4f4f4,#9a9a9a 60%,#5a5a5a);box-shadow:0 1px 1px #0006}
+.opto-screw::after{content:"";position:absolute;left:2px;right:2px;top:6px;height:1.5px;background:#0007;transform:rotate(30deg)}
+.opto-screw.a{top:9px;left:58px}.opto-screw.b{top:9px;right:58px}.opto-screw.c{bottom:9px;left:58px}.opto-screw.d{bottom:9px;right:58px}
+.opto-brand{grid-area:brand;align-self:start;margin-top:4px;position:relative;padding-bottom:8px}
+.opto-brand strong{display:block;font:800 italic 30px/1 'Avenir Next Condensed','Futura','Arial Narrow',sans-serif;letter-spacing:.06em;color:var(--red);text-shadow:0 1px #ffffff40}
+.opto-brand span{font:700 8px -apple-system,sans-serif;letter-spacing:.3em;color:var(--red)}
+.opto-brand::after{content:"";position:absolute;left:0;right:-90px;bottom:0;height:2px;background:var(--red);box-shadow:0 4px 0 var(--red);clip-path:polygon(0 0,82% 0,86% -400%,100% -400%,100% 100%,0 100%)}
+.opto-model{grid-area:model;align-self:start;margin-top:10px;font:700 8.5px/1.6 -apple-system,sans-serif;letter-spacing:.14em;color:#3b3631}
+.finish-clasico .opto-brand::after,.finish-clasico .opto-brand span{display:none}
+.opto-left{grid-area:left;display:grid;justify-items:center;gap:6px}
+.opto-plate{padding:2px 8px;border-radius:2px;background:var(--red);color:#fbe9e6;font:700 9px ui-monospace,Menlo,monospace;letter-spacing:.14em;box-shadow:inset 0 1px #ffffff40,0 1px 1px #0005}
+.finish-plata .opto-plate,.finish-clasico .opto-plate{background:#141414;color:#e9e9e9}
+#rigDialog .opto-toggle{position:relative;width:24px;height:24px;padding:0!important;border-radius:50%!important;border:0!important;background:radial-gradient(circle at 40% 35%,#f2f2f2,#8f9399 60%,#4c5055)!important;box-shadow:0 2px 3px #0008}
+#rigDialog .opto-toggle i{position:absolute;left:50%;top:50%;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:linear-gradient(90deg,#8a8f94,#f4f5f6 45%,#7b8086);transform-origin:50% 0;transform:rotate(180deg) translateY(-2px);transition:transform .12s}
+#rigDialog .opto-toggle.up i{transform:rotate(0deg) translateY(-14px)}
+.opto-emph{grid-area:emph;align-self:end;margin-bottom:6px}
+.rig-opto .rig-knob{position:relative;display:grid;justify-items:center;gap:4px}
+.rig-opto .rig-knob-label{font:700 9px -apple-system,sans-serif;letter-spacing:.16em;color:#3b3631;text-transform:uppercase}
+.rig-opto .rig-knob output{background:none!important;color:#5b544c!important;font:600 9px ui-monospace,Menlo,monospace;padding:0!important}
+.rig-opto .opto-small .rig-knob-dial{width:28px!important;height:28px!important;background:radial-gradient(circle at 38% 30%,#f4f4f4,#a3a8ad 50%,#575c61)!important;box-shadow:0 2px 3px #0008!important;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+.rig-opto .opto-small .rig-knob-label{padding:2px 6px;border-radius:2px;background:var(--red);color:#fbe9e6;letter-spacing:.12em}
+.finish-plata .opto-small .rig-knob-label,.finish-clasico .opto-small .rig-knob-label{background:#141414;color:#e9e9e9}
+.opto-gain{grid-area:gain}.opto-peak{grid-area:peak}
+.opto-gain,.opto-peak{display:grid;justify-items:center}
+.rig-opto .opto-big{padding-top:30px}
+.rig-opto .opto-big .opto-scale{position:absolute;left:calc(50% - 62px);top:-1px;width:124px;height:124px;pointer-events:none}
+.opto-scale text{font:600 10px -apple-system,sans-serif;fill:#26221e;text-anchor:middle;dominant-baseline:middle}
+.rig-opto .opto-big .rig-knob-dial{width:62px!important;height:62px!important;margin-bottom:22px;background:radial-gradient(circle at 40% 32%,#4a4a4a,#151515 55%,#050505)!important;box-shadow:0 5px 8px #000a,inset 0 1px 1px #ffffff2a!important;-webkit-mask:radial-gradient(circle,#000 70%,transparent 71%),repeating-conic-gradient(#000 0 6deg,transparent 6deg 12deg);mask:radial-gradient(circle,#000 70%,transparent 71%),repeating-conic-gradient(#000 0 6deg,transparent 6deg 12deg)}
+.rig-opto .opto-big .rig-knob-dial i{background:#e9e4da!important;width:3px!important;height:22px!important;top:3px!important}
+.rig-opto .opto-big .rig-knob-dial::before{display:none}
+.opto-vu{grid-area:vu;justify-self:center;padding:12px;border-radius:5px;background:linear-gradient(#5a5e62,#3b3e41);box-shadow:inset 0 1px #ffffff30,0 3px 6px #0007}
+.finish-clasico .opto-vu{background:linear-gradient(#26282a,#0d0e0f);border-radius:8px}
+.opto-vu svg{display:block;width:220px;height:126px;border-radius:2px;background:radial-gradient(120% 110% at 50% 100%,#fbf0cf,#efdcaa 70%,#dcc48a);box-shadow:inset 0 0 14px #6b4f1855}
+.opto-vu .vu-title{font:700 6.5px -apple-system,sans-serif;letter-spacing:.12em;fill:#3a2e1c;text-anchor:middle}
+.opto-vu .vu-arc{fill:none;stroke:#3a2e1c;stroke-width:1}
+.opto-vu .vu-red{fill:none;stroke:#c3272b;stroke-width:3}
+.opto-vu .vu-tick{stroke:#3a2e1c;stroke-width:1.2}.opto-vu .vu-tick.red{stroke:#c3272b}
+.opto-vu .vu-num{font:600 7px -apple-system,sans-serif;fill:#3a2e1c;text-anchor:middle;dominant-baseline:middle}.opto-vu .vu-num.red{fill:#c3272b}
+.opto-vu .vu-side{font:700 9px -apple-system,sans-serif;fill:#3a2e1c;text-anchor:middle}.opto-vu .vu-side.red{fill:#c3272b}
+.opto-vu .vu-brand{font:800 italic 8px 'Avenir Next Condensed',sans-serif;letter-spacing:.14em;fill:#3a2e1c;text-anchor:middle}
+.opto-vu .vu-needle{stroke:#1b1a18;stroke-width:1.2;stroke-linecap:round}
+.opto-right{grid-area:right;display:grid;justify-items:center;gap:16px}
+.opto-selector{position:relative;width:150px;height:84px}
+.opto-caption{position:absolute;top:0;left:0;right:0;text-align:center;font:700 8.5px -apple-system,sans-serif;letter-spacing:.1em;color:#3b3631}
+#rigDialog .opto-selector button{position:absolute;padding:0!important;border:0!important;background:none!important;color:#3b3631;font:700 8px -apple-system,sans-serif;letter-spacing:.06em}
+#rigDialog .opto-selector button.on{color:var(--red)}
+#rigDialog .opto-selector [data-meter="1"]{left:0;top:14px}#rigDialog .opto-selector [data-meter="2"]{right:0;top:14px}
+#rigDialog .opto-selector .opto-sel-gr{left:55px;top:-2px;width:40px;height:14px}
+.opto-sel-knob{position:absolute;left:50%;top:34px;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#3d3d3d,#0b0b0b 65%);box-shadow:0 4px 6px #0009;transform:rotate(var(--r));transition:transform .15s;pointer-events:none}
+.opto-sel-knob::after{content:"";position:absolute;left:50%;top:-4px;width:14px;height:22px;margin-left:-7px;border-radius:7px 7px 3px 3px;background:linear-gradient(90deg,#141414,#3a3a3a 50%,#111)}
+.opto-power{display:grid;justify-items:center;gap:4px;position:relative}
+.opto-power span{font:700 8.5px -apple-system,sans-serif;letter-spacing:.14em;color:#3b3631}
+.opto-lamp{display:none;position:absolute;right:-34px;top:12px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff9a8f,#8a1510 70%);box-shadow:0 0 0 3px #d7d9db,0 0 0 4px #0004}
+.opto-lamp.on{background:radial-gradient(circle at 40% 35%,#ffd2cc,#ff2a1a 60%);box-shadow:0 0 0 3px #d7d9db,0 0 14px #ff3b2a}
+.finish-clasico .opto-lamp{display:block}
+.opto-finishes{display:flex;align-items:center;gap:6px;font:12px -apple-system,sans-serif;color:var(--rg-dim)}
+#rigDialog .opto-finishes button{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 4px}
+#rigDialog .opto-finishes button i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px #0006}
+#rigDialog .opto-finishes .finish-gris i{background:#cfc7b7}#rigDialog .opto-finishes .finish-plata i{background:linear-gradient(#e2e5e8,#a9aeb3)}#rigDialog .opto-finishes .finish-clasico i{background:#b4bcc3}
+#rigDialog .opto-finishes button.on{border-color:var(--rg-accent)!important;color:#fff}
+.opto-vu-title{display:block;margin:-4px 0 5px;text-align:center;font:700 7.5px -apple-system,sans-serif;letter-spacing:.18em;color:#e9e4da}
+
+/* Uso más simple: deshacer visible, nombres completos, quitar con × y tarjetas para elegir equipo en el espacio vacío. */
+.rig-history{display:flex;gap:4px}
+#rigDialog .rig-history button{width:30px;padding:4px 0!important;font-size:15px;line-height:1}
+#rigDialog .rig-node{width:112px;height:76px}
+.rig-node-name{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:clip!important;font-size:10.5px!important;line-height:1.15!important}
+.rig-node-remove{position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#2a2e33;border:1px solid #000;color:#ff8a80;font:700 12px/1 -apple-system,sans-serif;opacity:0;transition:opacity .12s;cursor:pointer;z-index:2}
+#rigDialog .rig-node:hover .rig-node-remove,#rigDialog .rig-node:focus-visible .rig-node-remove{opacity:1}
+.rig-node-remove:hover{background:#d9443a;color:#fff}
+.rig-stage.picking{justify-content:flex-start;align-items:stretch}
+.rig-picker{width:min(760px,100%);margin:0 auto;display:grid;gap:12px}
+.rig-picker-head{display:flex;align-items:baseline;gap:12px}.rig-picker-head strong{font-size:16px;color:#fff}.rig-picker-head span{color:var(--rg-dim);font-size:12px}
+.rig-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.rig-picker-grid h4{grid-column:1 / -1;margin:6px 0 0;font:700 10px -apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--rg-accent)}
+#rigDialog .rig-pick{display:flex!important;align-items:center;gap:12px;text-align:left;padding:10px 12px!important;border-radius:10px!important;background:#ffffff08!important;border:1px solid #ffffff14!important;transition:background .12s,border-color .12s}
+#rigDialog .rig-pick:hover{background:#ffffff12!important;border-color:var(--rg-accent)!important}
+.rig-pick-art{flex:none;width:34px;height:44px;border-radius:6px;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 30%,color-mix(in srgb,var(--c) 75%,#000));box-shadow:0 3px 6px #0008,inset 0 1px #ffffff55}
+.rig-pick strong{display:block;font-size:13px;color:#fff}.rig-pick small{display:block;margin-top:2px;font-size:11.5px;color:var(--rg-dim);line-height:1.3}
+
+/* Capzule C-76 y C-2A: frentes propios, controles conectados a sus motores existentes. */
+.rig-stage:has(.rig-fet-unit),.rig-stage:has(.rig-opto){container-type:inline-size;justify-content:flex-start;padding:24px 16px;background:radial-gradient(ellipse at top,#333d48,#11171f 80%)}
+.rig-rack.rig-studio.rig-fet-unit{--ink:#232c34;width:100%;box-sizing:border-box;padding:18px 30px 24px;border:1px solid #a2aab0;border-radius:7px;background:repeating-linear-gradient(0deg,#ffffff20 0 1px,#00000006 1px 2px),linear-gradient(110deg,#d8dde1,#aeb7bd 45%,#e3e7e9 75%,#a2adb6);box-shadow:0 16px 28px #0008,inset 0 1px #fff}
+.rig-fet-unit .rig-rack-title{color:#26323c;font-size:12px;letter-spacing:.18em;border-bottom:1px solid #68788366;padding-bottom:12px;margin-bottom:22px}.rig-fet-unit .rig-rack-title small{color:#4b5b67}
+.rig-fet{display:grid;grid-template-columns:minmax(65px,1fr) minmax(65px,1fr) 66px 62px minmax(150px,1.8fr) 62px 66px;align-items:center;gap:14px}
+.rig-fet .rig-knob{width:auto;min-width:0;gap:10px}.rig-fet .rig-knob-label{color:#26333e;font-size:10px;letter-spacing:.09em}.rig-fet .rig-knob output{color:#25333f!important;background:#ffffff50!important;border:1px solid #71808d55;border-radius:3px;padding:3px 5px!important;font-size:11px;opacity:1}
+.rig-fet .rig-knob-dial{box-shadow:0 5px 8px #0005,0 0 0 2px #55616b,0 0 0 3px #ffffff90,inset 0 -3px 5px #0006,inset 0 2px 2px #fff!important}.rig-fet .rig-knob-dial::before{background:repeating-conic-gradient(from -135deg,#3c4955 0 1.4deg,transparent 1.4deg 27deg)}
+.rig-fet .rig-knob-dial i::after{background:#18232c}.rig-fet .fet-big .rig-knob-dial{width:64px!important;height:64px!important}.rig-fet .fet-small .rig-knob-dial{width:36px!important;height:36px!important}.rig-fet .fet-mid .rig-knob-dial{width:44px!important;height:44px!important}
+.fet-caption{color:#293945;font-size:10px;letter-spacing:.1em}.fet-hint,.fet-drywet{color:#3e505e;font-size:9px}.fet-drywet{width:65px}.fet-col{gap:18px}.fet-ratios{gap:6px}
+#rigDialog .fet-ratios button{min-width:56px;min-height:27px;color:#e2e8ed}.fet-meter{align-self:stretch;align-content:center;padding:14px 10px;background:linear-gradient(125deg,#17638a,#08415f);border:1px solid #113c51;border-radius:4px;box-shadow:inset 0 1px #80c6e04d,0 2px 5px #0003;gap:14px}.fet-vu{width:100%;box-sizing:border-box;padding:5px}.fet-vu svg{width:100%;height:auto;min-height:80px}.fet-brand strong{font-size:14px;letter-spacing:.2em;color:#eff8fc}.fet-brand span{font-size:8px;text-align:center;line-height:1.5;color:#c1dcea}
+.rig-opto-wrap{min-width:0}.rig-opto{--face:#536f9d;--face2:#304b76;--ink:#edf3fc;--red:#f6d39c;width:100%;padding:26px 32px 22px;border:1px solid #7790b0;border-radius:6px;grid-template-columns:65px minmax(92px,1fr) minmax(165px,1.4fr) minmax(100px,1fr) 120px;grid-template-rows:48px auto 65px;gap:14px 18px;grid-template-areas:"brand brand model model model" "left gain vu peak right" "emph gain vu peak right";background:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 3px),linear-gradient(135deg,var(--face),var(--face2));box-shadow:0 18px 30px #0008,inset 0 1px #ffffff70}
+.rig-opto::before,.rig-opto::after{width:20px}.opto-screw.a,.opto-screw.c{left:8px}.opto-screw.b,.opto-screw.d{right:8px}.opto-brand{margin:0;align-self:center}.opto-brand strong{font:800 21px 'Avenir Next',sans-serif;letter-spacing:.12em;color:var(--red);text-shadow:0 1px #0004}.opto-brand span{font-size:8px;letter-spacing:.16em;color:var(--ink)}.opto-brand::after{display:none}.opto-model{margin:0;align-self:center;text-align:right;color:var(--ink);font-size:10px;letter-spacing:.12em}
+.rig-opto .rig-knob-label{color:var(--ink);font-size:10px;letter-spacing:.06em;white-space:normal;line-height:1.4}.rig-opto .rig-knob output{color:var(--ink)!important;font-size:11px;background:#00000022!important;border-radius:3px;padding:3px 6px!important;opacity:1}.opto-scale text{fill:var(--ink)}.rig-opto .opto-big .opto-scale{width:112px;height:112px;left:calc(50% - 56px);top:2px}.rig-opto .opto-big .rig-knob-dial{width:58px!important;height:58px!important}.rig-opto .opto-small .rig-knob-label{background:#142b4b;color:#e6effc;padding:4px 6px}.opto-emph{justify-self:center;margin:0;align-self:center}.opto-vu{width:100%;box-sizing:border-box;padding:8px;background:linear-gradient(#303b49,#131c29);border:1px solid #8595aa66;box-shadow:0 4px 7px #0006}.opto-vu svg{width:100%;height:auto}.opto-vu-title{font-size:8px;line-height:1.4;margin:0 0 7px;color:#e7edf7}.opto-selector{width:120px}.opto-caption{color:var(--ink);font-size:9px}#rigDialog .opto-selector button{color:var(--ink);font-size:9px}#rigDialog .opto-selector button.on{color:var(--red);text-decoration:underline;text-underline-offset:3px}.opto-selector [data-meter="1"],.opto-selector [data-meter="2"]{top:19px!important}.opto-right{gap:26px}.opto-power span{color:var(--ink);font-size:9px}.opto-lamp{display:block;width:12px;height:12px;right:-20px;top:26px}.opto-lamp.on{background:#ffe7a6;box-shadow:0 0 12px #ffdc85}.opto-plate{background:#142b4b;color:#f4e0bb}
+.rig-opto.finish-plata,.rig-opto.finish-clasico{--ink:#25313d;--red:#254f75}.rig-opto.finish-plata .opto-vu-title,.rig-opto.finish-clasico .opto-vu-title{color:#e7edf7}
+#rigDialog .opto-finishes .finish-gris i{background:#536f9d}
+#rigDialog :is(.rig-fet,.rig-opto) :is(button,[role=slider]):focus-visible{outline:2px solid #f5bd5e;outline-offset:5px}
+@container(max-width:780px){.rig-fet{grid-template-columns:1fr 1fr 66px 62px;gap:24px 18px}.fet-meter{grid-column:1 / 3;grid-row:2}.fet-modes{grid-column:3;grid-row:2}.fet-mix{grid-column:4;grid-row:2}.fet-vu{max-width:190px}.rig-opto{grid-template-columns:65px minmax(90px,1fr) minmax(150px,1.5fr) minmax(90px,1fr);grid-template-areas:"brand brand model model" "left gain vu peak" "emph right right right";padding:20px 28px;gap:18px 12px}.opto-right{display:flex;justify-content:center;gap:40px}.opto-selector{height:78px}.opto-power{min-width:75px}.rig-opto .opto-big{padding-top:25px}.rig-opto .opto-big .rig-knob-dial{margin-bottom:18px}}
+@container(max-width:510px){.rig-rack.rig-studio.rig-fet-unit{padding:16px 24px}.rig-fet{gap:22px 10px;grid-template-columns:1fr 1fr 56px 56px}.rig-opto{grid-template-columns:60px 1fr 1fr;grid-template-areas:"brand model model" "left gain peak" "emph vu vu" "right right right";grid-template-rows:auto auto auto auto}.opto-vu{max-width:200px}.rig-opto .opto-big .opto-scale{width:100px;height:100px;left:calc(50% - 50px)}.opto-brand strong{font-size:16px}.opto-model{font-size:9px}}
+/* Mantener el VU visible en ventanas compactas. */
+.rig-fet .rig-knob-dial i{inset:5px!important;width:auto!important;height:auto!important;background:radial-gradient(circle at 35% 30%,#f8fafb,#a6afb7 55%,#596570)!important;transform:none!important}.rig-fet .rig-knob-dial i::after{background:#18232c;transform-origin:50% calc((var(--dial-size,50px) - 10px) / 2 - 5px)}
+.rig-fet .fet-big .rig-knob-dial{--size:64px;--dial-size:64px}.rig-fet .fet-small .rig-knob-dial{--size:36px;--dial-size:36px}.rig-fet .fet-mid .rig-knob-dial{--size:44px;--dial-size:44px}
+@container(max-width:780px){.rig-fet{grid-template-columns:minmax(110px,1.3fr) minmax(95px,1fr) 56px 56px;gap:18px 14px}.rig-fet>.fet-input{grid-column:1;grid-row:1}.rig-fet>.fet-output{grid-column:2;grid-row:1}.fet-meter{grid-column:3 / 5;grid-row:1;padding:10px 6px;gap:8px}.fet-vu svg{min-height:65px}.fet-brand strong{font-size:11px}.fet-brand span{font-size:7px}.fet-timing{grid-column:1;grid-row:2;grid-template-columns:1fr 1fr;gap:8px}.fet-timing .fet-hint{grid-column:1 / -1;font-size:8px}.fet-ratios:not(.fet-modes){grid-column:2;grid-row:2;grid-template-columns:1fr 1fr;gap:4px}.fet-ratios:not(.fet-modes) .fet-caption{grid-column:1 / -1}#rigDialog .fet-ratios button{min-width:0;padding:3px 5px!important;font-size:9px;gap:4px;min-height:24px}.fet-modes{grid-column:3;grid-row:2}.fet-mix{grid-column:4;grid-row:2}.rig-fet .rig-knob{gap:7px}.rig-fet-unit .rig-rack-title{margin-bottom:18px}.fet-caption{font-size:9px}}
+
+/* Capzule Amplification: cabezal propio con rejilla tejida y frente crema. */
+.rig-stage:has(.capzule-head){container-type:inline-size;justify-content:flex-start;padding:24px 16px;background:radial-gradient(ellipse at top,#36423f,#101917 85%)}
+.rig-amp.capzule-head{--ink:#29352f;--knob-arc:#455d50;position:relative;flex:none;width:min(860px,100%);box-sizing:border-box;border-radius:14px;padding:18px 14px 10px;overflow:visible;border:1px solid #52605b;background:repeating-radial-gradient(ellipse at 20% 30%,#ffffff07 0 1px,#00000012 1px 3px,transparent 3px 5px),linear-gradient(125deg,#2b3c35,#15271f 55%,#24362e);box-shadow:0 20px 32px #0009,inset 0 2px 2px #9aa99d55,inset 0 -3px 5px #0008}
+.amp-handle{position:absolute;left:calc(50% - 65px);top:-18px;width:130px;height:23px;border:5px solid #131b17;border-bottom:0;border-radius:12px 12px 0 0;background:linear-gradient(#556257,#28392e);box-shadow:inset 0 2px #94a39355,0 -1px 0 #677569}.amp-handle i{display:block;margin:5px 12px;height:8px;background:#101914;border-radius:6px}
+.capzule-head .rig-amp-top{gap:16px;align-items:center;padding:0 8px 14px;background:none}.amp-series{font:700 10px -apple-system,sans-serif;letter-spacing:.18em;color:#eadbbd;line-height:1.5}.amp-series small{display:block;font-size:8px;letter-spacing:.22em;color:#a4b6a6;margin-top:3px}.amp-model-label{display:flex;align-items:center;gap:10px;font:700 9px -apple-system,sans-serif;letter-spacing:.12em;color:#bacabd}
+#rigDialog .amp-model-select{max-width:220px;background:#14241c;color:#f0e6cf;border:1px solid #647767;border-radius:5px;padding:7px 10px;font:600 12px -apple-system,sans-serif}
+.capzule-head .rig-amp-grille{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;min-height:126px;padding:16px 24px;border:5px solid #101b15;border-radius:8px 8px 2px 2px;box-shadow:inset 0 3px 9px #000b,0 1px #84917e55;background:repeating-linear-gradient(0deg,transparent 0 3px,#0a1311aa 3px 5px),repeating-linear-gradient(90deg,#b4a386 0 1px,#736b53 1px 2px,#2a352b 2px 4px)}
+.capzule-head .rig-amp-logo{font:italic 700 44px Georgia,serif;letter-spacing:-.04em;color:#f8e7bd;text-shadow:0 2px #5d4b2e,1px 3px 1px #000,0 5px 8px #000b;transform:rotate(-5deg)}.amp-grille-badge{font:600 8px -apple-system,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#f0e5cc;background:#11221bdd;border:1px solid #a7976e77;padding:5px 12px;border-radius:2px}
+.amp-bolt{position:absolute;top:14px;width:9px;height:9px;border-radius:50%;background:linear-gradient(130deg,#d8d7bd,#4c574d);box-shadow:0 1px 3px #000}.amp-bolt::after{content:"";position:absolute;left:2px;right:2px;top:4px;height:1px;background:#25382a;transform:rotate(-30deg)}.amp-bolt.a{left:12px}.amp-bolt.b{right:12px}
+.capzule-head .rig-amp-panel{--ink:#2d352b;--knob-arc:#4b5845;align-items:center;gap:16px;padding:18px 14px 12px;border:1px solid #b0a283;border-radius:2px 2px 7px 7px;background:repeating-linear-gradient(0deg,#ffffff10 0 1px,transparent 1px 3px),linear-gradient(115deg,#e8ddbe,#c5b896 55%,#e6d8b6);box-shadow:inset 0 2px #fff9,inset 0 -2px #78644366,0 3px 8px #0005}
+.capzule-head .rig-knobs{display:grid;grid-template-columns:repeat(6,minmax(42px,1fr));gap:12px;min-width:0}.capzule-head .rig-knob{width:auto;gap:8px}.capzule-head .rig-knob-label{color:#303b30;font-size:9px;letter-spacing:.08em}.capzule-head .rig-knob output{font-size:11px;color:#27372d;background:#ffffff45;border:1px solid #82795e44;border-radius:3px;min-width:34px;text-align:center;padding:2px 4px;opacity:1}.capzule-head .rig-knob-dial{--size:44px;background:conic-gradient(from 225deg,#41573e calc(var(--t) * 270deg),#6c715b44 0 270deg,transparent 0);box-shadow:none}.capzule-head .rig-knob-dial i{background:radial-gradient(circle at 34% 25%,#fff4d0,#c4b58c 48%,#716449 85%);box-shadow:0 3px 4px #0007,inset 0 1px #fff}.capzule-head .rig-knob-dial i::after{background:#283329}
+.amp-input{flex:none;display:grid;justify-items:center;align-content:center;gap:10px;color:#424c3c;font:700 8px -apple-system,sans-serif;letter-spacing:.1em}.amp-input i{width:20px;height:20px;box-sizing:border-box;border:5px solid #899188;border-radius:50%;background:#17201b;box-shadow:0 1px #fff9,inset 0 1px 3px #000,0 0 0 1px #586250}
+#rigDialog .amp-power{flex:none;display:grid;justify-items:center;gap:8px;min-width:66px;padding:0!important;background:none!important;border:0!important;color:#34422f;font:700 8px -apple-system,sans-serif;letter-spacing:.05em}.amp-power .rig-amp-jewel{width:12px;height:12px;background:#273227;border:2px solid #858f79;box-shadow:0 1px #fff9}.amp-power .rig-amp-jewel.on{background:#ffe9a4;box-shadow:0 0 10px #ffcc5c,0 0 0 1px #ac874c}.amp-power-switch{display:grid;place-items:center;width:28px;height:24px;border-radius:3px;border:1px solid #606d60;background:linear-gradient(#4b5e4b,#203a29);box-shadow:0 2px 3px #0005,inset 0 1px #b1bca077;color:#f0e2bd;font-size:16px}
+.amp-info{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 8px 0;font-size:10px;line-height:1.5;color:#b9c9b9}.amp-cab-badge{flex:none;max-width:45%;font-size:8px;letter-spacing:.08em;color:#e2d2ac;text-align:right}.capzule-head.off .rig-amp-jewel{box-shadow:none}
+#rigDialog .capzule-head :is(select,button,[role=slider]):focus-visible{outline:2px solid #f5cd87;outline-offset:4px}
+@container(max-width:660px){.capzule-head .rig-amp-top{align-items:start}.amp-series{font-size:9px}.amp-model-label{display:grid;gap:5px;font-size:8px}.capzule-head .rig-amp-panel{gap:10px;padding:14px 10px}.capzule-head .rig-knobs{gap:10px 14px;grid-template-columns:repeat(3,minmax(44px,1fr))}.amp-info{align-items:start}.capzule-head .rig-amp-grille{min-height:105px}.capzule-head .rig-amp-logo{font-size:38px}.amp-cab-badge{max-width:38%}}
+/* Cabezal celeste: vista frontal, revestimiento continuo y placa dorada. */
+.rig-stage:has(.capzule-head){background:radial-gradient(ellipse at 50% 15%,#35444e,#101820 85%)}
+.rig-amp.capzule-head{padding:18px 20px 12px;border:2px solid #7bafca;border-radius:13px;background:radial-gradient(ellipse at 15% 25%,#ffffff12,transparent 60%),repeating-radial-gradient(circle at 30% 45%,#d9f3ff17 0 .6px,#264f6818 .6px 1.2px,transparent 1.2px 3px),linear-gradient(110deg,#8fc5df,#79b3d1 55%,#8bbfd9);box-shadow:0 20px 28px #0009,inset 0 0 0 3px #b8e1f266,inset 0 0 0 7px #416d8340,inset 0 10px 13px #f1fbff20,inset 0 -8px 10px #234f7055}
+.capzule-head .amp-handle{border-color:#22343d;background:linear-gradient(#3f5967,#1b303c);box-shadow:0 -1px #93b2c0}.capzule-head .amp-handle i{background:#101e27}
+.capzule-head .rig-amp-top{padding:0 2px 10px}.amp-series{color:#153b53;text-shadow:0 1px #d8f1fc55}.amp-series small{color:#284f63}.amp-model-label{color:#1c435a}
+#rigDialog .amp-model-select{background:#5385a244;border-color:#497891;color:#123147;box-shadow:inset 0 1px #e0f7ff55}
+.capzule-head .rig-amp-grille{min-height:150px;padding:24px 20px;gap:14px;border:0;border-radius:0;box-shadow:none;background:linear-gradient(0deg,transparent calc(48% - 1px),#477c9655 48%,#c3e6f488 calc(48% + 1px),transparent calc(48% + 2px));overflow:visible}
+.capzule-head .rig-amp-logo{font-size:48px;transform:none;color:#fff1cc;text-shadow:0 1px #99805c,0 2px #b7a079,1px 3px 1px #36566b,0 4px 5px #294f6955;background:#82b9d5;padding:0 18px;line-height:1.2}
+.amp-grille-badge{background:#4b7a9455;color:#16374b;border-color:#53839c88;font-size:8px;letter-spacing:.18em;padding:4px 10px}.capzule-head .amp-bolt{top:14px;width:7px;height:7px;background:linear-gradient(130deg,#cbe8f4,#4b7489)}
+.capzule-head .rig-amp-panel{width:94%;box-sizing:border-box;margin:0 auto;gap:12px;padding:15px 12px 12px;border:1px solid #9d7d39;border-radius:6px;background:repeating-linear-gradient(0deg,#ffffff09 0 1px,#00000004 1px 2px),linear-gradient(110deg,#cbb273,#f0d996 35%,#d7bc76 70%,#ebd28d);box-shadow:0 1px 2px #315a7080,inset 0 1px #fff3b8,inset 0 -2px #84682a66}
+.capzule-head .rig-knob-dial{--size:42px;background:conic-gradient(from 225deg,#4c421e calc(var(--t) * 270deg),#5b481e33 0 270deg,transparent 0)}
+.capzule-head .rig-knob-dial i{background:radial-gradient(ellipse at 36% 25%,#4a4c4b,#202323 45%,#090e11 85%);box-shadow:0 3px 4px #0006,inset 0 1px #9eaba455}.capzule-head .rig-knob-dial i::after{background:#f8e5b7}.capzule-head .rig-knob-label{color:#443c25;font-size:8px}.capzule-head .rig-knob output{color:#493d20;background:#fff3ce44;border-color:#9c824344;font-size:10px}.capzule-head .rig-knobs{gap:10px}
+.amp-input{color:#4a4028}.amp-input i{background:#101719;border-color:#95896b}#rigDialog .amp-power{color:#4b3e24;min-width:58px}.amp-power-switch{background:linear-gradient(#373d3f,#131c20);border-color:#706854;color:#f7e5b5}.amp-power .rig-amp-jewel.on{background:#ffe0a4;box-shadow:0 0 9px #ffc66b}
+.amp-info{color:#153e55;padding:12px 3px 0;font-size:9px}.amp-cab-badge{color:#24485d;font-size:8px}.capzule-head.off{filter:brightness(.8) saturate(.7)}
+@container(max-width:660px){.capzule-head .rig-amp-grille{min-height:120px;padding:12px 16px}.capzule-head .rig-amp-logo{font-size:42px}.capzule-head .rig-amp-panel{width:100%;gap:9px;padding:12px 10px}.capzule-head .rig-knobs{gap:9px 12px}.rig-amp.capzule-head{padding:16px 14px 12px}}
+.rig-amp.capzule-head{background:radial-gradient(ellipse at 30% 25%,#d9f4ff30,transparent 70%),radial-gradient(circle,#e2f6ff36 .55px,transparent .9px) 0 0/3px 4px,radial-gradient(circle,#224f6424 .5px,transparent 1px) 1px 2px/4px 3px,linear-gradient(110deg,#8fc5df,#79b3d1 55%,#8bbfd9)}
+.capzule-head .rig-amp-logo{background:none}.capzule-head .rig-amp-grille{min-height:120px;padding:12px 20px}.capzule-head .rig-amp-panel{padding-top:12px;padding-bottom:10px}
+@container(max-width:660px){.capzule-head .rig-amp-grille{min-height:98px;padding:8px 16px}}
+
+/* VOX: frontal negro, rombos marrones y marca dorada; celeste conservado para los otros cabezales. */
+.rig-amp.capzule-head.vox-head{border-color:#625442;background:radial-gradient(circle,#ffffff12 .5px,transparent 1px) 0 0/4px 3px,linear-gradient(125deg,#333028,#151711);box-shadow:0 20px 28px #000a,inset 0 0 0 3px #a08c5b44,inset 0 0 0 7px #05090566}
+.vox-head .amp-series,.vox-head .amp-model-label{color:#dcc591}.vox-head .amp-series small{color:#a99b7e}#rigDialog .vox-head .amp-model-select{background:#1b211b;color:#ead8ac;border-color:#75684b}
+.vox-head .rig-amp-grille{border:2px solid #bda47588;min-height:120px;border-radius:3px;background:repeating-linear-gradient(55deg,transparent 0 12px,#c3a16b88 12px 13px,transparent 13px 25px),repeating-linear-gradient(-55deg,transparent 0 12px,#c3a16b88 12px 13px,transparent 13px 25px),repeating-linear-gradient(90deg,#634d37 0 1px,#352c22 1px 3px)}
+.vox-head .rig-amp-logo{font:500 48px Georgia,serif;letter-spacing:.12em;color:#f2d897;text-shadow:0 2px #65502d,0 4px 4px #000a;align-self:flex-end;padding-right:16px}.vox-head .amp-grille-badge{color:#f1d8a2;background:#171c14cc;border-color:#ba9b6355}
+.vox-head .rig-amp-panel{background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 3px),linear-gradient(110deg,#b38d59,#d3b075 45%,#ad824e);border-color:#e0c39088}.vox-head .rig-knobs{grid-template-columns:repeat(4,minmax(42px,1fr));gap:10px 18px}.vox-head .rig-knob-dial{--size:38px}.vox-head .amp-info{color:#d2c4a2}.vox-head .amp-cab-badge{color:#d6bd86}.vox-head .rig-amp-grille .amp-bolt{display:none}
+@container(min-width:850px){.vox-head .rig-knobs{grid-template-columns:repeat(8,minmax(40px,1fr));gap:9px}}
+
+.capture-controls{display:grid;justify-items:center;gap:10px;margin-top:16px;color:#c5d9e2}.capture-controls p{margin:0;font-size:12px}.vox-head .rig-amp-logo{font-size:34px;letter-spacing:.03em}

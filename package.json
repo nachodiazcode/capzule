@@ -1,0 +1,16 @@
+{
+  "name": "capzule-desktop",
+  "version": "0.8.5",
+  "private": true,
+  "description": "Capzule Desktop — estudio local para macOS",
+  "main": "src/controllers/main.cjs",
+  "scripts": {
+    "start": "node scripts/dev-name.cjs && electron .",
+    "build": "node scripts/adapt.cjs && node scripts/package.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "electron": "45.1.0"
+  }
+}

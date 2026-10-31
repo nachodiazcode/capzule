@@ -1,0 +1,694 @@
+/* CAPA: Looper avanzado estilo Ed Sheeran (Chewie II).
+   Estética profesional de estudio dark glassmorphic integrada en Capzule. */
+
+#capaDialog {
+  --neon-cyan: #00e5ff;
+  --neon-violet: #8b7cff;
+  --neon-amber: #ffb020;
+  --neon-red: #ff3b5c;
+  --neon-green: #00e676;
+  --dark-panel: #111520;
+  --dark-glass: rgba(18, 24, 36, 0.96);
+  --border-glass: rgba(255, 255, 255, 0.08);
+
+  position: fixed;
+  inset: auto;
+  top: 70px;
+  left: max(16px, calc(50vw - 420px));
+  width: min(840px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 1px solid var(--border-glass);
+  border-radius: 20px;
+  background: linear-gradient(168deg, rgba(22, 28, 42, 0.98), rgba(11, 14, 22, 0.99));
+  backdrop-filter: blur(28px) saturate(190%);
+  color: #e2e8f0;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  user-select: none;
+  z-index: 1050;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow: hidden;
+}
+
+#capaDialog::backdrop {
+  background: transparent !important;
+  pointer-events: none !important;
+}
+
+#capaDialog.is-dragging {
+  opacity: 0.94;
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.9), 0 0 0 2px var(--neon-cyan);
+}
+
+.capa-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 24px 20px;
+}
+
+/* Header & Ventana Arrastrable */
+.capa-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: grab;
+}
+.capa-top:active {
+  cursor: grabbing;
+}
+
+.capa-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.capa-brand-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(139, 124, 255, 0.25), rgba(0, 229, 255, 0.15));
+  border: 1px solid rgba(139, 124, 255, 0.4);
+  color: var(--neon-cyan);
+}
+.capa-brand-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.capa-title-main {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  color: #fff;
+}
+.capa-title-badge {
+  display: block;
+  font: 700 8.5px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.14em;
+  color: var(--neon-violet);
+  margin-top: 1px;
+}
+
+.capa-drag-handle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  color: #7e8b9b;
+}
+.capa-drag-dots {
+  display: grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 2.5px;
+}
+.capa-drag-dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.capa-drag-label {
+  font: 600 8.5px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.12em;
+}
+
+.capa-top-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.capa-tempo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 11px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+#capaTempoLed {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #334155;
+  transition: background 60ms, box-shadow 60ms;
+}
+#capaTempoLed.on {
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+}
+#capaTempoLed.down {
+  background: var(--neon-amber);
+  box-shadow: 0 0 12px var(--neon-amber);
+}
+
+.capa-win-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.capa-win-btn, .capa-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+.capa-win-btn:hover, .capa-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.capa-close:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #f87171;
+}
+
+/* Barra de automatización inteligente */
+.capa-smart-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(14, 18, 27, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+}
+.capa-smart-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.capa-bar-label {
+  font: 700 9px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.12em;
+  color: #64748b;
+}
+
+.capa-seg-ctrl {
+  display: flex;
+  padding: 2px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.capa-seg {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  font: 700 9px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.capa-seg:hover {
+  color: #f1f5f9;
+}
+.capa-seg.active {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(139, 124, 255, 0.25));
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.capa-smart-toggles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.capa-toggle-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font: 700 9.5px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.capa-toggle-pill.active {
+  background: rgba(0, 229, 255, 0.12);
+  border-color: rgba(0, 229, 255, 0.4);
+  color: var(--neon-cyan);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.2);
+}
+
+.capa-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 700 9.5px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+.capa-input select {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f1f5f9;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font: 11px -apple-system, sans-serif;
+}
+#capaLink {
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.4);
+  color: #f59e0b;
+  font-size: 8.5px;
+}
+#capaLink[data-live="true"] {
+  color: var(--neon-green);
+  border: 1px solid rgba(0, 230, 118, 0.3);
+}
+
+/* Barra de Overdub Infinito */
+.capa-infinite-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: rgba(20, 26, 38, 0.5);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+.capa-inf-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font: 700 10px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.capa-inf-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #64748b;
+  transition: all 0.18s ease;
+}
+.capa-inf-btn.active {
+  background: rgba(255, 59, 92, 0.15);
+  border-color: rgba(255, 59, 92, 0.5);
+  color: #fff;
+}
+.capa-inf-btn.active .capa-inf-led {
+  background: var(--neon-red);
+  box-shadow: 0 0 10px var(--neon-red);
+}
+
+.capa-inf-sub {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+  color: #94a3b8;
+  font: 600 10px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.capa-inf-sub:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.capa-inf-sub:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.capa-feedback-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font: 600 9.5px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+.capa-feedback-group input[type="range"] {
+  width: 100px;
+  accent-color: var(--neon-violet);
+}
+
+/* 4 Pistas Estilo Ed Sheeran (Chewie II) */
+.capa-tracks-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  background: rgba(10, 14, 22, 0.6);
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.capa-faders {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.capa-fader-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.capa-track-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.capa-tr-num {
+  font: 800 12px ui-monospace, Menlo, monospace;
+  color: var(--neon-cyan);
+}
+.capa-tr-name {
+  font: 600 8.5px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.06em;
+  color: #718096;
+}
+.capa-fader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.capa-fader input[type="range"] {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  accent-color: var(--neon-cyan);
+}
+.capa-fader-val {
+  font: 600 9px ui-monospace, Menlo, monospace;
+  color: #94a3b8;
+  min-width: 26px;
+  text-align: right;
+}
+
+.capa-switches {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.capa-switch-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 6px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 14px;
+  transition: all 0.2s ease;
+}
+.capa-switch-col:hover {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Anillo luminoso de estado */
+.capa-ring {
+  --p: 0;
+  --glow: 0;
+  --c: #334155;
+  width: 90px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 6px;
+  display: grid;
+  background: conic-gradient(var(--c) calc(var(--p) * 1turn), rgba(255, 255, 255, 0.05) 0);
+  box-shadow: 0 0 calc(var(--glow) * 20px) color-mix(in srgb, var(--c) 65%, transparent);
+  transition: box-shadow 120ms ease;
+}
+.capa-ring[data-color="off"] { --c: #1e293b; }
+.capa-ring[data-color="amber"] { --c: var(--neon-amber); }
+.capa-ring[data-color="red"] { --c: var(--neon-red); }
+.capa-ring[data-color="green"] { --c: var(--neon-green); }
+.capa-ring[data-color="white"] { --c: #cbd5e1; }
+.capa-ring[data-color="blue"] { --c: #38bdf8; }
+.capa-ring.flash {
+  box-shadow: 0 0 0 4px #fff, 0 0 28px #fff !important;
+}
+
+/* Pulsador tipo pedal de escenario táctil */
+.capa-foot {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+  background: radial-gradient(circle at 35% 30%, #2f3849 0%, #1a202c 60%, #10141e 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 60ms, box-shadow 60ms, border-color 0.2s;
+}
+.capa-foot:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.capa-foot.down {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.capa-foot-number {
+  font: 800 24px -apple-system, sans-serif;
+  color: #f1f5f9;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+
+.capa-state {
+  font: 700 10px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  min-height: 1.4em;
+  text-align: center;
+}
+
+/* Botones dedicados por pista (Limpiar y Mute) */
+.capa-track-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  padding-top: 4px;
+}
+.capa-act-btn {
+  flex: 1;
+  padding: 4px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+  color: #94a3b8;
+  font: 700 8.5px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.capa-btn-clear:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+.capa-btn-mute:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* Botón Maestro TODO */
+.capa-todo-row {
+  display: flex;
+  justify-content: center;
+}
+#capaTodo {
+  width: min(100%, 420px);
+  padding: 14px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  touch-action: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--neon-red) 70%, #fff) var(--h, 0%), #1e2533 var(--h, 0%));
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform 60ms, box-shadow 60ms;
+}
+#capaTodo.down {
+  transform: translateY(2px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.capa-todo-label {
+  font: 800 12px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.2em;
+}
+.capa-todo-hint {
+  font: 500 9px ui-monospace, Menlo, monospace;
+  color: #94a3b8;
+  letter-spacing: 0.06em;
+}
+
+/* Readout Console */
+.capa-readout {
+  background: rgba(8, 11, 17, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 60px;
+  font: 11.5px ui-monospace, Menlo, monospace;
+}
+#capaNow {
+  color: #f1f5f9;
+  font-weight: 600;
+}
+#capaLog {
+  color: #718096;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10.5px;
+}
+
+/* Footer */
+.capa-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.capa-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.capa-shortcuts kbd {
+  font: 700 9.5px ui-monospace, Menlo, monospace;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+.capa-tip {
+  color: #64748b;
+  font-style: italic;
+}
+
+#capaToSession {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.25), rgba(139, 124, 255, 0.3));
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  color: #fff;
+  font: 700 11px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  padding: 9px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+#capaToSession:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.4), rgba(139, 124, 255, 0.45));
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.3);
+}
+#capaToSession:disabled {
+  opacity: 0.35;
+  cursor: default;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Modo barra compacta minimizada */
+#capaDialog.capa-minimized {
+  width: auto;
+  border-radius: 12px;
+}
+.capa-mini-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+}
+.capa-mini-drag {
+  cursor: grab;
+  color: #64748b;
+  font-weight: bold;
+}
+.capa-mini-brand {
+  font: 800 12px ui-monospace, Menlo, monospace;
+  color: var(--neon-cyan);
+}
+.capa-mini-dots {
+  display: flex;
+  gap: 6px;
+}
+.capa-mini-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #1e293b;
+  color: #fff;
+  font: 700 10px -apple-system, sans-serif;
+  cursor: pointer;
+  padding: 0;
+}
+.capa-mini-dot.green { background: var(--neon-green); color: #000; box-shadow: 0 0 8px var(--neon-green); }
+.capa-mini-dot.red { background: var(--neon-red); box-shadow: 0 0 8px var(--neon-red); }
+.capa-mini-dot.amber { background: var(--neon-amber); box-shadow: 0 0 8px var(--neon-amber); }
+
+.capa-mini-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font: 700 10px ui-monospace, Menlo, monospace;
+  cursor: pointer;
+}

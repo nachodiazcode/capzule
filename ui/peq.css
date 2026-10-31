@@ -1,0 +1,76 @@
+/* EQ Capzule: ventana flotante azul profunda, curva dorada, escala dorada a la derecha y editor de banda con perillas de color. */
+#peqPanel{position:fixed;left:calc(50% - 470px);top:90px;z-index:55;width:min(940px,calc(100vw - 40px));height:min(560px,calc(100vh - 120px));min-width:640px;min-height:400px;resize:both;overflow:hidden;
+ display:flex;flex-direction:column;border-radius:12px;background:#0b111c;border:1px solid #000;box-shadow:0 26px 60px #000d,inset 0 0 0 1px #ffffff10;color:#dfe7f1;font:12px -apple-system,BlinkMacSystemFont,sans-serif}
+#peqPanel[hidden]{display:none}
+#peqPanel:focus{outline:none}
+.peq-top{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px;background:linear-gradient(#1a2233,#121a28);border-bottom:1px solid #2a4a8a;cursor:grab;user-select:none}
+.peq-brand{font:600 11px -apple-system,sans-serif;letter-spacing:.24em;color:#8fa3bd}.peq-brand b{color:#f0c419;font-weight:800}
+.peq-track{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#fff}
+.peq-track::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--tc,#3d9be9)}
+.peq-top label{display:flex;align-items:center;gap:6px;color:#8fa3bd;cursor:default}
+.peq-top select,.peq-editor select{background:#0a0f18;border:1px solid #2b3a52;color:#dfe7f1;border-radius:6px;padding:3px 6px;font:12px -apple-system,sans-serif}
+.peq-top button,.peq-editor button{background:#1c2638;border:1px solid #2b3a52;color:#dfe7f1;border-radius:6px;padding:4px 10px;font:12px -apple-system,sans-serif;cursor:pointer}
+.peq-top button:hover,.peq-editor button:hover{border-color:#4a6488}
+.peq-bypass.on{background:#1f4d2e!important;border-color:#3f8f57!important;color:#c9f5d5!important}
+.peq-phase{color:#6f8299;font-size:11px;white-space:nowrap}
+.peq-top>*{flex:none}.peq-top .peq-spacer{flex:1}
+.peq-top label select{max-width:170px}
+.peq-spacer{flex:1}
+.peq-close{width:26px;height:26px;padding:0!important;border-radius:50%!important}
+.peq-main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 70px}
+.peq-display{position:relative;min-width:0;min-height:0}
+.peq-graph{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+.peq-meter{display:grid;grid-template-rows:1fr auto auto;justify-items:center;gap:6px;padding:12px 8px;background:#0a0f18;border-left:1px solid #1d2a3d}
+.peq-meter-bar{position:relative;width:12px;border-radius:3px;background:#05080d;box-shadow:inset 0 1px 3px #000;overflow:hidden}
+.peq-meter-bar i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,#2fbf5b,#9be37c 70%,#f0c419 88%,#ff4b3a)}
+.peq-meter-bar i.hot{box-shadow:0 0 8px #ff4b3a}
+.peq-meter output{font:600 10.5px ui-monospace,Menlo,monospace;color:#cfe0f0;background:#05080d;border-radius:4px;padding:2px 5px}
+
+/* Editor de banda: tarjeta abajo a la izquierda sobre la pantalla. */
+.peq-editor{position:absolute;left:10px;bottom:30px;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:6px 14px;padding:10px 12px;border-radius:10px;
+ background:#141c2bee;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid #2b3a52;box-shadow:0 12px 30px #000a;border-left:3px solid var(--band,#7fd3ff)}
+.peq-editor.empty{display:block;border-left-color:#2b3a52}
+.peq-editor-empty{display:grid;gap:3px}.peq-editor-empty span{color:#8fa3bd;font-size:11px}
+.peq-editor-side{display:grid;gap:6px;align-content:start}
+.peq-row{display:flex;align-items:center;gap:5px}
+.peq-power{width:26px;padding:3px 0!important;color:#6f8299!important}.peq-power.on{color:#57d38c!important;border-color:#2f7a4a!important}
+.peq-nav{padding:2px 7px!important}
+.peq-num{min-width:24px;text-align:center;padding:2px 6px;border-radius:5px;background:var(--band,#7fd3ff);color:#0b1220;font-weight:800}
+.peq-field{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px;color:#8fa3bd;font-size:11px}
+.peq-solo.on{background:#4a3a10!important;border-color:#f0c419!important;color:#ffe08a!important}
+.peq-del{color:#ff9a8f!important}
+.peq-knobs{display:flex;gap:10px;align-items:flex-start}
+.peq-knob{display:grid;justify-items:center;gap:5px;width:70px}
+.peq-knob output{min-width:62px;text-align:center;padding:2px 4px;border-radius:4px;background:#05080d;color:#e9f1fa;font:600 10.5px ui-monospace,Menlo,monospace;box-shadow:inset 0 1px 2px #000}
+.peq-knob span{font:600 10px -apple-system,sans-serif;color:#b9c6d6}
+.peq-dial{--t:.5;position:relative;width:42px;height:42px;border-radius:50%;cursor:ns-resize;touch-action:none;background:radial-gradient(circle at 40% 32%,#c9d0d8,#7d8794 45%,#3b4350 80%);box-shadow:0 4px 8px #000a,inset 0 1px 1px #ffffff55}
+.peq-dial::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 225deg,var(--k) calc(var(--t) * 270deg),#ffffff14 0 270deg,transparent 0);-webkit-mask:radial-gradient(circle,transparent 63%,#000 64%);mask:radial-gradient(circle,transparent 63%,#000 64%)}
+.peq-dial i{position:absolute;left:50%;top:4px;width:3px;height:13px;margin-left:-1.5px;border-radius:2px;background:#0b1220;transform-origin:50% 17px;transform:rotate(calc(-135deg + var(--t) * 270deg))}
+.peq-knob.gain .peq-dial{background:radial-gradient(circle at 40% 32%,#ff9a8f,#d7372b 50%,#7a1610 85%)}
+.peq-knob.gain .peq-dial i{background:#fff}
+.peq-knob.q .peq-dial{background:radial-gradient(circle at 40% 32%,#ffd08a,#f08a1c 50%,#7a3e05 85%)}
+.peq-knob.slope .peq-dial{background:radial-gradient(circle at 40% 32%,#b9f0c6,#3f9f5b 50%,#16422a 85%)}
+.peq-knob.freq .peq-dial{background:radial-gradient(circle at 40% 32%,#dfe6ee,#8e99a6 50%,#3b4350 85%)}
+.peq-knob.disabled{opacity:.35}.peq-knob.disabled .peq-dial{cursor:default}
+.peq-dial:focus-visible{outline:2px solid #f0c419;outline-offset:4px}
+.peq-model-desc{grid-column:1 / -1;margin:0;max-width:520px;font-size:11px;color:#8fa3bd}
+.peq-model-desc b{color:var(--m)}
+.peq-meter .peq-knob{width:56px}.peq-meter .peq-knob output{min-width:50px;font-size:9.5px}
+#openPeq{margin-left:auto}
+
+/* Studio UI: gráfica despejada y editor separado del área de análisis. */
+#peqPanel{left:max(20px,calc(50% - 480px));top:70px;width:min(960px,calc(100vw - 40px));height:min(650px,calc(100vh - 95px));min-width:640px;min-height:480px;background:#10171e;border-color:#35414c;border-radius:14px}
+.peq-top{flex-wrap:wrap;gap:10px;padding:14px 16px;background:#1b242d;border-bottom:1px solid #36434e}
+.peq-brand{display:grid;gap:4px;margin-right:8px;letter-spacing:.2em}.peq-brand b{color:#f4d18a;font-size:13px}.peq-brand small{font-size:9px;letter-spacing:.25em;color:#9aabb8}
+.peq-top .peq-track{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.peq-phase{display:none}
+.peq-top select,.peq-editor select{padding:6px 8px;background:#10171e;border-color:#394855}
+.peq-top button,.peq-editor button{min-height:30px;background:#25323e;border-color:#3c4d5b}
+.peq-main{min-height:160px;grid-template-columns:minmax(0,1fr) 78px}
+.peq-meter{background:#111a22;border-color:#303e49}.peq-meter-bar{width:16px;min-height:30px}
+.peq-editor{position:relative;left:auto;bottom:auto;flex:none;border-radius:0;border:0;border-top:1px solid #35434f;border-left:3px solid var(--band,#f4d18a);background:#1a242e;box-shadow:none;backdrop-filter:none;padding:14px 20px;grid-template-columns:minmax(180px,1fr) auto;gap:8px 24px}
+.peq-editor.empty{padding:20px;min-height:80px;box-sizing:border-box}.peq-editor-empty{gap:8px}.peq-editor-empty strong{color:#f4d18a}
+.peq-editor-side{grid-template-columns:auto minmax(150px,1fr);align-items:center;gap:10px 18px}.peq-knobs{gap:20px;align-items:center}.peq-knob{width:76px;gap:8px}.peq-dial{width:42px;height:42px}
+.peq-model-desc{max-width:none;color:#aebdca}.peq-field{grid-template-columns:48px 1fr}.peq-footer{display:flex;justify-content:space-between;gap:12px;padding:9px 16px;color:#9badbb;background:#121b23;border-top:1px solid #2a3742;font-size:10px}
+#peqPanel :is(button,select):focus-visible{outline:2px solid #f4d18a;outline-offset:2px}
+@media(max-width:850px){.peq-editor{gap:8px 12px;padding:12px}.peq-editor-side{grid-template-columns:1fr}.peq-knobs{gap:8px}.peq-knob{width:65px}.peq-footer span:first-child{max-width:70%}.peq-top{gap:8px}.peq-top label select{max-width:125px}}
+.peq-top{position:relative;padding-right:54px}.peq-top .peq-close{position:absolute;right:14px;top:14px}

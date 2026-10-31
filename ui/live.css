@@ -1,0 +1,245 @@
+#livePanel {
+  position: fixed;
+  left: max(12px, calc(50% - 560px));
+  top: 16px;
+  z-index: 75;
+  width: min(1120px, calc(100vw - 24px));
+  height: min(820px, calc(100vh - 28px));
+  display: flex;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #000;
+  color: #f4f6f8;
+  box-shadow: 0 28px 70px #000c;
+  font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#livePanel[hidden] { display: none !important; }
+#livePanel * { box-sizing: border-box; }
+#livePanel h3, #livePanel p { margin: 0; }
+
+.live-stage { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.live-stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.live-camera-src {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.live-header, .live-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 28px;
+  color: #fff;
+}
+.live-header {
+  top: 0;
+  cursor: grab;
+  user-select: none;
+  background: linear-gradient(#000c, #0000);
+}
+.live-header:active { cursor: grabbing; }
+.live-header-spacer { flex: 1; }
+.live-close, .live-text-button, .live-icon {
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+}
+.live-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0008;
+  font-size: 20px;
+  line-height: 1;
+}
+.live-timer {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 650;
+  text-shadow: 0 1px 6px #000;
+}
+.live-badge, .live-rec-dot {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #0008;
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+.live-rec-dot { display: none; align-items: center; gap: 6px; }
+.live-rec-dot i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5413b;
+  box-shadow: 0 0 8px #e5413b;
+}
+#livePanel.is-recording .live-rec-dot { display: flex; }
+.live-text-button {
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #0008;
+  font: 12px -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.live-text-button:hover, .live-sheet button:hover { background: #ffffff22; }
+
+.live-dock {
+  bottom: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 48px 16px 18px;
+  background: linear-gradient(#0000, #000d 42%, #000);
+}
+.live-status {
+  min-height: 1.3em;
+  color: #ffffffd6;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
+}
+.live-status.is-warn { color: #ffd56a; }
+
+.live-filters {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+}
+.live-filters button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 76px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  font: 12px -apple-system, BlinkMacSystemFont, sans-serif;
+  text-shadow: 0 1px 4px #000;
+}
+.live-filters i {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffffff55;
+}
+.live-filters button.is-on i { box-shadow: 0 0 0 3px #fff; transform: scale(1.06); }
+.live-filters button.is-on span { font-weight: 700; }
+
+.live-transport {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.live-transport .live-icon:first-child { justify-self: end; margin-right: 28px; }
+.live-transport .live-icon:last-child { justify-self: start; margin-left: 28px; }
+.live-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #0009;
+  font: 600 12px -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.live-icon.is-on { background: #245887; }
+.live-icon:disabled { opacity: .4; cursor: default; }
+.live-rec {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.live-rec i {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #e5413b;
+}
+#livePanel.is-recording .live-rec i {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+.live-rec:disabled { opacity: .4; cursor: default; }
+
+.live-sheet {
+  position: absolute;
+  top: 58px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  width: min(320px, calc(100% - 24px));
+  overflow: auto;
+  padding: 14px;
+  border-radius: 16px;
+  background: #14181ee6;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 40px #000a;
+}
+.live-sheet[hidden] { display: none !important; }
+.live-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #ffffff18;
+}
+.live-card:last-child { border-bottom: 0; margin-bottom: 0; }
+.live-card h3 { color: #fff; font-size: 11px; letter-spacing: .16em; }
+.live-help { color: #c5ced6; font-size: 12px; line-height: 1.4; }
+.live-row { display: flex; gap: 8px; }
+.live-row > select, .live-row > button, .live-sheet select, .live-sheet input[type="text"], .live-sheet button {
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff14;
+  color: inherit;
+  font: inherit;
+}
+.live-sheet select, .live-sheet input[type="text"], .live-sheet button { padding: 8px 10px; }
+.live-row > select, .live-row > button { flex: 1; min-width: 0; }
+.live-sheet button { cursor: pointer; }
+.live-sheet label { display: flex; flex-direction: column; gap: 6px; color: #d5dde4; font-size: 12px; }
+.live-sheet input[type="range"] { width: 100%; accent-color: #fff; }
+.live-check { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.live-check input { margin: 0; }
+.live-meter {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #0008;
+}
+.live-meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #4cc46a, #e2a234 72%, #e5413b);
+}
+.live-font-bebas { font-family: "Capzule Bebas", Impact, sans-serif; }
+.live-font-playfair { font-family: "Capzule Playfair", Georgia, serif; }
+.live-font-oswald { font-family: "Capzule Oswald", "Arial Narrow", sans-serif; }
+.live-font-outfit { font-family: "Capzule Outfit", -apple-system, sans-serif; }
