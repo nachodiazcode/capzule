@@ -99,7 +99,7 @@ const PeqUI=(()=>{
   const g=geo(),peq=data();if(dirty){curves=computeCurves(g);dirty=false}const c=curves;
   const bg=pen.createLinearGradient(0,0,0,g.h);bg.addColorStop(0,'#151d25');bg.addColorStop(1,'#0b1117');pen.fillStyle=bg;pen.fillRect(0,0,g.w,g.h);
   // Rejilla y escalas.
-  pen.font='500 10px -apple-system, BlinkMacSystemFont, sans-serif';pen.textBaseline='middle';
+  pen.font='500 10px Capzule Ubuntu, sans-serif';pen.textBaseline='middle';
   for(const f of [20,30,40,50,60,70,80,90,100,200,300,400,500,600,700,800,900,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000,20000]){const major=[100,1000,10000].includes(f);pen.fillStyle=major?'#ffffff1c':'#ffffff0b';pen.fillRect(Math.round(g.x(f)),g.top,1,g.ph)}
   pen.fillStyle='#8a96a8';pen.textAlign='center';
   for(const f of [10,20,30,40,50,100,200,300,400,500,1000,2000,3000,4000,5000,10000,20000,30000])pen.fillText(f>=1000?`${f/1000}k`:String(f),PQ.clamp(g.x(f),g.left+8,g.left+g.pw-8),g.h-12);
@@ -130,14 +130,14 @@ const PeqUI=(()=>{
    const p=nodePos(g,band,c),color=colorOf(peq,band.id),isSel=band.id===sel,hot=isSel||band.id===hover;
    if(hot){pen.fillStyle=color+'33';pen.beginPath();pen.arc(p.x,p.y,16,0,Math.PI*2);pen.fill()}
    pen.beginPath();pen.arc(p.x,p.y,isSel?8:6.5,0,Math.PI*2);pen.fillStyle=band.on&&peq.on?(isSel?'#ffffff':'#dbe7f3'):'#3b4552';pen.fill();pen.lineWidth=2.5;pen.strokeStyle=band.on?color:'#7d8794';pen.stroke();
-   pen.fillStyle='#0b1220';pen.font='700 8.5px -apple-system, sans-serif';pen.textAlign='center';pen.fillText(String(i+1),p.x,p.y+0.5);
+   pen.fillStyle='#0b1220';pen.font='700 8.5px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText(String(i+1),p.x,p.y+0.5);
    if(hot){
     const m=PQ.MODELS[band.model],lines=[PQ.TYPES[band.type].gain?`${band.gain>0?'+':''}${band.gain.toFixed(1)} dB`:PQ.TYPES[band.type].name,`${PQ.fmtFreq(band.freq)}  ${PQ.noteName(band.freq)}`,`${m.short} · Q ${PQ.effectiveQ(band).toFixed(2)}`];
-    pen.font='600 10.5px -apple-system, sans-serif';pen.textAlign='left';const lx=p.x+14>g.left+g.pw-110?p.x-118:p.x+14,ly=p.y>g.top+50?p.y-34:p.y+12;
+    pen.font='600 10.5px Capzule Ubuntu, sans-serif';pen.textAlign='left';const lx=p.x+14>g.left+g.pw-110?p.x-118:p.x+14,ly=p.y>g.top+50?p.y-34:p.y+12;
     lines.forEach((t,k)=>{pen.fillStyle=k===0?'#ffffff':k===2?color:'#b9c6d6';pen.fillText(t,lx,ly+k*13)});
    }
   });
-  if(!peq.bands.length){pen.fillStyle='#ffffff66';pen.font='600 13px -apple-system, sans-serif';pen.textAlign='center';pen.fillText('Doble clic en la curva para crear una banda',g.left+g.pw/2,g.top+g.ph/2-18)}
+  if(!peq.bands.length){pen.fillStyle='#ffffff66';pen.font='600 13px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText('Doble clic en la curva para crear una banda',g.left+g.pw/2,g.top+g.ph/2-18)}
   meter(s);
  }
  function meter(s){

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    width: 660px;
+    height: 400px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 30%, #1f2530 0%, #0d1015 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+    color: #fff;
+    position: relative;
+  }
+
+  /* Subtle vintage studio grid */
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+
+  /* Ambient glow behind the arrow and icons */
+  .glow-left {
+    position: absolute;
+    left: 170px;
+    top: 215px;
+    transform: translate(-50%, -50%);
+    width: 220px;
+    height: 220px;
+    background: radial-gradient(circle, rgba(255, 120, 60, 0.16) 0%, rgba(255, 120, 60, 0) 70%);
+    pointer-events: none;
+  }
+  .glow-right {
+    position: absolute;
+    left: 490px;
+    top: 215px;
+    transform: translate(-50%, -50%);
+    width: 220px;
+    height: 220px;
+    background: radial-gradient(circle, rgba(90, 180, 255, 0.14) 0%, rgba(90, 180, 255, 0) 70%);
+    pointer-events: none;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding-top: 34px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #ff9d66;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ff7e40;
+    box-shadow: 0 0 8px #ff7e40;
+  }
+  .title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  }
+  .title span {
+    color: #ff8547;
+  }
+  .subtitle {
+    font-size: 11px;
+    font-weight: 400;
+    color: #8a94a6;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+  }
+
+  /* Ambient light pools for icons (clean, soft, zero borders) */
+  .dock {
+    display: none;
+  }
+
+  .dock-label {
+    position: absolute;
+    top: 298px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    transform: translateX(-50%);
+  }
+  .label-left { left: 170px; color: #ffab7a; }
+  .label-right { left: 490px; color: #9cd5ff; }
+
+  /* Animated/Glowing Arrow in the center */
+  .arrow-container {
+    position: absolute;
+    left: 330px;
+    top: 215px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .arrow-svg {
+    filter: drop-shadow(0 0 8px rgba(255, 140, 70, 0.5));
+  }
+  .arrow-text {
+    font-size: 10px;
+    font-weight: 600;
+    color: #abb5c4;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(20, 25, 34, 0.85);
+    padding: 4px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Footer */
+  .footer {
+    position: absolute;
+    bottom: 16px;
+    width: 100%;
+    text-align: center;
+    font-size: 10px;
+    color: #555e6d;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="glow-left"></div>
+  <div class="glow-right"></div>
+
+  <div class="header">
+    <div class="badge"><span class="badge-dot"></span> macOS Installer</div>
+    <h1 class="title">CAP<span>ZULE</span> DESKTOP</h1>
+    <p class="subtitle">Estudio de Grabación & Caja de Ritmos Vintage 80s</p>
+  </div>
+
+  <!-- Subtle dock target guides behind icons -->
+  <div class="dock dock-left"></div>
+  <div class="dock dock-right"></div>
+  <div class="dock-label label-left">Capzule</div>
+  <div class="dock-label label-right">Aplicaciones</div>
+
+  <div class="arrow-container">
+    <svg class="arrow-svg" width="68" height="32" viewBox="0 0 68 32" fill="none">
+      <defs>
+        <linearGradient id="arrowGrad" x1="0" y1="16" x2="68" y2="16" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#ff7840" />
+          <stop offset="0.6" stop-color="#ffa055" />
+          <stop offset="1" stop-color="#4db3ff" />
+        </linearGradient>
+      </defs>
+      <path d="M4 16H60M60 16L48 5M60 16L48 27" stroke="url(#arrowGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="arrow-text">Arrastra para instalar</span>
+  </div>
+
+  <div class="footer">
+    Apple Silicon M1 / M2 / M3 / M4 · macOS 12+
+  </div>
+</body>
+</html>

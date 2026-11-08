@@ -11,14 +11,22 @@ html=html.replace('PRISMA EQ · 7 BANDAS','PRISMA EQ · PARAMÉTRICO').replace('
 html=html.replace('<div class="prisma-sliders-row" id="eqSliders"></div>',`<div class="prisma-sliders-row" id="eqSliders"></div><div class="desktop-eq-actions"><label>Salida EQ <input id="eqOutputGain" type="range" min="-12" max="12" step="0.1" value="0"><span id="eqOutputValue">0.0 dB</span></label><button id="eqReset">Restablecer EQ</button></div>
 <div class="desktop-assistant"><h4>ASISTENTE LOCAL · DSP + REGLAS</h4><p>Sin proveedor de IA conectado · nada sale de este Mac.</p><label>Aplicación del EQ <select id="assistantPurpose"><option value="auto">Según el objetivo</option><option value="corrective">Correctiva · revisar excesos</option><option value="tonal">Tonal · dar carácter</option></select></label><p class="channel-help">Correctiva: revisa posibles problemas. Tonal: elige brillo, cuerpo o suavidad. Compara siempre dentro de la mezcla.</p><label>Instrumento para el balance <select id="assistantRole"><option value="general">Elegir instrumento…</option><option value="kick">Bombo</option><option value="drums">Batería y percusión</option><option value="lead">Voz principal</option><option value="backing">Coros y dobles</option><option value="bass">Bajo</option><option value="acoustic">Guitarra acústica</option><option value="electric">Guitarra eléctrica</option></select></label><button type="button" id="assistantBalance">Guía de balance antes del EQ</button><textarea id="assistantGoal" rows="2" placeholder="Ej. Más brillo, pero sin agudos molestos"></textarea><div><select id="assistantMode"><option value="proposal">Mostrar propuesta</option><option value="explicit">Aplicar por instrucción explícita</option><option value="manual">Manual</option></select><button id="assistantAnalyze">Analizar y proponer</button></div><p>Alcance: pista seleccionada. Ctrl/⌘Z deshace. No incluye comparación A/B igualada.</p></div>`);
 html=html.replace('<button id="btnLiveMic"', '<button id="desktopAudio" class="btn" title="Elegir interfaz de audio">Audio…</button><button id="btnLiveMic"');
-html=html.replace('</body>',`<dialog id="desktopAudioDialog"><h3>Dispositivos de audio</h3><label>Entrada <select id="desktopInput"></select></label><label>Canal mono <select id="desktopMono"><option value="0">Entrada 1</option><option value="1">Entrada 2</option></select></label><label>Salida <select id="desktopOutput"></select></label><p id="desktopAudioInfo"></p><p>Direct Monitor de la UM2 es físico. E activa la escucha por software, sin Play ni R.</p><button id="desktopAudioApply">Aplicar</button><button id="desktopAudioClose">Cerrar</button></dialog></body>`);
+html=html.replace('</body>',require('./audio-dialog.cjs')+'</body>');
 html=html.replace('<footer class="console-footer">',`<section id="desktopPedalboard"><div class="pedalboard-toolbar"><strong>PEDALERA</strong><label>Pista <select id="pedalTrack"></select></label><label>USB / entrada mono <select id="pedalInput"></select></label><span id="pedalTarget"></span><button id="pedalHide" title="Ocultar pedalera · ⌘⇧P">Ocultar</button></div><div id="pedalCards"></div></section><footer class="console-footer">`);
-html=html.replace('<button id="desktopAudioApply">','<button id="desktopAudioRefresh">Autorizar micrófono y actualizar</button><button id="desktopAudioApply">');
 html=html.replace('<script src="app.js">','<script src="features.js"></script><script src="app.js">').replaceAll('Capzule Web 0.7.0','Capzule Desktop 0.8.5');
 html=html.replace(/<div id="arrangeEmpty"[^>]*>[\s\S]*?<\/div>/,'');
+html=html.replace('<input type="checkbox" id="swDrums" checked>','<input type="checkbox" id="swDrums">');
+html=html.replace(/<option value="reptilia">[\s\S]*?<\/option>\s*<option value="ballad">[\s\S]*?<\/option>/,'');
 html=require('./transport.cjs')(html);
-const audioDialog=html.match(/<dialog id="desktopAudioDialog">[\s\S]*?<\/dialog>/)[0];html=html.replace(audioDialog,'').replace('<script src="analysis-core.js">',audioDialog+'<script src="analysis-core.js">');
+const audioDialog=html.match(/<dialog id="desktopAudioDialog"[^>]*>[\s\S]*?<\/dialog>/)[0];html=html.replace(audioDialog,'').replace('<script src="analysis-core.js">',audioDialog+'<script src="analysis-core.js">');
 let js=fs.readFileSync(path.join(original,'app.js'),'utf8');
+// Customizable select options receive keyboard focus; leave their keys to the selector.
+js=js.replace('event.target.matches("input[type=text], input[type=number], input:not([type]), textarea, select")','event.target.closest("input[type=text], input[type=number], input:not([type]), textarea, select")');
+js=js.replace(/const DRUM_PRESETS = \{[\s\S]*?\n\};/,'const DRUM_PRESETS = {};');
+js=js.replace('drums: { on: true, volumeDb: -6, pattern: "", steps: emptySteps() }','drums: { on: false, volumeDb: -6, pattern: "", steps: emptySteps() }');
+js=js.replace('project.drums = { ...newProjectData().drums, ...(data.drums || {}) };','project.drums = { ...newProjectData().drums, ...(data.drums || {}), on: false };');
+js=js.replace('project.drums.steps = structuredClone(DRUM_PRESETS.reptilia);','project.drums.steps = emptySteps();');
+js=js.replace('project.drums.pattern = "reptilia";','project.drums.pattern = "";');
 js=js.replace('  $("arrangeEmpty").classList.toggle("hidden", clips > 0);','');
 js=js.replace('const VERSION = "0.7.0"','const VERSION = "0.8.5"');
 js=js.replace('eqOn: true, driveOn:', 'eqOn: true, eqFreq: [...EQ_FREQS], eqQ: Array(7).fill(1), eqEnabled: Array(7).fill(true), eqOutput: 0, compOn: false, compThreshold: -18, compRatio: 3, driveOn:');
@@ -52,6 +60,15 @@ js=js.replace('function renderRack()','function renderRackBase()').replace('func
 js=js.replace('A = buildEngine(ctx, true);','A = buildEngine(ctx, true); if(desktopAudio.output && ctx.setSinkId)ctx.setSinkId(desktopAudio.output).catch(error=>status(`Salida no disponible: ${error.message}`,true));');
 js=js.replace('button.addEventListener("click", (event) => {\n        event.stopPropagation();','button.addEventListener("click", async (event) => {\n        event.stopPropagation();').replace('if (track.monitor && !A?.input) ensureInput();','if(track.monitor && !A?.input && !await ensureInput())track.monitor=false;');
 {const from=js.indexOf('function routeInput()'),to=js.indexOf('function latencySeconds()',from);js=js.slice(0,from)+`function routeInput(){return desktopRouteInput();}\n\n`+js.slice(to);}
+html=html.replace('title="Activar la entrada (micrófono o interfaz)"','title="Escuchar / dejar de escuchar la entrada de la pista seleccionada"');
+// Centralize monitoring activation instead of only opening the microphone stream.
+{const from=js.indexOf('async function ensureInput()'),to=js.indexOf('function stopInput()',from);if(from<0||to<0)throw Error('No se encontró la entrada de audio');js=js.slice(0,from)+fs.readFileSync(resolveSrc('audio-input.js'),'utf8')+'\n'+js.slice(to);}
+js=js.replace('track.monitor = !track.monitor;\n          if(track.monitor && !A?.input && !await ensureInput())track.monitor=false;','await desktopToggleMonitor(track);return;');
+js=js.replace('$("btnLiveMic").addEventListener("click", () => (A?.input ? stopInput() : ensureInput()));','$("btnLiveMic").addEventListener("click", () => desktopToggleMonitor());');
+js=js.replace('A.rawInput?.disconnect();A.inputSplit?.disconnect();A.recNode?.disconnect();','A.rawInput?.disconnect();A.inputSplit?.disconnect();A.recNode?.disconnect();A.inputSilence?.disconnect();');
+// Remove the legacy preset catalogue, leaving user steps and imported MIDI intact.
+js=js.replace('project.drums.steps = structuredClone(DRUM_PRESETS.reptilia);','project.drums.steps = emptySteps();').replace('project.drums.pattern = "reptilia";','project.drums.pattern = "";');
+html=html.replace(/(<select[^>]*id="drumPatternSelect"[^>]*>)[\s\S]*?<\/select>/,'$1<option value="">Patrón propio</option></select>');
 // Desktop profile: no server authentication, no impersonation of web sessions.
 start=js.indexOf('async function logout()');
 js=js.slice(0,start)+`async function logout(){const ok=await saveNow();if(ok)status('Sesión guardada en este Mac');}\n`+fs.readFileSync(resolveSrc('renderer-extra.js'),'utf8');
@@ -72,7 +89,21 @@ for(const file of ["videolyrics-core.js","videolyrics.js","videolyrics.css"])cop
 
 const fontDir=path.join(__dirname,'..','assets','fonts'),fontUi=path.join(ui,'assets','fonts');
 fs.mkdirSync(fontUi,{recursive:true});
-for(const file of fs.readdirSync(fontDir))if(file.endsWith('.woff2'))fs.copyFileSync(path.join(fontDir,file),path.join(fontUi,file));
+for(const file of fs.readdirSync(fontDir))if(/\.(woff2|ttf|txt)$/.test(file))fs.copyFileSync(path.join(fontDir,file),path.join(fontUi,file));
+
+const ampsDir=path.join(__dirname,'..','assets','amps'),ampsUi=path.join(ui,'assets','amps');
+if(fs.existsSync(ampsDir)){
+  fs.mkdirSync(ampsUi,{recursive:true});
+  for(const file of fs.readdirSync(ampsDir))fs.copyFileSync(path.join(ampsDir,file),path.join(ampsUi,file));
+}
+const pedalsDir=path.join(__dirname,'..','assets','pedals'),pedalsUi=path.join(ui,'assets','pedals');
+if(fs.existsSync(pedalsDir)){
+  fs.mkdirSync(pedalsUi,{recursive:true});
+  for(const file of fs.readdirSync(pedalsDir))if(/\.(png|txt)$/i.test(file))fs.copyFileSync(path.join(pedalsDir,file),path.join(pedalsUi,file));
+}
 for(const file of ['live-core.js','live.js','live.css'])copyToUi(file,ui);
 {const target=path.join(ui,'index.html');let page=fs.readFileSync(target,'utf8');page=page.replace('</head>','<link rel="stylesheet" href="live.css"></head>').replace('</body>','<script src="live-core.js"></script><script src="live.js"></script></body>');fs.writeFileSync(target,page);}
 
+
+copyToUi('typography.css',ui);
+{const target=path.join(ui,'index.html');const page=fs.readFileSync(target,'utf8').replace('</head>','<link rel="stylesheet" href="typography.css"></head>');fs.writeFileSync(target,page);}

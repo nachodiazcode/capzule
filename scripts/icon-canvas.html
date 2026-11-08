@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0;overflow:hidden;background:transparent;">
+  <canvas id="c" width="1024" height="1024"></canvas>
+  <script>
+    const img = new Image();
+    img.src = "../assets/raw_icon.jpg";
+    img.onload = () => {
+      const c = document.getElementById('c');
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, 1024, 1024);
+      
+      const imgData = ctx.getImageData(0, 0, 1024, 1024);
+      const data = imgData.data;
+
+      // Flood fill from corners to detect pure background and fade smoothly
+      const visited = new Uint8Array(1024 * 1024);
+      const queue = [
+        0, 1023, 1024 * 1023, 1024 * 1024 - 1,
+        1, 1022, 1024 * 1023 + 1, 1024 * 1024 - 2,
+        1024, 1024 * 2 - 1
+      ];
+      for (const i of queue) visited[i] = 1;
+
+      let head = 0;
+      while (head < queue.length) {
+        const idx = queue[head++];
+        const p = idx * 4;
+        const r = data[p], g = data[p+1], b = data[p+2];
+        const bright = (r + g + b) / 3;
+
+        // If it's the light outer background (> 242)
+        if (bright >= 242) {
+          data[p+3] = 0; // fully transparent
+        } else if (bright >= 225) {
+          // smooth antialiased edge
+          data[p+3] = Math.round(((242 - bright) / 17) * 255);
+        }
+
+        if (bright >= 225) {
+          const x = idx % 1024;
+          const y = (idx / 1024) | 0;
+          if (x > 0 && !visited[idx - 1]) { visited[idx - 1] = 1; queue.push(idx - 1); }
+          if (x < 1023 && !visited[idx + 1]) { visited[idx + 1] = 1; queue.push(idx + 1); }
+          if (y > 0 && !visited[idx - 1024]) { visited[idx - 1024] = 1; queue.push(idx - 1024); }
+          if (y < 1023 && !visited[idx + 1024]) { visited[idx + 1024] = 1; queue.push(idx + 1024); }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      document.title = "READY_TRANSPARENT";
+    };
+    img.onerror = () => { document.title = "ERROR"; };
+  </script>
+</body>
+</html>

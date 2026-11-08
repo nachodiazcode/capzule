@@ -1,15 +1,20 @@
-/* Edición: compresor (⌘C), ecualizador (⌘⇧Q), duplicar pista (⌘D), corte inteligente (⇧⌘T), quitar silencios (⇧⌘X), panel de historial (⌥⌘Z)
+/* Edición: compresor (⌘C), ecualizador (⌘⇧Q), duplicar pista (⌘D), corte inteligente (⇧⌘T), quitar silencios (⇧⌘X), separar respiros (⇧⌘B), panel de historial (⌥⌘Z)
    y paneles inferiores que se agrandan o achican arrastrando su borde superior. */
 
-// Duplicar pista: misma configuración y tomas (comparten el audio), nombre «(copia)», justo debajo de la original.
+// Duplicar pista: misma configuración y tomas (comparten el audio), numeración limpia consecutiva, justo debajo de la original.
 function duplicateTrack(index=ui.selTrack){
  const source=project.tracks[index];if(!source){status('Elige una pista para duplicar',true);return null}
  const copy=structuredClone(source);
- copy.id=nextId('t');copy.name=`${source.name} (copia)`;copy.arm=false;copy.monitor=false;copy.solo=false;
+ const base=String(source.name||'Pista').replace(/(\s*\(copia(?:\s*\d+)?\))+$/i,'').replace(/\s+\d+$/,'').trim()||'Pista';
+ const taken=new Set(project.tracks.map(t=>String(t.name||'').trim().toLowerCase()));
+ let num=2;while(taken.has(`${base} ${num}`.toLowerCase()))num++;
+ copy.id=nextId('t');copy.name=`${base} ${num}`;copy.arm=false;copy.monitor=false;copy.solo=false;
  copy.color=COLORS[(COLORS.indexOf(source.color)+1+COLORS.length)%COLORS.length]||source.color;
  copy.clips=copy.clips.map(clip=>({...clip,id:nextId('c')}));
  project.tracks.splice(index+1,0,copy);ui.selTrack=index+1;ui.sel=new Set();
- if(A)syncEngine(A);commit('duplicar pista');refreshAll();status(`Pista duplicada: ${copy.name}`);
+ if(A)syncEngine(A);commit('duplicar pista');refreshAll();
+ requestAnimationFrame(()=>{const hl=$('trackHeadersList'),tl=$('timelineScrollArea'),row=hl?.querySelectorAll('.track-header-row')[index+1];if(row&&hl){row.scrollIntoView({block:'nearest'});if(tl)tl.scrollTop=hl.scrollTop;}});
+ status(`Pista duplicada: ${copy.name}`);
  return copy;
 }
 
@@ -68,6 +73,54 @@ function stripSilence(){
  if(!removed){status('No encontré silencios largos que quitar');return}
  ui.sel=new Set(keep);commit('quitar silencios');renderLanes();reschedule();
  status(`Silencios quitados: ${seconds.toFixed(1)} s en ${removed} ${removed===1?'toma':'tomas'}. ⌘Z para deshacer.`);
+}
+
+// Mezcla un tramo del buffer para analizarlo. Los tiempos de los respiros vuelven al buffer completo.
+function breathSlice(buffer,offset,dur){
+ const rate=buffer.sampleRate,start=Math.max(0,Math.floor(offset*rate)),end=Math.min(buffer.length,Math.ceil((offset+dur)*rate));
+ const out=new Float32Array(Math.max(0,end-start)),channels=buffer.numberOfChannels;
+ for(let c=0;c<channels;c++){const data=buffer.getChannelData(c);for(let i=start;i<end;i++)out[i-start]+=data[i]}
+ if(channels>1)for(let i=0;i<out.length;i++)out[i]/=channels;
+ return {samples:out,origin:start/rate};
+}
+function clipPiece(clip,from,to){
+ return {...structuredClone(clip),id:nextId('c'),offset:from,dur:to-from,start:clip.start+(from-clip.offset)/spb()};
+}
+// Los respiros se van a una pista sin compresor. La voz queda con el hueco, en el mismo tiempo.
+function separateBreaths(){
+ let targets=selectedClips().filter(({clip})=>clip.kind==='audio');
+ if(!targets.length){const track=selectedTrack();targets=(track?.clips||[]).filter(c=>c.kind==='audio').map(clip=>({track,clip}))}
+ if(!targets.length||typeof CapzuleBreath==='undefined'){status('Selecciona una toma de voz para separar los respiros (⇧⌘B)',true);return}
+ const jobs=[];
+ for(const {track,clip} of targets){
+  const buffer=buffers.get(clip.bufferId);if(!buffer)continue;
+  const slice=breathSlice(buffer,clip.offset,clip.dur);
+  const breaths=CapzuleBreath.findBreaths(slice.samples,buffer.sampleRate).map(b=>({from:b.from+slice.origin,to:b.to+slice.origin})).filter(b=>b.to-b.from>=0.07);
+  if(breaths.length)jobs.push({track,clip,breaths});
+ }
+ if(!jobs.length){status('No encontré respiros. Hace falta un soplido más bajo que el canto, con un silencio al lado.');return}
+ const byTrack=new Map();
+ for(const job of jobs){const list=byTrack.get(job.track)||[];list.push(job);byTrack.set(job.track,list)}
+ let count=0;
+ const indexes=[...byTrack.keys()].map(track=>project.tracks.indexOf(track)).filter(i=>i>=0).sort((a,b)=>b-a);
+ for(const index of indexes){
+  const track=project.tracks[index],moves=byTrack.get(track);
+  let dest=project.tracks[index+1];
+  if(!dest||dest.name!=='Respiros'){dest=makeTrack('Respiros');dest.arm=false;dest.monitor=false;project.tracks.splice(index+1,0,dest)}
+  for(const {clip,breaths} of moves){
+   const end=clip.offset+clip.dur;let cursor=clip.offset;const keep=[];
+   for(const breath of breaths){
+    const from=Math.max(clip.offset,breath.from),to=Math.min(end,breath.to);if(to-from<0.07)continue;
+    if(from-cursor>=0.02)keep.push(clipPiece(clip,cursor,from));
+    dest.clips.push({...clipPiece(clip,from,to),name:'Respiro'});
+    cursor=to;count++;
+   }
+   if(end-cursor>=0.02)keep.push(clipPiece(clip,cursor,end));
+   const at=track.clips.indexOf(clip);if(at>=0)track.clips.splice(at,1,...keep);
+  }
+ }
+ ui.sel=new Set();commit('separar respiros');if(A)syncEngine(A);refreshAll();
+ status(`Respiros separados: ${count}. Quedaron en la pista Respiros, sin el compresor de la voz. ⌘Z para deshacer.`);
 }
 
 // Historial: lista de cambios; un clic vuelve a ese punto (deshace o rehace los pasos necesarios).
@@ -154,6 +207,7 @@ function trackHeaderMenu(event){
  showMenu(event.clientX,event.clientY,[
   {label:'Duplicar pista',keys:'⌘D',run:()=>duplicateTrack(index)},
   {label:'Quitar silencios de la pista',keys:'⇧⌘X',run:()=>{ui.sel=new Set();stripSilence()}},
+  {label:'Separar respiros',keys:'⇧⌘B',run:()=>{ui.sel=new Set();separateBreaths()}},
   {label:'Efectos de la pista',keys:'⌘E',run:openRig},
   '-',
   {label:'Borrar pista',danger:true,run:()=>deleteTrack(index)}
@@ -190,7 +244,7 @@ function capzuleCopyOrCompressor(){if(textContext())return 'native';toggleCompre
 const editBaseClipMenu=clipMenu;
 clipMenu=function(event,track,clip){
  const original=showMenu;
- showMenu=(x,y,items)=>{showMenu=original;const at=items.findIndex(item=>item.label?.startsWith('Dividir'));items.splice(at+1,0,{label:'Corte inteligente',keys:'⇧⌘T',run:smartCut},{label:'Quitar silencios',keys:'⇧⌘X',run:stripSilence});original(x,y,items)};
+ showMenu=(x,y,items)=>{showMenu=original;const at=items.findIndex(item=>item.label?.startsWith('Dividir'));items.splice(at+1,0,{label:'Corte inteligente',keys:'⇧⌘T',run:smartCut},{label:'Quitar silencios',keys:'⇧⌘X',run:stripSilence},{label:'Separar respiros',keys:'⇧⌘B',run:separateBreaths});original(x,y,items)};
  try{editBaseClipMenu(event,track,clip)}finally{showMenu=original}
 };
 
@@ -204,6 +258,7 @@ document.addEventListener('keydown',event=>{
  else if(key==='d'&&!event.shiftKey&&!event.altKey){event.preventDefault();event.stopImmediatePropagation();duplicateTrack()}
  else if(key==='t'&&event.shiftKey){event.preventDefault();event.stopImmediatePropagation();smartCut()}
  else if(key==='x'&&event.shiftKey){event.preventDefault();event.stopImmediatePropagation();stripSilence()}
+ else if(key==='b'&&event.shiftKey){event.preventDefault();event.stopImmediatePropagation();separateBreaths()}
  else if(key==='z'&&event.altKey){event.preventDefault();event.stopImmediatePropagation();toggleHistory()}
 },true);
 document.addEventListener('contextmenu',trackHeaderMenu);

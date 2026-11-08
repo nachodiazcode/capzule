@@ -65,3 +65,36 @@
 #drumPanel :is(button,select,input):focus-visible{outline:2px solid #f4d18a;outline-offset:2px}
 @media(max-width:850px){.dk-main{grid-template-columns:158px minmax(0,1fr)}.dk-top{gap:8px}.dk-top .dk-name{max-width:110px}.dk-top .dk-kitsel{max-width:130px}.dk-stage-heading span+span{display:none}}
 .dk-top{position:relative;padding-right:54px}.dk-top .dk-close{position:absolute;right:14px;top:14px}
+
+/* Insignias de teclado sobre las piezas de la batería */
+.dk-kbg{fill:#0e1216d8;stroke:#ffffff40;stroke-width:1;pointer-events:none;transition:fill .15s ease,stroke .15s ease}
+.dk-kbg.dk-kbg-dark{fill:#1c232a;stroke:#f4d18a80}
+.dk-ktext{font:700 10.5px ui-monospace,Menlo,monospace;fill:#f4d18a;text-anchor:middle;pointer-events:none;user-select:none;letter-spacing:.04em}
+.dk-ktext.dk-ktext-dark{fill:#ffe2aa}
+.dk-pc.hit .dk-kbg{fill:#ff6b5e;stroke:#fff}
+.dk-pc.hit .dk-ktext{fill:#fff}
+.dk-stage-heading b{color:#f4d18a;font-family:ui-monospace,Menlo,monospace;margin:0 2px}
+
+/* Diálogo de duración para agregar batería a la pista */
+.dk-dialog{border:1px solid #4a5966;border-radius:12px;background:#151d24;color:#e4e7ea;padding:0;max-width:440px;width:calc(100% - 32px);box-shadow:0 20px 48px #000c;z-index:99}
+.dk-dialog::backdrop{background:#00000088;backdrop-filter:blur(4px)}
+.dk-dialog-box{padding:20px}
+.dk-dialog-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dk-dialog-top h4{margin:0;font:700 15px -apple-system,sans-serif;color:#fff}
+.dk-dialog-close{background:none;border:0;color:#91a5b4;font-size:22px;cursor:pointer;line-height:1;padding:0 4px}
+.dk-dialog-close:hover{color:#fff}
+.dk-dialog-desc{font-size:12px;color:#91a5b4;margin:0 0 16px;line-height:1.4}
+.dk-dur-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+.dk-dur-opt{display:grid;gap:2px;padding:10px 12px;background:#202b34;border:1px solid #354552;border-radius:8px;color:#fff;text-align:left;cursor:pointer;transition:all .15s ease}
+.dk-dur-opt span{font:700 13px -apple-system,sans-serif}
+.dk-dur-opt small{color:#8da0ad;font-size:10.5px}
+.dk-dur-opt:hover{background:#2a3844;border-color:#536777}
+.dk-dur-opt.dk-dur-rec{background:#2e2c22;border-color:#e2b66e;color:#ffe2aa}
+.dk-dur-opt.dk-dur-rec small{color:#d4b374}
+.dk-dur-opt.dk-dur-rec:hover{background:#3d3a2c}
+.dk-dur-custom{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px;border-top:1px solid #28343e}
+.dk-dur-custom label{font-size:12px;color:#91a5b4;display:flex;align-items:center;gap:6px}
+.dk-dur-custom input{width:70px;padding:5px 8px;background:#0d141a;border:1px solid #3d4c57;border-radius:6px;color:#fff;font:600 13px ui-monospace,Menlo,monospace}
+.dk-btn-accent{background:#e2b66e;border:0;border-radius:6px;padding:7px 14px;color:#1d170c;font:700 12px -apple-system,sans-serif;cursor:pointer}
+.dk-btn-accent:hover{background:#f0c57d}
+

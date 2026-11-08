@@ -87,7 +87,7 @@ function roleOf(track) {
 // Proyecto
 
 function defaultFx() {
-  return { trim: 0, hpf: 0, eq: [0, 0, 0, 0, 0, 0, 0], eqOn: true, driveOn: false, drive: 0.3, tone: 0.6, driveLevel: 0, delaySend: 0, reverbSend: 0 };
+  return { trim: 0, hpf: 0, eq: [0, 0, 0, 0, 0, 0, 0], eqOn: true, driveOn: false, drive: 0.3, tone: 0.6, driveLevel: 0, chorusOn: false, chorusRate: 0.48, chorusDepth: 0.72, chorusMix: 0.46, delaySend: 0, reverbSend: 0 };
 }
 
 function emptySteps() {
@@ -1390,9 +1390,9 @@ function integratedLufs(buffer) {
 
 function encodeWav24(buffer) {
   const channels = buffer.numberOfChannels, rate = buffer.sampleRate, samples = buffer.length;
-  const bytes = new ArrayBuffer(44 + samples * channels * 3);
-  const view = new DataView(bytes);
-  const write = (offset, text) => { for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i)); };
+  const out = new Uint8Array(44 + samples * channels * 3);
+  const view = new DataView(out.buffer);
+  const write = (offset, text) => { for (let i = 0; i < text.length; i += 1) out[offset + i] = text.charCodeAt(i); };
   write(0, "RIFF"); view.setUint32(4, 36 + samples * channels * 3, true); write(8, "WAVE");
   write(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, channels, true);
   view.setUint32(24, rate, true); view.setUint32(28, rate * channels * 3, true); view.setUint16(32, channels * 3, true); view.setUint16(34, 24, true);
@@ -1403,11 +1403,11 @@ function encodeWav24(buffer) {
   for (let i = 0; i < samples; i += 1) {
     for (let c = 0; c < channels; c += 1) {
       const v = Math.round(clamp(data[c][i], -1, 1) * 8388607);
-      view.setUint8(offset, v & 255); view.setUint8(offset + 1, (v >> 8) & 255); view.setUint8(offset + 2, (v >> 16) & 255);
+      out[offset] = v & 255; out[offset + 1] = (v >> 8) & 255; out[offset + 2] = (v >> 16) & 255;
       offset += 3;
     }
   }
-  return new Blob([bytes], { type: "audio/wav" });
+  return new Blob([out], { type: "audio/wav" });
 }
 
 async function renderMix() {
@@ -1843,10 +1843,10 @@ function drawRuler() {
     pen.fillStyle = project.cycle.on ? "rgba(61,155,233,0.75)" : "rgba(138,145,152,0.35)";
     pen.fillRect(x1, 2, x2 - x1, STRIP_H - 4);
     pen.fillStyle = project.cycle.on ? "#fff" : "#c8ccd0";
-    pen.font = "700 9px -apple-system, BlinkMacSystemFont, sans-serif";
+    pen.font = "700 9px Capzule Ubuntu, sans-serif";
     if (x2 - x1 > 48) pen.fillText(project.cycle.on ? "CICLO" : "ciclo (L)", x1 + 5, 11);
   }
-  pen.font = "700 11px -apple-system, BlinkMacSystemFont, sans-serif";
+  pen.font = "700 11px Capzule Ubuntu, sans-serif";
   const beats = songBeats();
   const labelEvery = ui.pxPerBeat * 4 < 34 ? 2 : 1;
   for (let beat = 0; beat <= beats; beat += 1) {

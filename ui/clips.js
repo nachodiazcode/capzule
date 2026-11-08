@@ -16,9 +16,11 @@ function clipShade(hex,amount){
 const baseClipElement=clipElement;
 clipElement=function(track,trackIndex,clip){
  const el=baseClipElement(track,trackIndex,clip),color=clip.muted?'#5a5f66':track.color;
- el.style.background=`linear-gradient(180deg, ${clipShade(color,0.1)} 0%, ${color} 18%, ${color} 82%, ${clipShade(color,-0.1)} 100%)`;
- el.style.color=clipShade(color,-0.55);el.style.setProperty('--clip-edge',clipShade(color,-0.4));
- const canvas=el.querySelector('canvas');canvas.dataset.deep=clipShade(color,-0.58);canvas.dataset.edge=clipShade(color,-0.72);
+ el.style.background=`radial-gradient(120% 90% at 15% 0%, ${clipShade(color,0.42)} 0%, transparent 55%), linear-gradient(180deg, ${clipShade(color,0.34)} 0%, ${clipShade(color,0.14)} 22%, ${color} 52%, ${clipShade(color,-0.18)} 86%, ${clipShade(color,-0.05)} 100%)`;
+ el.style.color=clipShade(color,-0.58);
+ el.style.setProperty('--clip-edge',clipShade(color,-0.35));
+ el.style.setProperty('--clip-aura',`color-mix(in srgb, ${color} 32%, transparent)`);
+ const canvas=el.querySelector('canvas');canvas.dataset.deep=clipShade(color,-0.62);canvas.dataset.edge=clipShade(color,-0.76);
  return el;
 };
 drawWave=function(canvas,clip,widthPx,ink){
@@ -68,7 +70,10 @@ function liveRecFrame(){
  if(!lane||!track)return;
  if(!liveRec.el||!liveRec.el.isConnected||liveRec.trackId!==rec.trackId){
   liveRec.el?.remove();const el=document.createElement('div');el.className='audio-clip recording-live';
-  el.style.background=`linear-gradient(180deg, ${clipShade(track.color,0.1)} 0%, ${track.color} 18%, ${track.color} 82%, ${clipShade(track.color,-0.1)} 100%)`;
+  const color=track.color;
+  el.style.background=`radial-gradient(120% 90% at 15% 0%, ${clipShade(color,0.42)} 0%, transparent 55%), linear-gradient(180deg, ${clipShade(color,0.34)} 0%, ${clipShade(color,0.14)} 22%, ${color} 52%, ${clipShade(color,-0.18)} 86%, ${clipShade(color,-0.05)} 100%)`;
+  el.style.setProperty('--clip-edge',clipShade(color,-0.35));
+  el.style.setProperty('--clip-aura',`color-mix(in srgb, ${color} 32%, transparent)`);
   el.innerHTML='<div class="clip-title-bar">● Grabando</div><canvas class="clip-waveform-canvas"></canvas>';lane.append(el);
   Object.assign(liveRec,{el,canvas:el.querySelector('canvas'),trackId:rec.trackId,width:0,drawn:0});
  }
@@ -133,6 +138,7 @@ function laneMenu(event){
   {label:'Repetir selección',keys:'⌘R',disabled:!selected,run:repeatSelection},
   {label:'Corte inteligente',keys:'⇧⌘T',run:()=>smartCut()},
   {label:'Quitar silencios',keys:'⇧⌘X',run:()=>stripSilence()},
+  {label:'Separar respiros',keys:'⇧⌘B',run:()=>separateBreaths()},
   {label:'Seleccionar todo',keys:'⌘A',run:()=>{ui.sel=new Set(project.tracks.flatMap(t=>t.clips.map(c=>c.id)));renderLanes()}},
   '-',
   {label:'Nueva pista',keys:'⌥⌘N',run:addTrack},

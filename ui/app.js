@@ -9,48 +9,12 @@ const EQ_FREQS = [60, 150, 400, 1000, 2500, 6000, 14000];
 const EQ_LABELS = ["60 Hz", "150 Hz", "400 Hz", "1 kHz", "2.5 kHz", "6 kHz", "14 kHz"];
 const VOICES = ["Bombo", "Caja", "Charles", "Aro", "Tom"];
 const COLORS = ["#4f8fd6", "#d65f4f", "#5fb46a", "#d6a94f", "#9a6fd6", "#4fc1c9", "#d66fa8", "#8fb44f"];
-const ROW = 84;               // alto de una pista (px), igual que en el CSS
+const ROW = 104;               // alto de una pista (px), igual que en el CSS
 const MIN_BARS = 16;
 const RULER_H = 42, STRIP_H = 14;
 const PEAK_STEP = 256;        // muestras por punto de la forma de onda
 
-const DRUM_PRESETS = {
-  reptilia: {
-    Bombo: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-    Caja: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
-    Charles: [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0],
-    Aro: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
-    Tom: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-  },
-  joropo: {
-    Bombo: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0],
-    Caja: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-    Charles: [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0],
-    Aro: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
-    Tom: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
-  },
-  huayno: {
-    Bombo: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
-    Caja: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
-    Charles: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    Aro: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
-    Tom: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
-  },
-  funk: {
-    Bombo: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0],
-    Caja: [0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1],
-    Charles: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    Aro: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
-    Tom: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
-  },
-  ballad: {
-    Bombo: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-    Caja: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
-    Charles: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
-    Aro: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
-    Tom: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0],
-  },
-};
+const DRUM_PRESETS = {};
 
 //==============================================================================
 // Utilidades
@@ -87,7 +51,7 @@ function roleOf(track) {
 // Proyecto
 
 function defaultFx() {
-  return { trim: 0, hpf: 0, eq: [0, 0, 0, 0, 0, 0, 0], eqOn: true, eqFreq: [...EQ_FREQS], eqQ: Array(7).fill(1), eqEnabled: Array(7).fill(true), eqOutput: 0, compOn: false, compThreshold: -18, compRatio: 3, driveOn: false, drive: 0.3, tone: 0.6, driveLevel: 0, delaySend: 0, reverbSend: 0 };
+  return { trim: 0, hpf: 0, eq: [0, 0, 0, 0, 0, 0, 0], eqOn: true, eqFreq: [...EQ_FREQS], eqQ: Array(7).fill(1), eqEnabled: Array(7).fill(true), eqOutput: 0, compOn: false, compThreshold: -18, compRatio: 3, driveOn: false, drive: 0.3, tone: 0.6, driveLevel: 0, chorusOn: false, chorusRate: 0.48, chorusDepth: 0.72, chorusMix: 0.46, delaySend: 0, reverbSend: 0 };
 }
 
 function emptySteps() {
@@ -99,7 +63,7 @@ function newProjectData() {
     version: 2,
     bpm: 120,
     tracks: [],
-    drums: { on: true, volumeDb: -6, pattern: "", steps: emptySteps() },
+    drums: { on: false, volumeDb: -6, pattern: "", steps: emptySteps() },
     cycle: { on: false, start: 0, end: 16 },
     countIn: 1,
     metronome: false,
@@ -221,7 +185,7 @@ function loadProjectData(data) {
   project = { ...newProjectData(), ...data };
   project.space = { ...newProjectData().space, ...(data.space || {}) };
   project.cycle = { ...newProjectData().cycle, ...(data.cycle || {}) };
-  project.drums = { ...newProjectData().drums, ...(data.drums || {}) };
+  project.drums = { ...newProjectData().drums, ...(data.drums || {}), on: false };
   project.tracks.forEach((track) => { track.fx = { ...defaultFx(), ...(track.fx || {}) }; track.monitor=false; });
   ui.sel.clear();
   ui.selTrack = clamp(ui.selTrack, 0, Math.max(0, project.tracks.length - 1));
@@ -771,36 +735,56 @@ function seek(beat) {
 //==============================================================================
 // Entrada (micrófono / interfaz) y grabación en PCM
 
-async function ensureInput() {
-  const e = ensureLive();
-  if (e.input) return true;
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount:{ideal:2}, ...(desktopAudio.input?{deviceId:{exact:desktopAudio.input}}:{}) },
-    });
-    e.stream = stream;
-    e.rawInput=e.ctx.createMediaStreamSource(stream);const count=stream.getAudioTracks()[0]?.getSettings().channelCount || e.rawInput.channelCount || 1;e.inputChannelCount=count;const mono=selectedInputChannel(project.tracks.find(t=>t.arm)||selectedTrack());if(mono>=count){stream.getTracks().forEach(t=>t.stop());throw Error('El dispositivo no ofrece esa entrada mono');}e.inputSplit=e.ctx.createChannelSplitter(count);e.input=e.ctx.createGain();e.rawInput.connect(e.inputSplit);e.recordInputChannel=undefined;e.captureConnected=false;e.monitorRoutes=new Map();
-    e.inputLatency = stream.getAudioTracks()[0]?.getSettings?.().latency || 0;
-    e.inputMeter = e.ctx.createAnalyser();
-    e.inputMeter.fftSize = 2048;
-    e.input.connect(e.inputMeter);
-    if(!e.recorderReady){await e.ctx.audioWorklet.addModule("recorder-worklet.js");e.recorderReady=true;}
-    e.recNode = new AudioWorkletNode(e.ctx, "capzule-recorder", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
-    const silent = e.ctx.createGain();
-    silent.gain.value = 0;
-    e.input.connect(e.recNode);
-    e.recNode.connect(silent);
-    silent.connect(e.ctx.destination);
-    e.recNode.port.onmessage = (event) => { if (event.data.cmd === "done") takeRecorded(event.data); };
-    routeInput();
-    $("btnLiveMic").classList.add("active");
-    const label = stream.getAudioTracks()[0]?.label || "entrada";
-    status(`Entrada activa: ${label}. Usa auriculares para escucharte sin acople (botón E de la pista).`);
-    return true;
-  } catch (error) {
-    e.stream?.getTracks().forEach(t=>t.stop());e.input=null;status(error?.name === "NotAllowedError" ? "Permite el micrófono para Capzule en Ajustes del Sistema → Privacidad" : `No se pudo abrir la entrada: ${error.message}`, true);
-    return false;
+// Entrada compartida para grabar y escuchar; E siempre reanuda el motor.
+let desktopInputOpening=null;
+async function ensureInput(target){
+ const e=ensureLive();
+ try{
+  if(e.ctx.state!=='running')await e.ctx.resume();
+  if(!e.input){
+   if(!desktopInputOpening)desktopInputOpening=openDesktopInput(e).finally(()=>{desktopInputOpening=null});
+   await desktopInputOpening;
   }
+  const track=target||project.tracks.find(t=>t.arm)||selectedTrack();
+  const channel=selectedInputChannel(track);
+  if(channel<0||channel>=e.inputChannelCount)throw Error(`Entrada ${channel+1} no disponible. Elige una entrada válida en la pista o revisa Audio…`);
+  routeInput();
+  return true;
+ }catch(error){
+  status(error?.name==='NotAllowedError'?'Permite el micrófono para Capzule en Ajustes del Sistema → Privacidad':`No se pudo activar la entrada: ${error.message}`,true);
+  return false;
+ }
+}
+async function openDesktopInput(e){
+ let stream;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2},...(desktopAudio.input?{deviceId:{exact:desktopAudio.input}}:{})}});
+  const raw=e.ctx.createMediaStreamSource(stream),settings=stream.getAudioTracks()[0]?.getSettings?.()||{};
+  const count=Math.max(1,Math.min(32,settings.channelCount||raw.channelCount||1));
+  if(!e.recorderReady){await e.ctx.audioWorklet.addModule('recorder-worklet.js');e.recorderReady=true}
+  e.stream=stream;e.rawInput=raw;e.inputChannelCount=count;
+  e.inputSplit=e.ctx.createChannelSplitter(count);e.input=e.ctx.createGain();raw.connect(e.inputSplit);
+  e.inputLatency=settings.latency||0;e.inputMeter=e.ctx.createAnalyser();e.inputMeter.fftSize=2048;
+  e.recNode=new AudioWorkletNode(e.ctx,'capzule-recorder',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});
+  e.inputSilence=e.ctx.createGain();e.inputSilence.gain.value=0;e.recNode.connect(e.inputSilence);e.inputSilence.connect(e.ctx.destination);
+  e.recNode.port.onmessage=event=>{if(event.data.cmd==='done')takeRecorded(event.data)};
+  e.recordInputChannel=undefined;e.captureConnected=false;e.monitorRoutes=new Map();
+  $('btnLiveMic').classList.add('active');
+  status(`Entrada activa: ${stream.getAudioTracks()[0]?.label||'interfaz'}. E controla la escucha de cada pista.`);
+ }catch(error){
+  stream?.getTracks().forEach(t=>t.stop());
+  for(const key of ['rawInput','inputSplit','input','recNode','inputSilence']){try{e[key]?.disconnect()}catch{}e[key]=null}
+  e.stream=null;throw error;
+ }
+}
+async function desktopToggleMonitor(track=selectedTrack()){
+ if(!track){status('Crea o selecciona una pista para escuchar la guitarra.',true);return}
+ track.monitor=!track.monitor;
+ if(track.monitor&&!await ensureInput(track))track.monitor=false;
+ if(A)syncEngine(A);
+ commit('Escuchar entrada');renderTracks();renderRack();syncTransportUi();
+ $('btnLiveMic').classList.toggle('active',track.monitor);
+ if(track.monitor)status(`Escuchando ${track.name} · Entrada ${selectedInputChannel(track)+1}. Ajusta M/S y el volumen si no suena.`);
 }
 
 function stopInput() {
@@ -808,7 +792,7 @@ function stopInput() {
   if (T.recording) stopTransport(true);
   A.stream.getTracks().forEach((track) => track.stop());
   A.input.disconnect();
-  A.rawInput?.disconnect();A.inputSplit?.disconnect();A.recNode?.disconnect();
+  A.rawInput?.disconnect();A.inputSplit?.disconnect();A.recNode?.disconnect();A.inputSilence?.disconnect();
   A.input = null;
   A.stream = null;
   $("btnLiveMic").classList.remove("active");
@@ -1081,6 +1065,7 @@ function addTrack(name) {
   if (A) syncEngine(A);
   commit("agregar pista");
   refreshAll();
+  requestAnimationFrame(()=>{const hl=$("trackHeadersList"),tl=$("timelineScrollArea");if(hl)hl.scrollTop=hl.scrollHeight;if(tl)tl.scrollTop=tl.scrollHeight;});
   return track;
 }
 
@@ -1311,9 +1296,9 @@ function integratedLufs(buffer) {
 
 function encodeWav24(buffer) {
   const channels = buffer.numberOfChannels, rate = buffer.sampleRate, samples = buffer.length;
-  const bytes = new ArrayBuffer(44 + samples * channels * 3);
-  const view = new DataView(bytes);
-  const write = (offset, text) => { for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i)); };
+  const out = new Uint8Array(44 + samples * channels * 3);
+  const view = new DataView(out.buffer);
+  const write = (offset, text) => { for (let i = 0; i < text.length; i += 1) out[offset + i] = text.charCodeAt(i); };
   write(0, "RIFF"); view.setUint32(4, 36 + samples * channels * 3, true); write(8, "WAVE");
   write(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, channels, true);
   view.setUint32(24, rate, true); view.setUint32(28, rate * channels * 3, true); view.setUint16(32, channels * 3, true); view.setUint16(34, 24, true);
@@ -1324,11 +1309,11 @@ function encodeWav24(buffer) {
   for (let i = 0; i < samples; i += 1) {
     for (let c = 0; c < channels; c += 1) {
       const v = Math.round(clamp(data[c][i], -1, 1) * 8388607);
-      view.setUint8(offset, v & 255); view.setUint8(offset + 1, (v >> 8) & 255); view.setUint8(offset + 2, (v >> 16) & 255);
+      out[offset] = v & 255; out[offset + 1] = (v >> 8) & 255; out[offset + 2] = (v >> 16) & 255;
       offset += 3;
     }
   }
-  return new Blob([bytes], { type: "audio/wav" });
+  return new Blob([out], { type: "audio/wav" });
 }
 
 async function renderMix() {
@@ -1340,17 +1325,23 @@ async function renderMix() {
   const seconds = endBeat * spb() + 2.5;                // colas del eco y la sala
   const ctx = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
   await rigPrepare(ctx);
+  await rigPrepareProjectAmps(ctx,project.tracks);
   const e = buildEngine(ctx, false);
   const seg = { beat: 0, time: 0, end: endBeat };
   scheduleAudioClips(e, seg, null);
   for (let beat = 0; beat < endBeat; beat += 0.25) scheduleStep(e, beat, beat * spb(), null, false);
-  return ctx.startRendering();
+  const rendered = await ctx.startRendering();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  if(rigSupersonicFailures.has(ctx))throw rigSupersonicFailures.get(ctx);
+  return rendered;
 }
 
 async function exportMix() {
   if (T.recording) return;
   status("Exportando la mezcla…", true);
-  const rendered = await renderMix();
+  let rendered;
+  try { rendered = await renderMix(); }
+  catch(error) { console.error("No se pudo exportar la mezcla",error); status(`No se pudo exportar: ${error.message}`,true); return; }
   if (!rendered) {
     status("No hay nada que exportar: graba, importa o programa la batería");
     return;
@@ -1528,7 +1519,7 @@ function renderTracks() {
   project.tracks.forEach((track, index) => {
     const header = document.createElement("div");
     header.className = `track-header-row${index === ui.selTrack ? " selected" : ""}${track.arm ? " armed" : ""}`;
-    header.innerHTML=desktopTrackHeader(track,index);
+    header.innerHTML=desktopTrackHeader(track,index);initTrackPanKnob(header,track);
     header.addEventListener("pointerdown", event=>{if(event.button!==0||ui.selTrack===index)return;ui.selTrack=index;headers.querySelectorAll(".track-header-row").forEach((row,i)=>row.classList.toggle("selected",i===index));renderLanes();renderRack();});
     header.querySelector(".track-name-badge").addEventListener("dblclick", (event) => renameTrack(event.target, track));
     header.querySelectorAll("[data-act]").forEach((button) => {
@@ -1537,13 +1528,13 @@ function renderTracks() {
         const act = button.dataset.act;
         if (act === "fx") { ui.selTrack = index; openGear("tab-studio-fx", true); refreshAll(); return; }
         if (act === "delete") { deleteTrack(index); return; }
+        if (act === "keep") { saveTrackForArtisan(track); return; }
         if (act === "arm") {
           const next = !track.arm;
           project.tracks.forEach((item) => { item.arm = false; });   // una entrada: una pista a la vez
           track.arm = next;
         } else if (act === "monitor") {
-          track.monitor = !track.monitor;
-          if(track.monitor && !A?.input && !await ensureInput())track.monitor=false;
+          await desktopToggleMonitor(track);return;
         } else {
           track[act] = !track[act];
         }
@@ -1565,7 +1556,7 @@ function renderTracks() {
     const pan = header.querySelector(".track-pan");
     pan.addEventListener("input", () => {
       track.pan = parseFloat(pan.value);
-      pan.title = `Panorama ${panText(track.pan)}`;header.querySelector(".pan-readout").textContent=panText(track.pan);
+      pan.title = `Panorama ${panText(track.pan)}`;header.querySelector(".pan-readout").textContent=panText(track.pan);const kd=header.querySelector(".pan-knob-dial");if(kd)kd.style.setProperty("--pan-angle",(track.pan*135)+"deg");
       if (A) applyStrip(A, A.strips.get(track.id), track);
     });
     pan.addEventListener("change", () => commit(`paneo de ${track.name}`));
@@ -1747,10 +1738,10 @@ function drawRuler() {
     pen.fillStyle = project.cycle.on ? "rgba(61,155,233,0.75)" : "rgba(138,145,152,0.35)";
     pen.fillRect(x1, 2, x2 - x1, STRIP_H - 4);
     pen.fillStyle = project.cycle.on ? "#fff" : "#c8ccd0";
-    pen.font = "700 9px -apple-system, BlinkMacSystemFont, sans-serif";
+    pen.font = "700 9px Capzule Ubuntu, sans-serif";
     if (x2 - x1 > 48) pen.fillText(project.cycle.on ? "CICLO" : "ciclo (L)", x1 + 5, 11);
   }
-  pen.font = "700 11px -apple-system, BlinkMacSystemFont, sans-serif";
+  pen.font = "700 11px Capzule Ubuntu, sans-serif";
   const beats = songBeats();
   const labelEvery = ui.pxPerBeat * 4 < 34 ? 2 : 1;
   for (let beat = 0; beat <= beats; beat += 1) {
@@ -2124,7 +2115,7 @@ function renderDrums() {
   }
 }
 
-function openGear(tab, forceOpen) {
+function openGear(tab, forceOpen) { if (tab === "tab-drums") tab = "tab-studio-fx";
   const gear = $("gearSection");
   const button = document.querySelector(`.gear-tab-btn[data-tab="${tab}"]`);
   const open = !gear.classList.contains("is-closed");
@@ -2172,7 +2163,7 @@ function frame() {
       let peak = peakOfAnalyser(strip.meter);
       if (track.arm && A.inputMeter && !track.monitor) peak = Math.max(peak, peakOfAnalyser(A.inputMeter));
       const v = decay(track.id, peak);
-      fills[index].style.height = `${meterHeight(v) * 100}%`;
+      const mh=`${meterHeight(v)*100}%`;fills[index].style.width=mh;fills[index].style.height=mh;
       fills[index].classList.toggle("hot", v > 0.5);
       fills[index].classList.toggle("clip", peak >= 0.999);
     });
@@ -2227,8 +2218,8 @@ function newProject() {
 function loadDemo() {
   newProject();
   project.bpm = 158;
-  project.drums.steps = structuredClone(DRUM_PRESETS.reptilia);
-  project.drums.pattern = "reptilia";
+  project.drums.steps = emptySteps();
+  project.drums.pattern = "";
   const beats = 32;
   project.tracks[0].name = "Guitarra rítmica";
   project.tracks[0].pan = -0.6;
@@ -2277,7 +2268,7 @@ function setBpm(value) {
 }
 
 function onKey(event) {
-  if (event.target.matches("input[type=text], input[type=number], input:not([type]), textarea, select")) return;
+  if (event.target.closest("input[type=text], input[type=number], input:not([type]), textarea, select")) return;
   if (!$("loginOverlay").classList.contains("hidden")) return;
   const key = event.key.toLowerCase();
   const cmd = event.metaKey || event.ctrlKey;
@@ -2346,7 +2337,7 @@ function wireUi() {
   $("btnOpenFx").addEventListener("click", () => openGear("tab-studio-fx"));
   $("btnOpenDrums").addEventListener("click", () => openGear("tab-drums"));
   $("btnCloseGear").addEventListener("click", () => $("gearSection").classList.add("is-closed"));
-  $("btnLiveMic").addEventListener("click", () => (A?.input ? stopInput() : ensureInput()));
+  $("btnLiveMic").addEventListener("click", () => desktopToggleMonitor());
   $("btnImport").addEventListener("click", () => $("importFile").click());
   $("importFile").addEventListener("change", () => {
     const files = [...$("importFile").files];
@@ -2398,7 +2389,12 @@ function wireUi() {
   document.addEventListener("pointerdown", (event) => { if (!event.target.closest("#contextMenu")) hideMenu(); });
   $("timelineScrollArea").addEventListener("scroll", () => {
     $("rulerScroll").scrollLeft = $("timelineScrollArea").scrollLeft;
-    $("trackHeadersList").scrollTop = $("timelineScrollArea").scrollTop;
+    if ($("trackHeadersList").scrollTop !== $("timelineScrollArea").scrollTop) $("trackHeadersList").scrollTop = $("timelineScrollArea").scrollTop;
+    if (typeof closeTrackInputMenus === "function") closeTrackInputMenus();
+  });
+  $("trackHeadersList").addEventListener("scroll", () => {
+    if ($("timelineScrollArea").scrollTop !== $("trackHeadersList").scrollTop) $("timelineScrollArea").scrollTop = $("trackHeadersList").scrollTop;
+    if (typeof closeTrackInputMenus === "function") closeTrackInputMenus();
   });
   $("timelineScrollArea").addEventListener("wheel", (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -2514,7 +2510,7 @@ async function desktopSmartEq(forceProposal=false){
 async function smartEq(){return desktopSmartEq(true)}
 async function openDesktopAudio(){
  const devices=await navigator.mediaDevices.enumerateDevices();for(const [kind,id,key] of [['audioinput','desktopInput','input'],['audiooutput','desktopOutput','output']]){const select=$(id);select.replaceChildren(new Option('Predeterminada del sistema',''));devices.filter(d=>d.kind===kind).forEach((device,i)=>select.add(new Option(device.label||`${kind==='audioinput'?'Entrada':'Salida'} ${i+1}`,device.deviceId)));select.value=desktopAudio[key]||''}
- $('desktopMono').innerHTML=selectedTrack()?inputChoices(selectedTrack()):'<option value=0>Entrada 1</option><option value=1>Entrada 2</option>';$('desktopMono').value=String(selectedInputChannel(selectedTrack()));$('desktopAudioInfo').textContent=A?`${A.ctx.sampleRate} Hz · latencia informada ${(latencySeconds()*1000).toFixed(1)} ms (sin calibración física).`:'Los nombres de entrada pueden aparecer después de autorizar el micrófono. El búfer lo administra el motor Chromium.';$('desktopAudioDialog').showModal();
+ $('desktopMono').innerHTML=selectedTrack()?inputChoices(selectedTrack()):'<option value=0>Entrada 1</option><option value=1>Entrada 2</option>';$('desktopMono').value=String(selectedInputChannel(selectedTrack()));$('desktopAudioInfo').textContent=A?`${A.ctx.sampleRate} Hz · latencia informada ${(latencySeconds()*1000).toFixed(1)} ms (sin calibración física).`:'Autoriza el micrófono si no aparecen los nombres de tus dispositivos.';$('desktopAudioDialog').showModal();
 }
 async function desktopShutdown(){
  if(T.recording)finishRecording();const limit=performance.now()+10000;while(T.pendingRec){if(performance.now()>limit)throw Error('La toma todavía no termina de guardarse. Espera y vuelve a cerrar.');await new Promise(resolve=>setTimeout(resolve,50))}

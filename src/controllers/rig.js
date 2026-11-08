@@ -2,10 +2,92 @@
    voz, piano y batería: 4 procesadores de estudio → 2 racks).
    Si cambia la estructura (modelo, encendido, IR) se reconstruye; si no, solo se mueven parámetros con rampas. */
 const rigReady=new WeakSet(),rigLoading=new WeakMap(),rigImpulses=new Map();
+const rigSupersonicModules=new WeakMap(),rigSupersonicLoading=new WeakMap(),rigSupersonicFailures=new WeakMap();
+const rigSupersonicNames=['channel','fat','vintageVolume','vintageTreble','vintageBass','gain','gain2','treble','bass','middle','master'];
+let rigSupersonicCompilation;
+const rigDS1Modules=new WeakMap(),rigDS1Loading=new WeakMap(),rigDS1Failures=new WeakMap();
+const rigDS1Names=['dist','tone','level'];
+let rigDS1Compilation;
 function rigPrepare(ctx){
  if(rigReady.has(ctx))return Promise.resolve(true);
  if(!rigLoading.has(ctx))rigLoading.set(ctx,Promise.all([ctx.audioWorklet.addModule('rig-worklet.js'),ctx.audioWorklet.addModule('capture-worklet.js')]).then(()=>{rigReady.add(ctx);return true}).catch(()=>false));
  return rigLoading.get(ctx);
+}
+function rigPrepareSupersonic(ctx){
+ if(rigSupersonicModules.has(ctx))return Promise.resolve(rigSupersonicModules.get(ctx));
+ if(!rigSupersonicLoading.has(ctx)){
+  if(!rigSupersonicCompilation)rigSupersonicCompilation=fetch('supersonic-dsp.wasm').then(response=>{
+   if(!response.ok)throw Error(`HTTP ${response.status}`);
+   return response.arrayBuffer();
+  }).then(bytes=>WebAssembly.compile(bytes)).catch(error=>{rigSupersonicCompilation=null;throw error});
+  const ready=Promise.all([ctx.audioWorklet.addModule('supersonic-worklet.js'),rigSupersonicCompilation])
+   .then(([,module])=>{
+    const probe=new WebAssembly.Instance(module),dsp=probe.exports;
+    const required=['capzule_init','capzule_input','capzule_output','capzule_controls','capzule_max_frames','capzule_configure','capzule_process'];
+    if(!(dsp.memory instanceof WebAssembly.Memory)||required.some(name=>typeof dsp[name]!=='function')||!dsp.capzule_init(ctx.sampleRate))throw Error('Módulo DSP incompatible');
+    const frames=dsp.capzule_max_frames();if(frames<128||frames>16384)throw Error('Tamaño de bloque DSP incompatible');
+    const defaults=CapzuleRig.makeBlock('amp','supersonic').p,controls=new Float32Array(dsp.memory.buffer,dsp.capzule_controls(),rigSupersonicNames.length);
+    rigSupersonicNames.forEach((name,index)=>{controls[index]=defaults[name]});
+    for(let channel=0;channel<2;channel++){new Float32Array(dsp.memory.buffer,dsp.capzule_input(channel),frames);new Float32Array(dsp.memory.buffer,dsp.capzule_output(channel),frames)}
+    if(!dsp.capzule_configure()||!dsp.capzule_process(1,2))throw Error('No se pudo inicializar el DSP');
+    rigSupersonicModules.set(ctx,module);return module;
+   }).catch(error=>{rigSupersonicLoading.delete(ctx);throw Error(`No se pudo cargar el modelo Super-Sonic: ${error.message}`)});
+  rigSupersonicLoading.set(ctx,ready);
+ }
+ return rigSupersonicLoading.get(ctx);
+}
+function rigPrepareDS1(ctx){
+ if(rigDS1Modules.has(ctx))return Promise.resolve(rigDS1Modules.get(ctx));
+ if(!rigDS1Loading.has(ctx)){
+  if(!rigDS1Compilation)rigDS1Compilation=fetch('ds1-dsp.wasm').then(response=>{
+   if(!response.ok)throw Error(`HTTP ${response.status}`);
+   return response.arrayBuffer();
+  }).then(bytes=>WebAssembly.compile(bytes)).catch(error=>{rigDS1Compilation=null;throw error});
+  const ready=Promise.all([ctx.audioWorklet.addModule('ds1-worklet.js'),rigDS1Compilation])
+   .then(([,module])=>{
+    const probe=new WebAssembly.Instance(module),dsp=probe.exports;
+    const required=['capzule_init','capzule_input','capzule_output','capzule_controls','capzule_max_frames','capzule_configure','capzule_process'];
+    if(!(dsp.memory instanceof WebAssembly.Memory)||required.some(name=>typeof dsp[name]!=='function')||!dsp.capzule_init(ctx.sampleRate))throw Error('Módulo DSP incompatible');
+    const frames=dsp.capzule_max_frames();if(frames<128||frames>16384)throw Error('Tamaño de bloque DSP incompatible');
+    const defaults=CapzuleRig.makeBlock('stomp','bossds1').p,controls=new Float32Array(dsp.memory.buffer,dsp.capzule_controls(),rigDS1Names.length);
+    rigDS1Names.forEach((name,index)=>{controls[index]=defaults[name]});
+    for(let channel=0;channel<2;channel++){new Float32Array(dsp.memory.buffer,dsp.capzule_input(channel),frames);new Float32Array(dsp.memory.buffer,dsp.capzule_output(channel),frames)}
+    if(!dsp.capzule_configure()||!dsp.capzule_process(1,2))throw Error('No se pudo inicializar el DSP');
+    rigDS1Failures.delete(ctx);rigDS1Modules.set(ctx,module);return module;
+   }).catch(error=>{rigDS1Loading.delete(ctx);throw Error(`No se pudo cargar el modelo Boss DS-1: ${error.message}`)});
+  rigDS1Loading.set(ctx,ready);
+ }
+ return rigDS1Loading.get(ctx);
+}
+async function rigPrepareProjectAmps(ctx,tracks){
+ const needsSupersonic=tracks.some(track=>{
+  if(!track.fx?.rig)return false;
+  const rig=CapzuleRig.normalize(track.fx.rig);
+  return rig.on&&rig.amp?.on&&rig.amp.kind==='supersonic';
+ });
+ const needsDS1=tracks.some(track=>{
+  if(!track.fx?.rig)return false;
+  const rig=CapzuleRig.normalize(track.fx.rig);
+  return rig.on&&rig.stomps.some(block=>block?.on&&block.kind==='bossds1');
+ });
+ if(needsSupersonic)await rigPrepareSupersonic(ctx);
+ if(needsDS1)await rigPrepareDS1(ctx);
+}
+function rigSupersonicError(ctx,error){
+ if(rigSupersonicFailures.has(ctx))return;
+ rigSupersonicFailures.set(ctx,error);rigSupersonicModules.delete(ctx);
+ console.error('Super-Sonic C++:',error);
+ const live=A?.ctx===ctx;
+ status(`No se pudo usar el Super-Sonic C++: ${error.message}. ${live?'Se conserva el modelo anterior.':'Se cancelará la exportación.'}`,true);
+ if(live)syncEngine(A);
+}
+function rigDS1Error(ctx,error){
+ if(rigDS1Failures.has(ctx))return;
+ rigDS1Failures.set(ctx,error);rigDS1Modules.delete(ctx);
+ console.error('Boss DS-1 C++:',error);
+ const live=A?.ctx===ctx;
+ status(`No se pudo usar el Boss DS-1 C++: ${error.message}. ${live?'Se conserva el modelo anterior.':'Se cancelará la exportación.'}`,true);
+ if(live)syncEngine(A);
 }
 function rigImpulse(ctx,decay,size,seed){
  const key=`${ctx.sampleRate}|${Math.round(decay/50)}|${Math.round(size)}|${seed}`;let buffer=rigImpulses.get(key);
@@ -59,6 +141,20 @@ function rigBlock(ctx,block,now){
    // El overdrive verde deja pasar parte de los graves limpios: aprieta sin adelgazar.
    if(green){const low=make('BiquadFilter',{type:'lowpass',frequency:300}),lowGain=make('Gain',{gain:0.35});chain(i,low,lowGain,o)}
    return {input:i,output:o,nodes,set:p=>{P(pre.gain,dbToGain((dist?20:6)+p.drive*(dist?3.5:3)));P(tone.frequency,(dist?1500:900)*(dist?5.5:6.5)**(p.tone/10));P(o.gain,dbToGain((p.level-(dist?5:6))*3))}};
+  }
+  case 'bossds1':{
+   const module=rigDS1Modules.get(ctx);
+   if(module){
+    const node=new AudioWorkletNode(ctx,'capzule-ds1',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'clamped-max',processorOptions:{module}});nodes.push(node);
+    node.onprocessorerror=()=>rigDS1Error(ctx,Error('Falló el procesador de audio'));
+    node.port.onmessage=event=>{if(event.data?.type==='error')rigDS1Error(ctx,Error(event.data.message))};
+    const at=name=>node.parameters.get(name);
+    return {input:node,output:node,nodes,set:p=>{P(at('dist'),p.dist);P(at('tone'),p.tone);P(at('level'),p.level)}};
+   }
+   // Mientras carga el DSP C++, una distorsión nativa con los mismos controles.
+   const [i,hp,pre,shaper,tone,o]=chain(make('Gain'),make('BiquadFilter',{type:'highpass',frequency:120,Q:0.6}),make('Gain'),make('WaveShaper',{oversample:'4x'}),make('BiquadFilter',{type:'lowpass',Q:0.6}),make('Gain'));
+   shaper.curve=rigCurve(2.4,0.03);
+   return {input:i,output:o,nodes,set:p=>{P(pre.gain,dbToGain(12+p.dist*3.5));P(tone.frequency,900*(7**(p.tone/10)));P(o.gain,dbToGain((p.level-5)*3))}};
   }
   case 'comp':{const [c,o]=chain(make('DynamicsCompressor',{knee:6,attack:0.008,release:0.2}),make('Gain'));return {input:c,output:o,nodes,set:p=>{P(c.threshold,p.threshold);P(c.ratio,p.ratio);P(o.gain,dbToGain((p.level-5)*3+Math.abs(p.threshold)*(1-1/p.ratio)*0.35))}}}
   case 'geq':{
@@ -140,9 +236,8 @@ function rigBlock(ctx,block,now){
    return {...w,nodes,set:p=>{P(pre.gain,dbToGain(8+p.drive*3));P(w.wet.gain,p.blend/10*0.7);P(w.dry.gain,1-p.blend/10*0.6);P(w.output.gain,dbToGain((p.level-5)*3))}};
   }
   case 'chorus':{
-   const w=wetDry(),delay=make('Delay',{delayTime:0.014}),lfo=make('Oscillator',{type:'sine'}),depth=make('Gain');
-   chain(w.input,delay,w.wet);chain(lfo,depth,delay.delayTime);lfo.start();
-   return {...w,nodes,set:p=>{P(lfo.frequency,0.1+p.rate*0.5);P(depth.gain,p.depth*0.0006);P(w.wet.gain,p.mix/10*0.8);P(w.dry.gain,1-p.mix/10*0.35)}};
+   const chorus=createChorus(ctx);for(const node of chorus.nodes)nodes.push(node);
+   return {input:chorus.input,output:chorus.output,nodes,set:p=>tuneChorus(chorus,ctx,now,0.16+p.rate/10*3,p.depth/10,p.mix/10)};
   }
   case 'echo':case 'studiodelay':{
    const w=wetDry(),d=ctx.createDelay(2),filter=make('BiquadFilter',{type:'lowpass'}),fb=make('Gain');
@@ -160,6 +255,35 @@ function rigBlock(ctx,block,now){
   }
   case 'amp':{
    const model=R.AMPS[block.kind];
+   if(model.voice==='supersonic'){
+    const withReverb=(input,level,setBase)=>{
+     const o=make('Gain'),dry=make('Gain'),wet=make('Gain'),delay=ctx.createDelay(0.1),conv=make('Convolver'),verbCut=make('BiquadFilter',{type:'lowpass',frequency:5200,Q:0.5});nodes.push(delay);
+     delay.delayTime.value=0.016;conv.buffer=rigImpulse(ctx,1800,4,221961);
+     chain(level,dry,o);chain(level,delay,conv,verbCut,wet,o);
+     return {input,output:o,nodes,set:p=>{setBase(p);const wetLevel=p.reverb/10*0.5;P(dry.gain,1-wetLevel*0.2);P(wet.gain,wetLevel)}};
+    };
+    const module=rigSupersonicModules.get(ctx);
+    if(module){
+     const amp=new AudioWorkletNode(ctx,'capzule-supersonic',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'clamped-max',processorOptions:{module}});nodes.push(amp);
+     amp.onprocessorerror=()=>rigSupersonicError(ctx,Error('Falló el procesador de audio'));
+     amp.port.onmessage=event=>{if(event.data?.type==='error')rigSupersonicError(ctx,Error(event.data.message))};
+     return withReverb(amp,amp,p=>{
+      for(const name of rigSupersonicNames)P(amp.parameters.get(name),p[name]);
+     });
+    }
+    // Modelo anterior mientras el procesador C++ carga o si se informa un fallo.
+    const [i,hp,preBass,preMid,preTreble,gain1,stage1,gain2,stage2,bass,mid,treble,level]=chain(
+     make('Gain'),make('BiquadFilter',{type:'highpass',frequency:65,Q:0.6}),
+     make('BiquadFilter',{type:'lowshelf',frequency:130}),make('BiquadFilter',{type:'peaking',frequency:550,Q:0.65}),make('BiquadFilter',{type:'highshelf',frequency:2800}),
+     make('Gain'),make('WaveShaper',{oversample:'4x'}),make('Gain'),make('WaveShaper',{oversample:'4x'}),
+     make('BiquadFilter',{type:'lowshelf',frequency:130}),make('BiquadFilter',{type:'peaking',frequency:650,Q:0.7}),make('BiquadFilter',{type:'highshelf',frequency:2800}),make('Gain'));
+    stage1.curve=rigCurve(1.1,0.07);stage2.curve=rigCurve(0.95,0.03);
+    return withReverb(i,level,p=>{const t=R.supersonicParams(p);
+     P(preBass.gain,t.preBass);P(preMid.gain,t.preMiddle);P(preTreble.gain,t.preTreble);
+     P(gain1.gain,dbToGain(t.firstDb));P(gain2.gain,dbToGain(t.secondDb));
+     P(bass.gain,t.bass);P(mid.gain,t.middle);P(treble.gain,t.treble);P(level.gain,t.level);
+    });
+   }
    if(model.voice==='vox'){
     // Aproximación musical propia: dos saturaciones suaves, brillo previo, tone stack interactivo
     // y Tone Cut después de potencia. No se reutiliza DSP del editor USB de VOX.
@@ -173,15 +297,47 @@ function rigBlock(ctx,block,now){
      const d=(p.tremDepth??0)/100*0.48;P(trem.gain,1-d);P(depth.gain,d);P(osc.frequency,p.tremSpeed??4);P(o.gain,dbToGain(model.out+(p.master-5)*1.5));
     }};
    }
+   if(model.voice==='superbeatle'){
+    // Thomas Organ V1141, canal Bass: previo a transistores con mucho headroom, graves firmes,
+    // brillo Vox y reverb/tremolo globales. Aproximación musical, no emulación de circuito.
+    const [i,hp,pre,stage,bass,treble,power,o]=chain(make('Gain'),make('BiquadFilter',{type:'highpass',frequency:model.hp,Q:0.6}),make('Gain'),make('WaveShaper',{oversample:'4x'}),make('BiquadFilter',{type:'lowshelf',frequency:model.bassF}),make('BiquadFilter',{type:'highshelf',frequency:model.treble}),make('Gain'),make('Gain'));
+    stage.curve=rigCurve(model.hard,0.08);
+    if(model.blend){const low=make('BiquadFilter',{type:'lowpass',frequency:250,Q:0.6}),lowGain=make('Gain',{gain:model.blend});chain(i,low,lowGain,o)}
+    const dry=make('Gain'),wet=make('Gain'),mix=make('Gain'),trem=make('Gain'),out=make('Gain'),conv=make('Convolver'),cut=make('BiquadFilter',{type:'lowpass',frequency:5200,Q:0.5});
+    conv.buffer=rigImpulse(ctx,1700,5,1141);chain(o,dry,mix);chain(o,conv,cut,wet,mix);chain(mix,trem,out);
+    const osc=make('Oscillator',{type:'sine'}),depth=make('Gain');osc.connect(depth);depth.connect(trem.gain);osc.start(0);
+    return {input:i,output:out,nodes,set:p=>{
+     P(pre.gain,dbToGain(R.ampGainDb(model,p.gain)));P(bass.gain,R.knobDb(p.bass,10));P(treble.gain,R.knobDb(p.treble,10));
+     P(power.gain,0.35+p.master/10*model.power*3);P(o.gain,dbToGain(model.out-3+(p.master-5)*1.5));
+     const wetLevel=(p.reverb??0)/10*0.45;P(dry.gain,1-wetLevel*0.2);P(wet.gain,wetLevel);
+     const d=(p.tremDepth??0)/100*0.4;P(trem.gain,1-d);P(depth.gain,d);P(osc.frequency,p.tremSpeed??4);
+    }};
+   }
 
    const [i,hp,pre,stage,bass,mid,treble,power,shaper2,presence,o]=chain(make('Gain'),make('BiquadFilter',{type:'highpass',frequency:model.hp||70,Q:0.6}),make('Gain'),make('WaveShaper',{oversample:'4x'}),make('BiquadFilter',{type:'lowshelf',frequency:model.bassF||120}),make('BiquadFilter',{type:'peaking',frequency:model.mid[0],Q:model.mid[1]}),make('BiquadFilter',{type:'highshelf',frequency:model.treble}),make('Gain'),make('WaveShaper',{oversample:'2x'}),make('BiquadFilter',{type:'highshelf',frequency:4500}),make('Gain'));
    stage.curve=rigCurve(model.hard,0.14);shaper2.curve=rigCurve(1.1,0.04);
    // Bajo: los graves limpios por debajo de 250 Hz se suman a la salida para que la saturación no se coma el cuerpo.
    if(model.blend){const low=make('BiquadFilter',{type:'lowpass',frequency:250,Q:0.6}),lowGain=make('Gain',{gain:model.blend});chain(i,low,lowGain,o)}
-   return {input:i,output:o,nodes,set:p=>{
+   const setBase=p=>{
     P(pre.gain,dbToGain(R.ampGainDb(model,p.gain)));P(bass.gain,R.knobDb(p.bass,12));P(mid.gain,R.knobDb(p.middle,12));P(treble.gain,R.knobDb(p.treble,12));
     P(power.gain,0.35+p.master/10*model.power*3);P(presence.gain,R.knobDb(p.presence,9));P(o.gain,dbToGain(model.out-3+(p.master-5)*1.5));
-   }};
+   };
+   if(model.voice==='mesa'){
+    const freqs=[80,240,750,2200,6600],bands=freqs.map(f=>make('BiquadFilter',{type:'peaking',frequency:f,Q:f===80?0.8:1.05})),out=make('Gain');
+    chain(o,...bands,out);
+    return {input:i,output:out,nodes,set:p=>{const t=R.mesaParams(p);setBase(t);bands.forEach((band,index)=>P(band.gain,t.eq[index]));P(out.gain,t.leadMaster<=0?0:1)}};
+   }
+   if(model.voice==='twin'){
+    // Retain the existing Normal-channel signal path and legacy parameters.
+    const dry=make('Gain'),wet=make('Gain'),mix=make('Gain'),trem=make('Gain'),out=make('Gain'),conv=make('Convolver'),cut=make('BiquadFilter',{type:'lowpass',frequency:5200,Q:0.5});
+    conv.buffer=rigImpulse(ctx,1900,4,651965);chain(o,dry,mix);chain(o,conv,cut,wet,mix);chain(mix,trem,out);
+    const osc=make('Oscillator',{type:'sine'}),depth=make('Gain');osc.connect(depth);depth.connect(trem.gain);osc.start(0);
+    return {input:i,output:out,nodes,set:p=>{const t=R.twinParams(p);setBase(t);
+     P(presence.gain,R.knobDb(t.presence,9)+(t.bright?3:0));
+     P(dry.gain,1-t.wet*0.2);P(wet.gain,t.wet);P(trem.gain,1-t.depth);P(depth.gain,t.depth);P(osc.frequency,t.speed);P(out.gain,t.gain===0?0:1);
+    }};
+   }
+   return {input:i,output:o,nodes,set:setBase};
   }
   case 'cab':case 'ir':{
    const input=make('Gain'),body=make('Gain'),roomConv=make('Convolver'),room=make('Gain'),o=make('Gain');
@@ -221,8 +377,20 @@ function rigBuild(e,s,rig){
 function rigApply(e,s,track){
  const ctx=e.ctx,rig=track.fx.rig?CapzuleRig.normalize(track.fx.rig):null;
  const needsGate=!!rig?.on&&rig.stomps.some(b=>b?.on&&['gate','fet','opto','capture'].includes(b.kind));
+ const needsSupersonic=!!rig?.on&&rig.amp?.on&&rig.amp.kind==='supersonic';
+ const needsDS1=!!rig?.on&&rig.stomps.some(b=>b?.on&&b.kind==='bossds1');
  if(needsGate&&!rigReady.has(ctx))rigPrepare(ctx).then(ok=>{if(ok&&A?.ctx===ctx)syncEngine(A)});
- const signature=CapzuleRig.structure(rig)+(needsGate&&!rigReady.has(ctx)?'·sin-gate':'');
+ if(needsSupersonic&&!rigSupersonicModules.has(ctx)){
+  if(!e.live)throw Error('El modelo Super-Sonic no está preparado para renderizar');
+  if(!rigSupersonicFailures.has(ctx)&&!rigSupersonicLoading.has(ctx))
+   rigPrepareSupersonic(ctx).then(()=>{if(A?.ctx===ctx)syncEngine(A)}).catch(error=>rigSupersonicError(ctx,error));
+ }
+ if(needsDS1&&!rigDS1Modules.has(ctx)){
+  if(!e.live)throw Error('El modelo Boss DS-1 no está preparado para renderizar');
+  if(!rigDS1Failures.has(ctx)&&!rigDS1Loading.has(ctx))
+   rigPrepareDS1(ctx).then(()=>{if(A?.ctx===ctx)syncEngine(A)}).catch(error=>rigDS1Error(ctx,error));
+ }
+ const signature=CapzuleRig.structure(rig)+(needsGate&&!rigReady.has(ctx)?'·sin-gate':'')+(needsSupersonic&&rigSupersonicModules.has(ctx)?'·cpp':'')+(needsDS1&&rigDS1Modules.has(ctx)?'·ds1':'')+(needsDS1&&!rigDS1Modules.has(ctx)?'·sin-ds1':'');
  if(s.rigSignature!==signature){rigBuild(e,s,rig);s.rigSignature=signature}
  if(!rig?.on)return;
  const blocks=[...rig.stomps,rig.amp,rig.cab,...rig.racks].filter(b=>b&&b.on);

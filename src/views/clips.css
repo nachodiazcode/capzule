@@ -1,46 +1,172 @@
-/* Clips: borde del color de la pista, brillo arriba y barra de título más oscura. */
-body.theme-desktop .audio-clip{border:1px solid var(--clip-edge,#0006)!important;border-radius:4px!important;box-shadow:inset 0 1px #ffffff40,0 1px 2px #0006!important;overflow:hidden}
-body.theme-desktop .audio-clip.selected{box-shadow:0 0 0 2px #fff,inset 0 1px #ffffff40!important}
-body.theme-desktop .audio-clip .clip-title-bar{background:linear-gradient(#0000002e,#00000014);color:#fff!important;text-shadow:0 1px 1px #0008;font-weight:600;padding:0 6px}
-body.theme-desktop .audio-clip.muted{opacity:.75}
+/* Clips: degradado especial Capzule Cool Aura (solo cuando hay clips/audio grabado en la pista). */
+body.theme-desktop .audio-clip{top:2px!important;bottom:3px!important;border:1px solid var(--clip-edge,#0008)!important;border-radius:5px!important;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -1px 0 #0000004d,0 2px 10px var(--clip-aura,#0006)!important;overflow:hidden;backdrop-filter:saturate(1.15)}
+body.theme-desktop .audio-clip.selected{box-shadow:0 0 0 1.5px #fff,0 0 14px var(--clip-aura,#ffffff40),inset 0 1px 0 #ffffff80!important}
+body.theme-desktop .audio-clip .clip-title-bar{height:16px!important;line-height:16px!important;background:linear-gradient(180deg,#00000042 0%,#00000018 100%)!important;color:#fff!important;text-shadow:0 1px 2px #000a!important;font:600 10px/16px "Capzule Outfit",-apple-system,sans-serif!important;letter-spacing:.2px!important;padding:0 7px!important;border-bottom:1px solid #ffffff1a!important}
+body.theme-desktop .audio-clip.muted{opacity:.65;filter:saturate(0.25)}
 
-/* Pistas: degradado con el color de la pista, franja de color con brillo y botones con estado iluminado. */
-body.theme-desktop .track-header-row{--track-color:#4f8fd6;background:linear-gradient(90deg,color-mix(in srgb,var(--track-color) 26%,#22272d) 0%,#22272d 62%)!important;border-bottom:1px solid #12161a!important;box-shadow:inset 0 1px #ffffff0a!important}
-body.theme-desktop .track-header-row.selected{background:linear-gradient(90deg,color-mix(in srgb,var(--track-color) 42%,#2a313a) 0%,#2c343d 70%)!important;box-shadow:inset 0 1px #ffffff14,inset -2px 0 0 var(--track-color)!important}
-body.theme-desktop .track-header-row .track-color-indicator{width:6px!important;opacity:1!important;background:linear-gradient(180deg,color-mix(in srgb,var(--track-color) 70%,#fff),var(--track-color) 40%,color-mix(in srgb,var(--track-color) 70%,#000))!important;box-shadow:inset -1px 0 #0004,1px 0 6px color-mix(in srgb,var(--track-color) 40%,transparent)}
-body.theme-desktop .track-header-row .track-body{width:calc(100% - 6px)!important}
-body.theme-desktop .track-header-row .track-name-badge{font:650 12.5px/18px -apple-system,sans-serif!important;color:#f3f6f9!important;text-shadow:0 1px 1px #0007}
-body.theme-desktop .track-header-row .track-index{color:color-mix(in srgb,var(--track-color) 55%,#c9d2db)!important;font-weight:700!important}
-body.theme-desktop .track-header-row .btn-track-action:not(.fx):not(.del){background:linear-gradient(#3a4148,#2b3138)!important;border:1px solid #0000004d!important;box-shadow:inset 0 1px #ffffff1f,0 1px 1px #0006!important;color:#b9c4cf!important}
-body.theme-desktop .track-header-row .btn-track-action:not(.fx):not(.del):hover{color:#fff!important}
-body.theme-desktop .track-header-row .btn-track-action.arm.active{background:linear-gradient(#ff5a4e,#c9271d)!important;color:#fff!important;box-shadow:0 0 8px #e5413b99,inset 0 1px #ffffff40!important}
-body.theme-desktop .track-header-row .btn-track-action.arm.active::before{background:#fff!important}
-body.theme-desktop .track-header-row .btn-track-action.mon.active{background:linear-gradient(#ffb070,#e2782f)!important;color:#1d1208!important;box-shadow:0 0 8px #ff9b5799!important}
-body.theme-desktop .track-header-row .btn-track-action.mute.active{background:linear-gradient(#f4c25c,#d39a26)!important;color:#1d1608!important;box-shadow:0 0 8px #e2a23488!important}
-body.theme-desktop .track-header-row .btn-track-action.solo.active{background:linear-gradient(#fbe874,#d9c43a)!important;color:#1d1a06!important;box-shadow:0 0 8px #e9d84a88!important}
-body.theme-desktop .track-header-row .track-vol-slider{accent-color:var(--track-color)!important}
-body.theme-desktop .track-header-row .track-meter{width:5px!important;background:#0c0e10!important;border-radius:2px}
-body.theme-desktop .track-header-row .track-meter-fill{background:linear-gradient(to top,#3fcf6e 0 66%,#e9b13c 66% 86%,#ef4b3f 86%)!important;background-size:100% 84px!important;background-position:bottom!important}
-body.theme-desktop .track-lane-row{background-color:color-mix(in srgb,var(--track-color,#4f8fd6) 5%,var(--lane,#202327))!important}
-body.theme-desktop .track-lane-row.selected{background-color:color-mix(in srgb,var(--track-color,#4f8fd6) 11%,var(--lane-sel,#272b30))!important}
+/* Pistas: arquitectura Logic Pro de 104 px con paleta Capzule Dark Obsidian, tipografía Outfit y alineación pixel-perfect */
+@font-face{font-family:"Capzule Outfit";src:url("assets/fonts/outfit.woff2") format("woff2");font-weight:100 900;font-display:swap}
+body.theme-desktop .arrange-frame{min-height:0!important;overflow:hidden!important}
+body.theme-desktop .track-headers-column{min-height:0!important;height:100%!important;overflow-y:auto!important;overflow-x:hidden!important}
+body.theme-desktop .timeline-scroll-area{display:block!important;min-height:0!important;height:100%!important;overflow:auto!important}
+body.theme-desktop .timeline-grid{flex:none!important;height:auto!important;min-height:100%!important}
+body.theme-desktop .track-header-filler{flex:1 0 7px!important;min-height:7px!important}
+body.theme-desktop .track-headers-column::-webkit-scrollbar,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar{width:7px!important;height:7px!important}
+body.theme-desktop .track-headers-column::-webkit-scrollbar-track,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-track{background:#14181f!important}
+body.theme-desktop .track-headers-column::-webkit-scrollbar-thumb,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-thumb{background:#343e4d!important;border-radius:4px!important;border:1px solid #14181f!important}
+body.theme-desktop .track-headers-column::-webkit-scrollbar-thumb:hover,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-thumb:hover{background:#465366!important}
+body.theme-desktop .track-header-row{--track-color:#4f8fd6;flex:0 0 104px!important;height:104px!important;min-height:104px!important;background:#1e232b!important;border-bottom:1px solid #12151a!important;box-shadow:inset 0 1px 0 #ffffff0a!important;cursor:default;display:flex!important;flex-direction:row!important;align-items:center!important;padding:0!important;box-sizing:border-box!important;font-family:"Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important}
+body.theme-desktop .track-header-row.selected{background:#272e38!important;box-shadow:inset 0 1px 0 #ffffff14!important}
+body.theme-desktop .track-header-row.armed{box-shadow:inset 0 0 0 1px rgba(229,65,59,0.5)!important}
+body.theme-desktop .track-header-row .track-color-indicator{width:3px!important;height:100%!important;opacity:1!important;background:var(--track-color)!important;border-radius:0!important;flex-shrink:0!important;box-shadow:none!important}
+body.theme-desktop .track-header-row .track-num-col{flex:0 0 24px!important;width:24px!important;height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#0000001c!important;border-right:1px solid #14181f!important;box-sizing:border-box!important}
+body.theme-desktop .track-header-row .track-index{width:auto!important;height:auto!important;flex:0 0 auto!important;display:block!important;padding:0!important;margin:0!important;color:#8e9db0!important;font:500 11.5px/1 "Capzule Outfit",-apple-system,sans-serif!important;font-variant-numeric:tabular-nums!important}
+body.theme-desktop .track-header-row .track-icon-badge{box-sizing:border-box!important;flex:0 0 38px!important;width:38px!important;height:30px!important;margin:-1px 12px 0 12px!important;padding:0!important;background:#131b24!important;border:1px solid #ffffff14!important;border-radius:5px!important;display:flex!important;align-items:center!important;justify-content:center!important;color:var(--track-color,#3ea2ff)!important;box-shadow:inset 0 1px 2px #000a,0 1px 0 #ffffff08!important;cursor:pointer!important;transition:border-color .14s ease,background-color .14s ease,transform .08s ease!important}
+body.theme-desktop .track-header-row .track-icon-badge:hover,body.theme-desktop .track-header-row .track-icon-badge.open{background:#182330!important;border-color:color-mix(in srgb,var(--track-color,#3ea2ff) 55%,#ffffff26)!important}
+body.theme-desktop .track-header-row .track-icon-badge:active{transform:scale(0.96)!important}
+body.theme-desktop .track-header-row .track-waveform-icon{width:20px!important;height:16px!important;display:block!important;pointer-events:none!important;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--track-color,#3ea2ff) 50%,transparent))!important}
+.track-icon-menu{position:fixed!important;z-index:10001!important;width:224px!important;padding:7px!important;box-sizing:border-box!important;background:#1b2028f7!important;-webkit-backdrop-filter:blur(16px) saturate(1.35)!important;backdrop-filter:blur(16px) saturate(1.35)!important;border:1px solid #323b48!important;border-radius:8px!important;box-shadow:0 12px 28px #000c,inset 0 1px 0 #ffffff14!important;font-family:"Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important}
+.track-icon-menu-header{font:600 8.5px/1 "Capzule Outfit",-apple-system,sans-serif!important;letter-spacing:.9px!important;color:#8293a6!important;padding:2px 4px 6px!important}
+.track-icon-menu-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px!important}
+.track-icon-option{box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:7px!important;height:28px!important;padding:0 7px!important;margin:0!important;border:1px solid transparent!important;border-radius:5px!important;background:#ffffff05!important;color:#ccd6e2!important;font:500 10.5px/1 "Capzule Outfit",-apple-system,sans-serif!important;cursor:pointer!important;outline:none!important;text-align:left!important;transition:background-color .1s ease,border-color .1s ease!important}
+.track-icon-option:hover{background:#293341!important;border-color:#ffffff14!important;color:#fff!important}
+.track-icon-option.selected{background:color-mix(in srgb,var(--track-color,#4f8fd6) 22%,#1f2733)!important;border-color:color-mix(in srgb,var(--track-color,#4f8fd6) 65%,#ffffff20)!important;color:#fff!important;font-weight:600!important}
+.track-icon-option-glyph{width:18px!important;height:18px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:var(--track-color,#4f8fd6)!important;flex-shrink:0!important}
+.track-icon-option-label{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+body.theme-desktop .track-header-row .track-body{flex:1!important;width:auto!important;min-width:0!important;height:100%!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:0!important;box-sizing:border-box!important;padding:0 14px 0 0!important}
+body.theme-desktop .track-header-row .track-main-stack{flex:1!important;min-width:0!important;height:100%!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:6px!important;box-sizing:border-box!important}
+body.theme-desktop .track-header-row .track-top{position:relative!important;display:flex!important;align-items:center!important;gap:0!important;min-width:0!important;height:19px!important;margin:0!important;padding:0!important}
+body.theme-desktop .track-header-row .track-name-badge{display:block!important;flex:1!important;min-width:0!important;margin:0!important;padding:0!important;font:500 13.5px/19px "Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important;color:#eef3f8!important;letter-spacing:.01em!important;text-shadow:0 1px 1px #0008!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+body.theme-desktop .track-header-row .track-sub-row,body.theme-desktop .track-header-row .track-top-tools{margin:0!important;padding:0!important;height:20px!important;display:flex!important;align-items:center!important;gap:4px!important;flex-shrink:0!important;opacity:1!important;pointer-events:auto!important}
+body.theme-desktop .track-header-row .track-input-row{position:relative!important;margin:0!important;padding:0!important;width:69px!important;height:20px!important;display:inline-flex!important;align-items:center!important}
+body.theme-desktop .track-header-row .track-input-row .track-input-btn{box-sizing:border-box!important;width:69px!important;height:20px!important;margin:0!important;border:1px solid #161a20!important;border-radius:4px!important;background:#262c36 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4' viewBox='0 0 7 4'%3E%3Cpath d='M1 1l2.5 2.5L6 1' fill='none' stroke='%239eb0c2' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 5px center!important;color:#c8d3e0!important;font:500 9.5px/18px "Capzule Outfit",-apple-system,sans-serif!important;padding:0 14px 0 6px!important;text-align:left!important;cursor:pointer!important;box-shadow:inset 0 1px 0 #ffffff10,0 1px 1px #0005!important;outline:none!important;display:flex!important;align-items:center!important}
+body.theme-desktop .track-header-row .track-input-row .track-input-label{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;pointer-events:none!important}
+body.theme-desktop .track-header-row .track-input-row select{position:absolute!important;inset:0!important;width:69px!important;height:20px!important;margin:0!important;padding:0!important;opacity:0!important;pointer-events:none!important;border:none!important}
+body.theme-desktop .track-header-row .track-input-row .track-input-btn:hover,body.theme-desktop .track-header-row .track-input-row.open .track-input-btn{background-color:#2f3744!important;color:#eef3f8!important;border-color:#3a4659!important}
+body.theme-desktop .track-header-row select:focus,body.theme-desktop .track-header-row select:focus-visible,body.theme-desktop .track-header-row button:focus,body.theme-desktop .track-header-row button:focus-visible,body.theme-desktop .track-header-row input:focus,body.theme-desktop .track-header-row input:focus-visible{outline:none!important}
+.track-input-menu{position:fixed!important;z-index:10000!important;display:flex!important;flex-direction:column!important;gap:1px!important;padding:3px!important;box-sizing:border-box!important;background:#1b2028f5!important;-webkit-backdrop-filter:blur(14px) saturate(1.3)!important;backdrop-filter:blur(14px) saturate(1.3)!important;border:1px solid #323b48!important;border-radius:6px!important;box-shadow:0 8px 22px #000b,inset 0 1px 0 #ffffff14!important;font-family:"Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important}
+.track-input-option{box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:6px!important;width:100%!important;height:22px!important;padding:0 8px 0 6px!important;margin:0!important;border:none!important;border-radius:4px!important;background:transparent!important;color:#cdd7e3!important;font:500 10.5px/1 "Capzule Outfit",-apple-system,sans-serif!important;text-align:left!important;cursor:pointer!important;outline:none!important;white-space:nowrap!important}
+.track-input-option:hover{background:#2d6da8!important;color:#fff!important}
+.track-input-option.selected{color:#eef4fa!important;font-weight:600!important}
+.track-input-check{width:10px!important;height:10px!important;flex-shrink:0!important;opacity:0!important;color:#52b0ff!important}
+.track-input-option.selected .track-input-check{opacity:1!important}
+.track-input-option:hover .track-input-check{color:#fff!important}
+body.theme-desktop .track-header-row .btn-track-action.fx{box-sizing:border-box!important;width:21px!important;height:20px!important;margin:0!important;padding:0!important;font:600 8.5px/1 "Capzule Outfit",-apple-system,sans-serif!important;letter-spacing:.2px!important;color:#c8d3e0!important;background:#2d343f!important;border:1px solid #161a20!important;border-radius:4px!important;cursor:pointer!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-shadow:inset 0 1px 0 #ffffff12,0 1px 1px #0005!important}
+body.theme-desktop .track-header-row .btn-track-action.fx:hover{background:#363e4b!important;color:#fff!important}
+body.theme-desktop .track-header-row .btn-track-action.fx.active{background:#1b6298!important;color:#fff!important;border-color:#12446b!important;box-shadow:inset 0 1px 0 #ffffff33,0 0 5px #3898ec55!important}
+body.theme-desktop .gear-tab-btn[data-tab="tab-drums"],body.theme-desktop #tab-drums,body.theme-desktop #btnOpenDrums{display:none!important}
+body.theme-desktop #rackTrackName{display:inline-block!important;max-width:260px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;vertical-align:bottom!important;font-family:"Capzule Outfit",-apple-system,sans-serif!important}
+body.theme-desktop .track-header-row .track-controls{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;height:20px!important;margin:0!important;padding:0!important}
+.track-btn-cluster{display:flex!important;align-items:center!important;gap:4px!important;height:20px!important;flex-shrink:0!important}
+.track-ms-group{box-sizing:border-box!important;width:44px!important;height:20px!important;display:inline-flex!important;align-items:stretch!important;border-radius:4px!important;overflow:hidden!important;border:1px solid #161a20!important;background:#2d343f!important;box-shadow:inset 0 1px 0 #ffffff12,0 1px 1px #0005!important}
+body.theme-desktop .track-header-row .track-ms-group .btn-track-action{box-sizing:border-box!important;width:21px!important;flex:1 1 50%!important;height:100%!important;margin:0!important;padding:0!important;border:none!important;border-radius:0!important;background:transparent!important;color:#e0e6ed!important;font:600 10px/1 "Capzule Outfit",-apple-system,sans-serif!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:none!important}
+body.theme-desktop .track-header-row .track-ms-group .btn-track-action.mute{border-right:1px solid #1b2028!important}
+body.theme-desktop .track-header-row .track-ms-group .btn-track-action:hover{background:#ffffff0d!important;color:#fff!important}
+body.theme-desktop .track-header-row .track-ms-group .btn-track-action.mute.active{background:#1b7386!important;color:#fff!important;font-weight:700!important;box-shadow:inset 0 1px 0 #ffffff33!important}
+body.theme-desktop .track-header-row .track-ms-group .btn-track-action.solo.active{background:#e2c335!important;color:#171403!important;font-weight:700!important;box-shadow:inset 0 1px 0 #ffffff40!important}
+.track-rec-group{display:inline-flex!important;align-items:center!important;gap:4px!important;height:20px!important}
+body.theme-desktop .track-header-row .track-rec-group .btn-track-action{box-sizing:border-box!important;width:21px!important;height:20px!important;margin:0!important;padding:0!important;border-radius:4px!important;border:1px solid #161a20!important;background:#2d343f!important;color:#e0e6ed!important;font:600 10px/1 "Capzule Outfit",-apple-system,sans-serif!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:inset 0 1px 0 #ffffff12,0 1px 1px #0005!important}
+body.theme-desktop .track-header-row .track-rec-group .btn-track-action:hover{background:#363e4b!important;color:#fff!important}
+.track-rec-group .btn-track-action::before,body.theme-desktop .btn-track-action.arm::before{display:none!important}
+body.theme-desktop .track-header-row .track-rec-group .btn-track-action.arm.active{background:#df3a3a!important;color:#fff!important;border-color:#b02222!important;box-shadow:0 0 6px #df3a3a80,inset 0 1px 0 #ffffff4d!important}
+body.theme-desktop .track-header-row .track-rec-group .btn-track-action.mon.active{background:#df7828!important;color:#fff!important;border-color:#b25816!important;box-shadow:0 0 6px #df782880,inset 0 1px 0 #ffffff4d!important}
+body.theme-desktop .track-header-row .track-rec-group .btn-track-action.keep{color:#b7f0d2!important}
+body.theme-desktop .track-header-row .track-rec-group .btn-track-action.keep:hover{background:#1c4d38!important;color:#fff!important}
+.track-fader-unit{box-sizing:border-box!important;position:relative!important;flex:1!important;min-width:72px!important;height:20px!important;display:flex!important;align-items:center!important;margin:0!important;padding:0!important}
+.track-fader-track{box-sizing:border-box!important;position:relative!important;flex:1!important;height:10px!important;background:#13171d!important;border:1px solid #0e1116!important;border-radius:5px!important;box-shadow:inset 0 1px 2px #000e,0 1px 0 #ffffff0a!important;overflow:hidden!important;pointer-events:none!important}
+.track-fader-track .track-meter-bg{position:absolute!important;left:3px!important;right:3px!important;top:1px!important;height:6px!important;background:linear-gradient(90deg,#1a261f,#1a261f) top left / 100% 2px no-repeat,linear-gradient(90deg,#1a261f,#1a261f) bottom left / 100% 2px no-repeat!important;opacity:.75!important;border-radius:1px!important}
+body.theme-desktop .track-meter-fill,.track-fader-track .track-meter-fill{position:absolute!important;left:3px!important;right:auto!important;top:1px!important;bottom:auto!important;height:6px!important;width:0%;pointer-events:none!important;background:linear-gradient(90deg,#3cd458 0px,#3cd458 76px,#f5c538 92px,#eb4436 106px) top left / 106px 2px no-repeat,linear-gradient(90deg,#3cd458 0px,#3cd458 76px,#f5c538 92px,#eb4436 106px) bottom left / 106px 2px no-repeat!important;border-radius:1px!important;transition:width .04s ease-out!important}
+body.theme-desktop .track-header-row .track-vol-slider{box-sizing:border-box!important;position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100%!important;height:20px!important;margin:0!important;padding:0!important;background:transparent!important;border:none!important;appearance:none!important;-webkit-appearance:none!important;cursor:ew-resize!important;z-index:3!important}
+body.theme-desktop .track-header-row .track-vol-slider::-webkit-slider-runnable-track{box-sizing:border-box!important;height:10px!important;background:transparent!important;border:none!important}
+body.theme-desktop .track-header-row .track-vol-slider::-webkit-slider-thumb{box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:16px!important;height:16px!important;margin-top:-3px!important;border-radius:50%!important;background:radial-gradient(circle at 45% 40%,rgba(136,146,158,0.94) 0%,rgba(104,114,126,0.94) 70%,rgba(86,95,107,0.96) 100%)!important;border:1.5px solid #b4c0ce!important;box-shadow:0 1.5px 3px #000b,inset 0 1px 0 #ffffff4d!important;cursor:ew-resize!important;transition:transform .08s ease,filter .08s ease!important}
+body.theme-desktop .track-header-row .track-vol-slider:hover::-webkit-slider-thumb{filter:brightness(1.1)!important}
+body.theme-desktop .track-header-row .track-vol-slider:active::-webkit-slider-thumb{transform:scale(1.06)!important;box-shadow:0 2px 5px #000d,inset 0 1px 1px #ffffff80!important}
+body.theme-desktop .track-header-row .track-db{position:absolute!important;right:0!important;top:-15px!important;width:auto!important;padding:1px 4px!important;border-radius:3px!important;background:#11151be6!important;border:1px solid #ffffff1a!important;color:#c2d0de!important;font:600 8px ui-monospace,SFMono-Regular,Menlo,monospace!important;white-space:nowrap!important;user-select:none!important;opacity:0!important;pointer-events:none!important;transition:opacity .12s ease!important;z-index:5!important}
+.track-fader-unit:hover .track-db,.track-fader-unit:focus-within .track-db{opacity:1!important}
+.track-pan-rotary{position:relative!important;width:32px!important;height:39px!important;margin:6px 0 0 12px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:0!important;cursor:ns-resize!important;user-select:none!important;flex-shrink:0!important;overflow:visible!important}
+.pan-knob-dial{position:relative!important;width:28px!important;height:28px!important;border:none!important;background:transparent!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
+.pan-knob-svg{position:absolute!important;inset:0!important;width:28px!important;height:28px!important;pointer-events:none!important;overflow:visible!important}
+.pan-knob-body{position:absolute!important;top:4.5px!important;left:4.5px!important;width:19px!important;height:19px!important;box-sizing:border-box!important;border-radius:50%!important;background:linear-gradient(180deg,#5d6673 0%,#464e59 100%)!important;border:1px solid #181c22!important;box-shadow:0 1px 2px #0009,inset 0 1px 0 #ffffff2e!important;transform:rotate(var(--pan-angle,0deg))!important;transition:transform .04s ease-out!important}
+.pan-knob-notch{position:absolute!important;top:0!important;left:calc(50% - 0.75px)!important;width:1.5px!important;height:7.5px!important;border-radius:1px!important;background:linear-gradient(180deg,#4cd964 0%,#181c22 38%,#181c22 100%)!important;box-shadow:none!important}
+.track-pan-rotary .track-pan{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}
+.pan-scale-labels{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;margin-top:-2px!important;padding:0 2px!important;box-sizing:border-box!important}
+.pan-l,.pan-r{font:600 7.5px "Capzule Outfit",-apple-system,sans-serif!important;color:#8e9cb0!important;letter-spacing:.2px!important}
+.pan-readout{display:none!important}
+.track-pan-rotary:hover .pan-scale-labels .pan-l,.track-pan-rotary:hover .pan-scale-labels .pan-r{display:none!important}
+.track-pan-rotary:hover .pan-readout{display:block!important;font:700 7.5px ui-monospace,SFMono-Regular,Menlo,monospace!important;color:#b4c5d6!important;text-align:center!important;width:100%!important}
+body.theme-desktop .track-lane-row{flex:0 0 104px!important;height:104px!important;min-height:104px!important;background-color:#1c2026!important;border-bottom:1px solid #12151a!important;box-shadow:none!important;background-image:linear-gradient(to right,var(--grid-bar) 1px,transparent 1px),linear-gradient(to right,var(--grid) 1px,transparent 1px)!important;background-size:calc(var(--beat) * 4) 100%,var(--beat) 100%!important}
+body.theme-desktop .track-lane-row.selected{background-color:#22272f!important;box-shadow:none!important}
 body.theme-desktop .audio-clip.recording-live{position:absolute;top:0;height:100%;border:1px solid #ff4b3a!important;box-shadow:0 0 0 1px #ff4b3a66,0 0 14px #ff4b3a55!important;pointer-events:none;z-index:3}
 body.theme-desktop .audio-clip.recording-live .clip-title-bar{background:linear-gradient(#e5413bcc,#b8281fb3)!important}
 body.theme-desktop .audio-clip.recording-live canvas{display:block}
 
 /* Dispositivos de audio: campos alineados, datos técnicos como etiquetas y acción principal destacada. */
-#desktopAudioDialog{width:min(520px,calc(100vw - 40px));max-width:none;padding:22px 24px 20px!important;border-radius:14px!important;border:1px solid #000!important;background:linear-gradient(#262c33,#1d2227)!important;box-shadow:0 30px 70px #000c,inset 0 1px #ffffff12!important}
-#desktopAudioDialog[open]{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-#desktopAudioDialog h3{grid-column:1/-1;margin:0 0 6px;font:700 16px -apple-system,sans-serif;letter-spacing:.01em;color:#f1f4f7;display:flex;align-items:center;gap:10px}
-#desktopAudioDialog h3::before{content:"";width:10px;height:10px;border-radius:50%;background:#4cc46a;box-shadow:0 0 8px #4cc46a}
-#desktopAudioDialog label{grid-column:1/-1;display:grid!important;grid-template-columns:110px 1fr;align-items:center;gap:12px;margin:0!important;font:600 11px -apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8e9aa6}
-#desktopAudioDialog select{width:100%;max-width:none!important;height:34px;padding:0 10px!important;border-radius:8px!important;border:1px solid #ffffff1f!important;background:#12161a!important;color:#eef2f5!important;font:13px -apple-system,sans-serif!important;text-transform:none;letter-spacing:0}
-#desktopAudioDialog select:focus-visible{outline:2px solid #3d9be9;outline-offset:1px}
-#desktopAudioInfo{grid-column:1/-1;margin:4px 0 0!important;padding:8px 10px;border-radius:8px;background:#0f1215;font:11px ui-monospace,Menlo,monospace!important;color:#9fe0b0!important}
-#desktopAudioDialog p:not(#desktopAudioInfo){grid-column:1/-1;margin:0!important;font-size:11.5px!important;line-height:1.5;color:#8e9aa6!important}
-#desktopAudioDialog button{height:34px;margin:6px 0 0!important;border-radius:8px!important;font:600 12px -apple-system,sans-serif!important;cursor:pointer;background:#ffffff0d!important;border:1px solid #ffffff1f!important;color:#dfe5ea!important}
-#desktopAudioDialog button:hover{background:#ffffff18!important}
-#desktopAudioDialog #desktopAudioApply{background:linear-gradient(#4ba3ec,#2f7fc4)!important;border-color:#00000040!important;color:#fff!important;box-shadow:inset 0 1px #ffffff40}
-#desktopAudioDialog button:focus-visible{outline:2px solid #3d9be9;outline-offset:2px}
+/* Dispositivos de audio: ventana modal centrada, con rutas claramente separadas. */
+#desktopAudioDialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(720px, calc(100vw - 64px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  padding: 0 !important;
+  border: 1px solid #465160 !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #262e39, #1c232c 70%) !important;
+  color: #eaf0f7;
+  box-shadow: 0 32px 90px #0009, 0 8px 24px #0005, inset 0 1px 0 #ffffff0c !important;
+  font-family: "Capzule Outfit", -apple-system, sans-serif;
+}
+#desktopAudioDialog[open] { display: flex; flex-direction: column; gap: 0; }
+#desktopAudioDialog::backdrop { background: #080c12b3; backdrop-filter: blur(5px); }
+#desktopAudioDialog .audio-dialog-header { flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 25px 28px 23px; border-bottom: 1px solid #ffffff0c; }
+#desktopAudioDialog .audio-dialog-emblem { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border: 1px solid #ffffff12; border-radius: 11px; background: #141c2677; color: #ccdae9; box-shadow: inset 0 1px 2px #0003; }
+#desktopAudioDialog .audio-dialog-emblem svg { width: 24px; height: 24px; }
+#desktopAudioDialog .audio-dialog-title { flex: 1; min-width: 0; }
+#desktopAudioDialog h3 { margin: 0; font: 650 22px/1.2 "Capzule Outfit", -apple-system, sans-serif; letter-spacing: -.5px; color: #f2f6fb; }
+#desktopAudioDialog h3::before { content: none; }
+#desktopAudioDialog #desktopAudioDescription { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: #a4b2c3; }
+#desktopAudioDialog .audio-dialog-header form { margin: 0; align-self: flex-start; }
+#desktopAudioDialog .audio-dialog-body { min-height: 0; overflow-y: auto; padding: 22px 28px 20px; display: flex; flex-direction: column; gap: 16px; }
+#desktopAudioDialog .audio-device-section { padding: 16px 18px; border: 1px solid #ffffff0b; border-radius: 11px; background: #11182266; }
+#desktopAudioDialog .audio-section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#desktopAudioDialog h4 { margin: 0; font: 600 14px/1.2 "Capzule Outfit", -apple-system, sans-serif; color: #eaf1f8; }
+#desktopAudioDialog .audio-section-heading > span { font-size: 8px; font-weight: 600; letter-spacing: 1.1px; color: #8e9fb3; }
+#desktopAudioDialog .audio-input-fields { display: grid; grid-template-columns: minmax(0, 1fr) 145px; gap: 14px; }
+#desktopAudioDialog label { display: flex; flex-direction: column; align-items: stretch; gap: 7px; margin: 0; min-width: 0; font: 500 11px/1.3 "Capzule Outfit", -apple-system, sans-serif; color: #aab8c9; letter-spacing: 0; text-transform: none; }
+#desktopAudioDialog select { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #465362; border-radius: 7px; background-color: #131a23; color: #eff4fa; font: 500 13px/1.2 "Capzule Outfit", -apple-system, sans-serif; cursor: pointer; box-shadow: inset 0 1px 3px #0003; }
+#desktopAudioDialog select:hover { border-color: #6d7c90; }
+#desktopAudioDialog .audio-field-help { margin: 9px 0 0; font-size: 10.5px; line-height: 1.4; color: #8f9fb2; }
+#desktopAudioDialog .audio-engine-status { padding: 0 2px; }
+#desktopAudioDialog .audio-status-label { font-size: 8px; font-weight: 650; letter-spacing: 1px; color: #8f9fb2; }
+#desktopAudioDialog #desktopAudioInfo { margin: 5px 0 0; padding: 0; background: none; color: #bac7d7; font: 400 11px/1.5 "Capzule Outfit", -apple-system, sans-serif; }
+#desktopAudioDialog .audio-monitor-help { margin: -4px 0 0; font-size: 11px; line-height: 1.6; color: #9dacc0; }
+#desktopAudioDialog kbd { display: inline-block; padding: 0 4px; border: 1px solid #ffffff19; border-radius: 3px; background: #ffffff07; color: #dbe5f1; font: 600 10px/1.5 ui-monospace, monospace; }
+#desktopAudioDialog .audio-device-refresh { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 13px; border-top: 1px solid #ffffff0b; }
+#desktopAudioDialog .audio-device-refresh > span { font-size: 11px; color: #a5b3c4; }
+#desktopAudioDialog button { box-sizing: border-box; min-height: 36px; margin: 0; padding: 0 15px; border: 1px solid #4a5666; border-radius: 7px; background: #ffffff05; color: #dce6f0; font: 550 12px/1 "Capzule Outfit", -apple-system, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color .12s ease, border-color .12s ease; }
+#desktopAudioDialog button:hover { background: #ffffff0e; border-color: #748399; }
+#desktopAudioDialog button:active { transform: translateY(1px); }
+#desktopAudioDialog button.audio-dialog-dismiss { display: grid; place-items: center; min-height: 30px; width: 30px; height: 30px; margin: -5px -8px 0 0; padding: 0; border-color: transparent; background: transparent; color: #a7b6c7; }
+#desktopAudioDialog .audio-dialog-dismiss svg { width: 15px; height: 15px; }
+#desktopAudioDialog .audio-dialog-dismiss:hover { color: #fff; background: #ffffff0b; }
+#desktopAudioDialog #desktopAudioRefresh { min-height: 32px; font-size: 11px; }
+#desktopAudioDialog .audio-dialog-footer { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 17px 28px; border-top: 1px solid #ffffff0c; background: #10161e40; }
+#desktopAudioDialog .audio-dialog-footer button { min-height: 40px; min-width: 94px; }
+#desktopAudioDialog #desktopAudioApply { min-width: 148px; background: linear-gradient(#e0e9f3, #bccbdd); border-color: #d6e1ed; color: #152130; font-weight: 700; box-shadow: inset 0 1px 0 #ffffffa0, 0 2px 4px #0003; }
+#desktopAudioDialog #desktopAudioApply:hover { background: #f0f5fc; border-color: #f0f5fc; }
+#desktopAudioDialog :is(button, select):focus-visible { outline: 2px solid #b5c7dc; outline-offset: 3px; }
+@media(max-width: 640px) {
+  #desktopAudioDialog { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+  #desktopAudioDialog .audio-dialog-header { padding: 20px; }
+  #desktopAudioDialog h3 { font-size: 19px; }
+  #desktopAudioDialog .audio-dialog-body { padding: 18px 20px; }
+  #desktopAudioDialog .audio-input-fields { grid-template-columns: minmax(0, 1fr); }
+  #desktopAudioDialog .audio-device-refresh { flex-wrap: wrap; gap: 10px; }
+  #desktopAudioDialog .audio-dialog-footer { padding: 16px 20px; }
+}
 
 /* Barra inferior: solo estado; los paneles se abren con ⌘P, ⌘M y ⌘E o desde el menú Ver. */
 body.theme-desktop .console-footer .footer-right{display:none!important}
@@ -50,12 +176,29 @@ body.theme-desktop .audio-clip{cursor:grab}
 body.theme-desktop .audio-clip:active{cursor:grabbing}
 body.theme-desktop .audio-clip .clip-edge{cursor:ew-resize}
 body.theme-desktop #rulerCanvas{cursor:pointer}
-/* Selector de regla */
-.ruler-mode{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 6px 0 7px;border-radius:6px;background:linear-gradient(#353b42,#2a2f35);border:1px solid #0000004d;box-shadow:inset 0 1px #ffffff1a;color:#b9c4cf;cursor:pointer}
-.ruler-mode svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.ruler-mode select{appearance:none;-webkit-appearance:none;background:none;border:0;color:#e3e8ed;font:600 10px -apple-system,sans-serif;padding:0;cursor:pointer;max-width:96px}
-.ruler-mode select:focus-visible{outline:none}
-.ruler-mode:focus-within{outline:2px solid #3d9be9;outline-offset:1px}
+/* Barra superior de pistas y selector de regla: alineación pixel-perfect y márgenes de seguridad simétricos (14px laterales, 8.5px verticales) */
+body.theme-desktop .header-corner.desktop-sidebar-heading{box-sizing:border-box!important;height:42px!important;min-height:42px!important;padding:0 14px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;background:linear-gradient(180deg,#252b34 0%,#1e232b 100%)!important;border-right:1px solid #12151a!important;border-bottom:1px solid #12151a!important;box-shadow:inset 0 1px 0 #ffffff0d!important;font-family:"Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-title{display:inline-flex!important;align-items:center!important;gap:7px!important;height:25px!important;margin:0!important;padding:0!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-title strong{font:650 11px/1 "Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important;letter-spacing:1px!important;color:#d2dde8!important;margin:0!important;padding:0!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-title #trackCountLabel{box-sizing:border-box!important;height:18px!important;min-width:19px!important;padding:0 5px!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:9px!important;background:#232a34!important;border:1px solid #344050!important;box-shadow:0 1px 2px #0004!important;font:600 10px/18px "Capzule Outfit",-apple-system,sans-serif!important;font-variant-numeric:tabular-nums!important;color:#9cb1c6!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions{display:inline-flex!important;align-items:center!important;gap:5px!important;height:25px!important;margin:0!important;padding:0!important}
+.ruler-mode{position:relative!important;display:inline-flex!important;align-items:center!important;height:25px!important;padding:0!important;margin:0!important;background:none!important;border:none!important;box-shadow:none!important;outline:none!important}
+.ruler-mode:focus-within{outline:none!important}
+.ruler-mode-btn{box-sizing:border-box!important;height:25px!important;padding:0 8px 0 7px!important;margin:0!important;display:inline-flex!important;align-items:center!important;gap:5px!important;border-radius:6px!important;background:linear-gradient(180deg,#2b3340 0%,#212732 100%)!important;border:1px solid #141820!important;box-shadow:inset 0 1px 0 #ffffff14,0 1px 2px #0006!important;color:#dce5f0!important;font:500 10.5px/1 "Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important;cursor:pointer!important;outline:none!important;transition:background-color .12s ease,border-color .12s ease,color .12s ease,box-shadow .12s ease!important}
+.ruler-mode-btn:hover,.ruler-mode.open .ruler-mode-btn{background:linear-gradient(180deg,#343e4e 0%,#29313e 100%)!important;border-color:#3a4759!important;color:#fff!important;box-shadow:inset 0 1px 0 #ffffff1e,0 1px 3px #0008!important}
+.ruler-mode-btn:focus,.ruler-mode-btn:focus-visible{outline:none!important}
+.ruler-mode-clock{width:12px!important;height:12px!important;flex-shrink:0!important;fill:none!important;stroke:#8ea2b7!important;stroke-width:1.4!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
+.ruler-mode-btn:hover .ruler-mode-clock,.ruler-mode.open .ruler-mode-clock{stroke:#b8cde2!important}
+.ruler-mode-label{white-space:nowrap!important;line-height:1!important;pointer-events:none!important}
+.ruler-mode-caret{width:6.5px!important;height:4px!important;flex-shrink:0!important;margin-left:1px!important;fill:none!important;stroke:#8ea2b7!important;stroke-width:1.3!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
+.ruler-mode select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;opacity:0!important;pointer-events:none!important;border:none!important}
+.ruler-mode-menu{min-width:150px!important;padding:4px!important}
+.ruler-mode-menu .track-input-option{height:25px!important;font-size:11px!important;padding:0 10px 0 7px!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions .corner-btn{box-sizing:border-box!important;width:25px!important;height:25px!important;padding:0!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:6px!important;background:linear-gradient(180deg,#2b3340 0%,#212732 100%)!important;border:1px solid #141820!important;box-shadow:inset 0 1px 0 #ffffff14,0 1px 2px #0006!important;color:#d5e0ee!important;cursor:pointer!important;outline:none!important;filter:none!important;transition:background-color .12s ease,border-color .12s ease,color .12s ease,box-shadow .12s ease,transform .08s ease!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions .corner-btn:hover{background:linear-gradient(180deg,#343e4e 0%,#29313e 100%)!important;border-color:#3a4759!important;color:#fff!important;box-shadow:inset 0 1px 0 #ffffff1e,0 1px 3px #0008!important;filter:none!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions .corner-btn:active{transform:scale(0.94)!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions .corner-btn:focus,body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions .corner-btn:focus-visible{outline:none!important}
+.add-track-plus{width:11.5px!important;height:11.5px!important;display:block!important;pointer-events:none!important}
 
 /* Menú de clic derecho: oscuro, translúcido, con iconos de línea y atajos alineados. */
 body.theme-desktop .context-menu{min-width:240px;padding:5px;background:#232930ee;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid #0008;border-radius:10px;box-shadow:0 18px 40px #000a,inset 0 0 0 1px #ffffff12}
@@ -69,3 +212,965 @@ body.theme-desktop .context-menu .menu-item.danger:hover:not(:disabled){backgrou
 body.theme-desktop .context-menu .menu-item:disabled{color:#626b74}
 body.theme-desktop .context-menu .menu-item kbd{font:12px -apple-system,BlinkMacSystemFont,sans-serif;opacity:.55}
 body.theme-desktop .context-menu .menu-sep{height:1px;margin:5px 8px;background:#ffffff14}
+
+/* ==========================================================================
+   TRANSPORTE CAPZULE PRO STUDIO — REDISEÑO INTEGRAL 200%
+   ========================================================================== */
+
+/* 1. Chasis general de la consola superior */
+body.theme-desktop header.desktop-transport {
+  --transport-module-height: 46px;
+  --transport-control-height: 38px;
+  box-sizing: border-box !important;
+  flex: 0 0 68px !important;
+  height: 68px !important;
+  min-height: 68px !important;
+  padding: 0 16px !important;
+  display: grid !important;
+  grid-template-columns: 126px 232px minmax(140px, 1fr) 82px auto 126px !important;
+  align-items: center !important;
+  column-gap: 14px !important;
+  background: linear-gradient(180deg, #1d222a 0%, #161a21 55%, #12151c 100%) !important;
+  border-bottom: 1px solid #090c10 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 12px rgba(0, 0, 0, 0.55) !important;
+  overflow: visible !important;
+  font-family: "Capzule Outfit", -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+@media (min-width: 1250px) {
+  body.theme-desktop header.desktop-transport {
+    column-gap: 20px !important;
+    grid-template-columns: 132px 232px minmax(160px, 1fr) 88px auto 132px !important;
+  }
+}
+
+@font-face {
+  font-family: "Capsule Ubuntu";
+  src: url("assets/fonts/ubuntu-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. Identidad CAPSULE: cápsula abierta y onda de audio. */
+body.theme-desktop .desktop-transport .logo {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: 100% !important;
+  height: var(--transport-module-height) !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg, #11141a 0%, #171b22 100%) !important;
+  border: 1px solid #0d1015 !important;
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  white-space: nowrap !important;
+  user-select: none !important;
+}
+body.theme-desktop .desktop-transport .brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+body.theme-desktop .desktop-transport .brand-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+body.theme-desktop .desktop-transport .logo-word {
+  font: 700 16px/1 "Capsule Ubuntu", Ubuntu, sans-serif !important;
+  letter-spacing: 0.02em !important;
+  color: #edf4fa !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+
+
+/* 3. Módulos de transporte (Cápsulas de control) */
+body.theme-desktop .desktop-transport .transport-main-controls {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+body.theme-desktop .desktop-transport .transport-buttons,
+body.theme-desktop .desktop-transport .transport-secondary,
+body.theme-desktop .desktop-transport .tempo-stat,
+body.theme-desktop .desktop-transport .transport-utilities,
+body.theme-desktop .desktop-transport .master-block {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  height: var(--transport-module-height) !important;
+  padding: 3px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg, #11141a 0%, #171b22 100%) !important;
+  border: 1px solid #0d1015 !important;
+  border-left: 1px solid #0d1015 !important;
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+body.theme-desktop .desktop-transport .icon-btn {
+  box-sizing: border-box !important;
+  position: relative !important;
+  width: 34px !important;
+  height: var(--transport-control-height) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #9cb0c2 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  cursor: pointer !important;
+  outline: none !important;
+  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease, transform .08s ease !important;
+}
+body.theme-desktop .desktop-transport .icon-btn:hover {
+  background: linear-gradient(180deg, #2a333f 0%, #222934 100%) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f0f5fa !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+body.theme-desktop .desktop-transport .icon-btn:active {
+  transform: scale(.94) !important;
+}
+body.theme-desktop .desktop-transport .icon-btn:focus-visible {
+  outline: 2px solid #3d9be980 !important;
+  outline-offset: 1px !important;
+}
+body.theme-desktop .desktop-transport .icon-btn .tp-ico {
+  width: 15px !important;
+  height: 15px !important;
+  display: block !important;
+  fill: currentColor !important;
+  stroke: none !important;
+  pointer-events: none !important;
+}
+body.theme-desktop .desktop-transport .icon-btn .tp-ico.tp-stroke,
+body.theme-desktop .desktop-transport .icon-btn .tp-ico.tp-stroke path {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.5 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* Botones específicos de reproducción */
+body.theme-desktop .desktop-transport #btnPlay {
+  color: #6ee797 !important;
+  background: linear-gradient(180deg, #1c2e23 0%, #16241c 100%) !important;
+  border-color: #243e2e !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+body.theme-desktop .desktop-transport #btnPlay:hover {
+  color: #aff4c4 !important;
+  background: linear-gradient(180deg, #243e2e 0%, #1b2e22 100%) !important;
+  border-color: #315840 !important;
+}
+body.theme-desktop .desktop-transport #btnPlay.playing {
+  color: #fff !important;
+  background: linear-gradient(180deg, #2ecc71 0%, #209650 100%) !important;
+  border-color: #166d39 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 14px rgba(46, 204, 113, 0.65) !important;
+}
+body.theme-desktop .desktop-transport #btnPlay .ico-pause { display: none !important; }
+body.theme-desktop .desktop-transport #btnPlay.playing .ico-play { display: none !important; }
+body.theme-desktop .desktop-transport #btnPlay.playing .ico-pause { display: block !important; }
+
+body.theme-desktop .desktop-transport #btnRecord {
+  color: #f87171 !important;
+}
+body.theme-desktop .desktop-transport #btnRecord:hover {
+  color: #fca5a5 !important;
+}
+body.theme-desktop .desktop-transport #btnRecord.recording {
+  color: #fff !important;
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%) !important;
+  border-color: #7f1d1d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 14px rgba(239, 68, 68, 0.75) !important;
+  animation: tpRecPulse 1.1s ease-in-out infinite !important;
+}
+@keyframes tpRecPulse {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 6px rgba(239, 68, 68, 0.5); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 16px rgba(239, 68, 68, 0.9); }
+}
+
+body.theme-desktop .desktop-transport #btnLoop.active,
+body.theme-desktop .desktop-transport #btnMetronome.active {
+  color: #fff !important;
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border-color: #1e40af !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 12px rgba(37, 99, 235, 0.55) !important;
+}
+body.theme-desktop .desktop-transport .metronome-light {
+  position: absolute !important;
+  top: 5px !important;
+  right: 5px !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: #333d48 !important;
+  box-shadow: inset 0 1px 1px #000 !important;
+  transition: background-color .05s linear, box-shadow .05s linear !important;
+}
+body.theme-desktop .desktop-transport .metronome-light.flash {
+  background: #34d399 !important;
+  box-shadow: 0 0 8px #34d399, 0 0 2px #fff !important;
+}
+
+/* 4. Pantalla LCD de precisión (OLED Studio Display - Modo Básico / Avanzado) */
+.clock-slot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+}
+body.theme-desktop .desktop-transport .clock-display {
+  margin: 0 !important;
+  width: auto !important;
+  min-width: 284px !important;
+  height: var(--transport-module-height) !important;
+  box-sizing: border-box !important;
+  border-radius: 9px !important;
+  background: radial-gradient(ellipse at 50% -20%, #18283e 0%, #0d141e 58%, #070a10 100%) !important;
+  border: 1px solid #1a2330 !important;
+  border-top: 1px solid #2c3a4d !important;
+  box-shadow: 
+    0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 8px rgba(0, 0, 0, 0.5),
+    inset 0 2px 6px rgba(0, 0, 0, 0.95),
+    inset 0 0 16px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8) !important;
+  padding: 4px 10px 4px 12px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  position: relative !important;
+  overflow: hidden !important;
+  user-select: none !important;
+  cursor: default !important;
+}
+body.theme-desktop .desktop-transport .clock-display::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background-image: 
+    radial-gradient(ellipse at 50% -25%, rgba(56, 189, 248, 0.15) 0%, transparent 70%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0px, rgba(0, 0, 0, 0.28) 1px, transparent 1px, transparent 2px) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+.clock-glass-glare {
+  position: absolute !important;
+  inset: 0 0 52% 0 !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  border-radius: 8px 8px 0 0 !important;
+}
+.clock-view {
+  position: relative !important;
+  z-index: 3 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+}
+.clock-display[data-mode="basic"] .clock-view-advanced {
+  display: none !important;
+}
+.clock-display[data-mode="advanced"] .clock-view-basic {
+  display: none !important;
+}
+
+.clock-pane {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  position: relative !important;
+}
+.clock-pane-time-main {
+  flex: 1 1 auto !important;
+  padding-right: 14px !important;
+}
+.clock-pane-bpm {
+  flex: 0 0 auto !important;
+  padding-left: 12px !important;
+  padding-right: 8px !important;
+  cursor: pointer !important;
+  border-radius: 4px !important;
+  transition: background-color 0.12s ease !important;
+}
+.clock-pane-bpm:hover {
+  background: rgba(56, 189, 248, 0.06) !important;
+}
+.clock-pane-bars {
+  flex: 0 0 auto !important;
+  padding-right: 12px !important;
+}
+.clock-pane-time {
+  flex: 0 0 auto !important;
+  padding-left: 12px !important;
+  padding-right: 8px !important;
+}
+
+.clock-pane-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  height: 10px !important;
+  line-height: 1 !important;
+  margin-bottom: 3px !important;
+}
+.clock-dot-led {
+  width: 4.5px !important;
+  height: 4.5px !important;
+  border-radius: 50% !important;
+  background: #38bdf8 !important;
+  box-shadow: 0 0 6px #38bdf8, 0 0 1px #fff !important;
+  margin-right: 2px !important;
+  transition: all 0.15s ease !important;
+}
+body.theme-desktop .desktop-transport:has(#btnPlay.playing) .clock-dot-led {
+  background: #22c55e !important;
+  box-shadow: 0 0 8px #22c55e, 0 0 1px #fff !important;
+}
+body.theme-desktop .desktop-transport:has(#btnRecord.recording) .clock-dot-led {
+  background: #ef4444 !important;
+  box-shadow: 0 0 9px #ef4444, 0 0 1px #fff !important;
+  animation: clockRecPulse 0.9s ease-in-out infinite alternate !important;
+}
+@keyframes clockRecPulse {
+  0% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 2px #ef4444); }
+  100% { opacity: 0.4; transform: scale(0.9); filter: none; }
+}
+.clock-hdr-lbl {
+  font: 750 7.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 0.9px !important;
+  color: #617b96 !important;
+  text-transform: uppercase !important;
+}
+.clock-hdr-sep {
+  font-size: 6px !important;
+  color: #3b4d61 !important;
+}
+.clock-mode-tag {
+  font: 700 6.5px/1 ui-monospace, "SF Mono", monospace !important;
+  letter-spacing: 0.5px !important;
+  padding: 1px 3.5px !important;
+  border-radius: 2px !important;
+  background: rgba(56, 189, 248, 0.14) !important;
+  border: 1px solid rgba(56, 189, 248, 0.25) !important;
+  color: #38bdf8 !important;
+  margin-left: 2px !important;
+}
+.clock-readout {
+  display: flex !important;
+  align-items: baseline !important;
+  line-height: 1 !important;
+}
+body.theme-desktop .desktop-transport .bars-readout {
+  font: 700 18px/1 ui-monospace, "SF Mono", Menlo, monospace !important;
+  letter-spacing: 1.6px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #eaf4ff !important;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.6), 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+}
+body.theme-desktop .desktop-transport .time-readout-sub {
+  font: 700 18px/1 ui-monospace, "SF Mono", Menlo, monospace !important;
+  letter-spacing: 1.6px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #b5d2ed !important;
+  text-shadow: 0 0 9px rgba(56, 189, 248, 0.35), 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+  margin: 0 !important;
+}
+.clock-unit-bpm {
+  font: 700 9px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 0.8px !important;
+  color: #728aa0 !important;
+  margin-left: 4px !important;
+}
+.clock-divider {
+  position: relative !important;
+  z-index: 3 !important;
+  width: 1px !important;
+  height: 26px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.04) 100%) !important;
+  box-shadow: -1px 0 0 rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Conmutador de modo Básico / Avanzado en el bisel */
+.clock-mode-toggle {
+  position: relative !important;
+  z-index: 4 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background: #0d121a !important;
+  border: 1px solid #1a2536 !important;
+  border-radius: 5px !important;
+  padding: 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  cursor: pointer !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  outline: none !important;
+  margin-left: 8px !important;
+  transition: border-color 0.15s ease !important;
+}
+.clock-mode-toggle:hover {
+  border-color: #2e3e54 !important;
+}
+.clock-mode-opt {
+  font: 700 6.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 0.6px !important;
+  padding: 2px 4px !important;
+  border-radius: 3px !important;
+  color: #556b82 !important;
+  background: transparent !important;
+  transition: all 0.12s ease !important;
+}
+.clock-display[data-mode="basic"] .opt-basic {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 6px rgba(37, 99, 235, 0.6) !important;
+}
+.clock-display[data-mode="advanced"] .opt-adv {
+  background: #0ea5e9 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 6px rgba(14, 165, 233, 0.6) !important;
+}
+
+/* 5. Módulo de Tempo */
+body.theme-desktop .desktop-transport .tempo-stat {
+  height: var(--transport-module-height) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  align-items: flex-start !important;
+  padding: 6px 8px !important;
+}
+.tempo-stat > label {
+  font: 700 8.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 1.2px !important;
+  color: #7b8e9f !important;
+  text-transform: uppercase !important;
+}
+.tempo-stat > div:not([hidden]) {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 4px !important;
+}
+.tempo-stat #bpmInput {
+  appearance: textfield !important;
+  -webkit-appearance: textfield !important;
+  width: 38px !important;
+  height: 20px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font: 700 18px/1 ui-monospace, "SF Mono", Menlo, monospace !important;
+  color: #eef4f9 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+  text-align: left !important;
+}
+.tempo-stat span {
+  font: 700 8.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 0.8px !important;
+  color: #647688 !important;
+}
+
+/* 6. Módulo de Utilidades (Audio, Mic, Más opciones) */
+.transport-utilities {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+body.theme-desktop .desktop-transport #desktopAudio {
+  box-sizing: border-box !important;
+  height: var(--transport-control-height) !important;
+  padding: 0 11px !important;
+  border-radius: 7px !important;
+  background: linear-gradient(180deg, #2b3340 0%, #202631 100%) !important;
+  border: 1px solid #141820 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  font: 600 10.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 0.3px !important;
+  color: #d0dce8 !important;
+  cursor: pointer !important;
+  transition: all 0.12s ease !important;
+}
+body.theme-desktop .desktop-transport #desktopAudio:hover {
+  background: linear-gradient(180deg, #353f4e 0%, #28313e 100%) !important;
+  border-color: #384658 !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 3px rgba(0, 0, 0, 0.8) !important;
+}
+body.theme-desktop .desktop-transport #desktopAudio:active {
+  transform: scale(0.96) !important;
+}
+
+body.theme-desktop .desktop-transport #btnLiveMic {
+  box-sizing: border-box !important;
+  width: 30px !important;
+  height: var(--transport-control-height) !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  background: linear-gradient(180deg, #2b3340 0%, #202631 100%) !important;
+  border: 1px solid #141820 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  color: #9cb0c4 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.12s ease !important;
+}
+body.theme-desktop .desktop-transport #btnLiveMic:hover {
+  background: linear-gradient(180deg, #353f4e 0%, #28313e 100%) !important;
+  border-color: #384658 !important;
+  color: #ffffff !important;
+}
+body.theme-desktop .desktop-transport #btnLiveMic:active {
+  transform: scale(0.96) !important;
+}
+body.theme-desktop .desktop-transport #btnLiveMic.active {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%) !important;
+  border-color: #9a3412 !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 12px rgba(234, 88, 12, 0.6) !important;
+}
+
+body.theme-desktop .desktop-transport #transportMore {
+  box-sizing: border-box !important;
+  width: 30px !important;
+  height: var(--transport-control-height) !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  background: linear-gradient(180deg, #2b3340 0%, #202631 100%) !important;
+  border: 1px solid #141820 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  color: #9cb0c4 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.12s ease !important;
+}
+body.theme-desktop .desktop-transport #transportMore:hover {
+  background: linear-gradient(180deg, #353f4e 0%, #28313e 100%) !important;
+  border-color: #384658 !important;
+  color: #ffffff !important;
+}
+body.theme-desktop .desktop-transport #transportMore:active {
+  transform: scale(0.96) !important;
+}
+
+/* 7. Módulo Master */
+body.theme-desktop .desktop-transport .master-block {
+  width: 124px !important;
+  box-sizing: border-box !important;
+  padding: 6px 8px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-rows: 9px 5px 16px !important;
+  gap: 2px 6px !important;
+  align-items: center !important;
+}
+body.theme-desktop .desktop-transport .master-block > .field-label {
+  font: 700 8.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 1.2px !important;
+  color: #7b8e9f !important;
+  grid-column: 1 / -1 !important;
+  text-transform: uppercase !important;
+}
+body.theme-desktop .desktop-transport .master-meters {
+  grid-column: 1 / -1 !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr 6px !important;
+  gap: 2px !important;
+  align-items: center !important;
+}
+body.theme-desktop .desktop-transport .meter-well {
+  height: 5px !important;
+  border-radius: 2px !important;
+  background: #0d1016 !important;
+  border: 1px solid #080b0f !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+  overflow: hidden !important;
+}
+body.theme-desktop .desktop-transport .meter-bar {
+  height: 100% !important;
+  background: linear-gradient(90deg, #22c55e 0%, #22c55e 74%, #eab308 88%, #ef4444 100%) !important;
+  border-radius: 1px !important;
+  transition: width 0.04s ease-out !important;
+}
+body.theme-desktop .desktop-transport .clip-led {
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: #2a1111 !important;
+  border: 1px solid #1a0a0a !important;
+  box-shadow: inset 0 1px 1px #000 !important;
+  transition: all 0.1s ease !important;
+}
+body.theme-desktop .desktop-transport .clip-led.clip {
+  background: #ef4444 !important;
+  box-shadow: 0 0 7px #ef4444, 0 0 1px #fff !important;
+  border-color: #ef4444 !important;
+}
+
+body.theme-desktop .desktop-transport .slider-master {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  cursor: ew-resize !important;
+}
+body.theme-desktop .desktop-transport .slider-master::-webkit-slider-runnable-track {
+  height: 7px !important;
+  background: #0e1218 !important;
+  border: 1px solid #080b0f !important;
+  border-radius: 3.5px !important;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+body.theme-desktop .desktop-transport .slider-master::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin-top: -3.5px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 45% 40%, #c4d0de 0%, #8d9baa 65%, #6a7786 100%) !important;
+  border: 1.5px solid #dbe4ee !important;
+  box-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.8), inset 0 1px 0 #fff !important;
+  cursor: ew-resize !important;
+  transition: transform 0.08s ease, filter 0.08s ease !important;
+}
+body.theme-desktop .desktop-transport .slider-master:hover::-webkit-slider-thumb {
+  filter: brightness(1.1) !important;
+}
+body.theme-desktop .desktop-transport .slider-master:active::-webkit-slider-thumb {
+  transform: scale(1.08) !important;
+}
+
+body.theme-desktop .desktop-transport .db-val {
+  font: 600 9.5px/1 ui-monospace, "SF Mono", Menlo, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #a4b6c8 !important;
+  white-space: nowrap !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-desktop .desktop-transport #btnRecord.recording { animation: none !important; }
+}
+
+/* Conserva las cápsulas de 46 px en el ancho mínimo de la ventana. */
+@media (max-width: 1150px) {
+  body.theme-desktop header.desktop-transport {
+    grid-template-columns: 126px 186px minmax(250px, 1fr) 62px auto 116px !important;
+    column-gap: 6px !important;
+    padding: 0 12px !important;
+  }
+  body.theme-desktop .desktop-transport .transport-main-controls { gap: 6px !important; }
+  body.theme-desktop .desktop-transport .transport-buttons,
+  body.theme-desktop .desktop-transport .transport-secondary { gap: 2px !important; }
+  body.theme-desktop .desktop-transport .transport-main-controls .icon-btn { width: 26px !important; }
+  body.theme-desktop .desktop-transport .clock-display {
+    min-width: 250px !important;
+    padding: 4px 7px !important;
+  }
+  body.theme-desktop .desktop-transport .clock-pane-bars,
+  body.theme-desktop .desktop-transport .clock-pane-time-main { padding-right: 8px !important; }
+  body.theme-desktop .desktop-transport .clock-pane-time,
+  body.theme-desktop .desktop-transport .clock-pane-bpm { padding-left: 8px !important; padding-right: 0 !important; }
+  body.theme-desktop .desktop-transport .clock-pane-header { gap: 2px !important; }
+  body.theme-desktop .desktop-transport .clock-hdr-lbl { font-size: 6.5px !important; letter-spacing: .6px !important; }
+  body.theme-desktop .desktop-transport .clock-mode-tag { font-size: 5.5px !important; padding: 1px 2px !important; }
+  body.theme-desktop .desktop-transport .clock-mode-toggle { margin-left: 4px !important; }
+  body.theme-desktop .desktop-transport .clock-mode-opt { font-size: 5.5px !important; padding: 2px 3px !important; }
+  body.theme-desktop .desktop-transport .bars-readout,
+  body.theme-desktop .desktop-transport .time-readout-sub,
+  body.theme-desktop .desktop-transport #bpmInput { font-size: 16px !important; letter-spacing: 1px !important; }
+  body.theme-desktop .desktop-transport .tempo-stat { padding: 6px !important; }
+  body.theme-desktop .desktop-transport .tempo-stat > div:not([hidden]) { gap: 2px !important; }
+  body.theme-desktop .desktop-transport #bpmInput { width: 31px !important; }
+  body.theme-desktop .desktop-transport .tempo-stat span { font-size: 7px !important; letter-spacing: 0 !important; }
+  body.theme-desktop .desktop-transport #desktopAudio { padding: 0 8px !important; font-size: 10px !important; }
+  body.theme-desktop .desktop-transport #btnLiveMic,
+  body.theme-desktop .desktop-transport #transportMore { width: 26px !important; }
+  body.theme-desktop .desktop-transport .master-block { width: 116px !important; }
+}
+
+/* Panel de sesión: ajustes de ritmo y acciones con su propia escala. */
+body.theme-desktop #transportOptions {
+  inset: 76px 16px auto auto;
+  width: 332px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 92px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid #3d4653;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #252c36, #1c222b 75%);
+  color: #eaf0f6;
+  box-shadow: 0 18px 48px #0009, 0 3px 10px #0005, inset 0 1px 0 #ffffff0b;
+  font-family: "Capzule Outfit", -apple-system, sans-serif;
+  text-align: left;
+  cursor: default;
+}
+body.theme-desktop #transportOptions > .session-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+  letter-spacing: normal;
+}
+#transportOptions .session-panel-heading h2 {
+  margin: 0;
+  color: #f1f5f9;
+  font: 650 16px/1.3 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: -.2px;
+}
+#transportOptions .session-panel-heading p {
+  margin: 5px 0 0;
+  color: #9aa8b9;
+  font: 400 11px/1.4 "Capzule Outfit", -apple-system, sans-serif;
+}
+body.theme-desktop #transportOptions .session-panel-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  margin: -3px -3px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #9aa8b9;
+  cursor: pointer;
+}
+#transportOptions .session-panel-close svg { width: 14px; height: 14px; }
+body.theme-desktop #transportOptions .session-panel-close:hover { background: #ffffff0b; color: #fff; }
+#transportOptions .transport-options-grid { gap: 12px; }
+#transportOptions .transport-options-grid label {
+  gap: 7px;
+  color: #b6c2cf;
+  font: 500 11px/1.3 "Capzule Outfit", -apple-system, sans-serif;
+}
+body.theme-desktop #transportOptions select {
+  box-sizing: border-box;
+  height: 36px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid #414c5a;
+  border-radius: 7px;
+  background-color: #161c24;
+  color: #ecf2f8;
+  font: 500 12px/1 "Capzule Outfit", -apple-system, sans-serif;
+  box-shadow: inset 0 1px 3px #0003;
+  cursor: pointer;
+}
+body.theme-desktop #transportOptions select:hover { border-color: #687789; }
+#transportOptions .transport-options-tap {
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 11px 12px;
+  border: 1px solid #ffffff09;
+  border-radius: 9px;
+  background: #11172066;
+}
+#transportOptions .session-tap-copy { display: flex; flex-direction: column; gap: 4px; }
+#transportOptions .session-tap-copy > span { font-size: 12px; font-weight: 550; color: #e2e9f0; }
+#transportOptions .session-tap-copy > small { font-size: 10.5px; color: #9aa8b9; }
+body.theme-desktop #transportOptions #btnTapTempo {
+  flex: 0 0 50px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #536172;
+  border-radius: 7px;
+  background: linear-gradient(#394451, #2b3441);
+  color: #eff5fa;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 1px 3px #0004;
+  font: 650 11px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: .6px;
+  cursor: pointer;
+}
+body.theme-desktop #transportOptions #btnTapTempo:hover { background: #414e5e; border-color: #8797aa; }
+body.theme-desktop #transportOptions #btnTapTempo:active { background: #1a222c; box-shadow: inset 0 1px 3px #0008; }
+#transportOptions .session-record-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 1px 16px;
+  border-bottom: 1px solid #ffffff0c;
+  font-size: 11px;
+  color: #9aa8b9;
+}
+body.theme-desktop #transportOptions #armedDisplay {
+  padding: 4px 7px;
+  border: 1px solid #ffffff0b;
+  border-radius: 5px;
+  background: #12182180;
+  color: #aab8c7;
+  font: 500 10px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: .3px;
+}
+body.theme-desktop #transportOptions #armedDisplay.hot { color: #ffb5bc; border-color: #f8717138; background: #ef444416; }
+#transportOptions .session-tools-heading {
+  margin: 15px 0 8px;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 1.2px;
+  color: #8f9eb0;
+}
+#transportOptions .transport-options-tools { grid-template-columns: 1fr; gap: 4px; }
+body.theme-desktop #transportOptions .transport-options-tools .icon-btn:not(#btnOpenDrums) {
+  display: flex !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 54px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  gap: 12px !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #c0ccd9 !important;
+  text-align: left !important;
+  cursor: pointer;
+}
+body.theme-desktop #transportOptions .transport-options-tools .icon-btn:not(#btnOpenDrums):hover {
+  background: #ffffff08 !important;
+  border-color: #ffffff0c !important;
+  color: #fff !important;
+}
+body.theme-desktop #transportOptions .transport-options-tools .icon-btn:active { transform: translateY(1px) !important; }
+body.theme-desktop #transportOptions .transport-options-tools .icon-btn svg {
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  fill: currentColor !important;
+}
+#transportOptions .session-action-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 4px; }
+#transportOptions .session-action-copy .overflow-caption { color: #e8eef5; font: 550 12px/1.2 "Capzule Outfit", -apple-system, sans-serif; white-space: nowrap; }
+#transportOptions .session-action-copy small { color: #9aa8b9; font: 400 10.5px/1.2 "Capzule Outfit", -apple-system, sans-serif; }
+#transportOptions .transport-options-tools .icon-btn::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-top: 1px solid #8190a2;
+  border-right: 1px solid #8190a2;
+  transform: rotate(45deg);
+  margin-left: auto;
+}
+body.theme-desktop #transportOptions :is(button, select):focus-visible {
+  outline: 2px solid #b5c7dc !important;
+  outline-offset: 2px !important;
+}
+body.theme-desktop .desktop-transport:has(#transportOptions:popover-open) #transportMore { border-color: #697b90 !important; }
+
+/* Selectores de sesión: botón y lista comparten el acabado del panel. */
+@supports (appearance: base-select) {
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select,
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select::picker(select) {
+    appearance: base-select;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    background-image: none;
+    transition: border-color .12s ease, background-color .12s ease;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select::picker-icon {
+    content: "";
+    box-sizing: border-box;
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    margin: -3px 1px 0 0;
+    border: solid #a8b5c5;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    transition: transform .12s ease;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select:open {
+    border-color: #899aaf;
+    background-color: #1d2631;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select:open::picker-icon {
+    transform: rotate(225deg);
+    margin-top: 3px;
+    border-color: #edf4fc;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select::picker(select) {
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    margin: 6px 0;
+    padding: 5px;
+    border: 1px solid #4a5666;
+    border-radius: 9px;
+    background: #222a35;
+    color: #e7eef7;
+    box-shadow: 0 10px 28px #0008, inset 0 1px 0 #ffffff0a;
+    font: 500 12px/1.3 "Capzule Outfit", -apple-system, sans-serif;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #c5d0dd;
+    font: inherit;
+    cursor: pointer;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: #ecf4ff;
+    font-size: 11px;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select option:checked {
+    background: #ffffff0b;
+    color: #f3f7fc;
+    font-weight: 650;
+  }
+  body.theme-desktop :is(#transportOptions, #desktopAudioDialog, #rigDialog .rig-toolbar) select option:is(:hover, :focus-visible) {
+    outline: none;
+    background: #3a4758;
+    color: #fff;
+  }
+}

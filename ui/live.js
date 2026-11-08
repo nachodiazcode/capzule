@@ -600,7 +600,7 @@
           <button type="button" class="live-text-button" data-act="settings" aria-expanded="false">Ajustes</button>
         </header>
         <div class="live-dock">
-          <p class="live-status" data-act="status" role="status">Suave ilumina de frente. Estable graba en 540p, con bitrate alto.</p>
+          <p class="live-status" data-act="status" role="status"></p>
           <div class="live-filters" data-act="filters">${looks}</div>
           <div class="live-transport">
             <button type="button" class="live-icon" data-act="desktop" aria-label="Sonido del Mac"><span>Mac</span></button>
@@ -609,9 +609,17 @@
           </div>
         </div>
         <aside class="live-sheet" data-act="sheet" hidden>
+          <h2 class="live-sheet-title">Ajustes</h2>
+          <section class="live-card">
+            <h3>EFECTO</h3>
+            <p class="live-help">La intensidad de la luz. El efecto elegido está abajo, sobre la imagen.</p>
+            <label>Luz del cuarto <span data-act="exposure-value"></span>
+              <input data-act="exposure" type="range" min="-1" max="1" step="0.01">
+            </label>
+          </section>
           <section class="live-card">
             <h3>CÁMARA</h3>
-            <p class="live-help">El iPhone por el hub va mejor en Estable. Nítida pide 720p: úsala si el cable sigue fluido.</p>
+            <p class="live-help">El iPhone por el hub va mejor en Estable. Nítida pide 720p si el cable sigue fluido.</p>
             <div class="live-row">
               <select data-act="camera" aria-label="Cámara"></select>
               <button type="button" data-act="refresh">Actualizar</button>
@@ -621,9 +629,6 @@
             </label>
             <label>Encuadre
               <select data-act="fit"><option value="cover">Llenar</option><option value="contain">Ver todo</option></select>
-            </label>
-            <label>Luz del cuarto <span data-act="exposure-value"></span>
-              <input data-act="exposure" type="range" min="-1" max="1" step="0.01">
             </label>
           </section>
           <section class="live-card">

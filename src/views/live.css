@@ -40,17 +40,19 @@
   left: 0;
   right: 0;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px 28px;
   color: #fff;
 }
 .live-header {
   top: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 0 12px;
   cursor: grab;
   user-select: none;
-  background: linear-gradient(#000c, #0000);
+  background: linear-gradient(#000e, #0000);
 }
 .live-header:active { cursor: grabbing; }
 .live-header-spacer { flex: 1; }
@@ -68,18 +70,22 @@
   line-height: 1;
 }
 .live-timer {
-  min-width: 52px;
+  flex: none;
+  min-width: 48px;
   font-variant-numeric: tabular-nums;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 650;
   text-shadow: 0 1px 6px #000;
+  white-space: nowrap;
 }
 .live-badge, .live-rec-dot {
+  flex: none;
   padding: 4px 8px;
   border-radius: 999px;
   background: #0008;
   font-size: 11px;
   letter-spacing: .04em;
+  white-space: nowrap;
 }
 .live-rec-dot { display: none; align-items: center; gap: 6px; }
 .live-rec-dot i {
@@ -100,33 +106,44 @@
 
 .live-dock {
   bottom: 0;
+  display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
-  padding: 48px 16px 18px;
-  background: linear-gradient(#0000, #000d 42%, #000);
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px 18px;
+  background: linear-gradient(#0000, #000c 24%, #000);
 }
 .live-status {
-  min-height: 1.3em;
+  max-width: min(420px, 92vw);
+  margin: 0;
   color: #ffffffd6;
   font-size: 12px;
   line-height: 1.35;
   text-align: center;
   text-shadow: 0 1px 6px #000;
 }
+.live-status:empty { display: none; }
 .live-status.is-warn { color: #ffd56a; }
-
-.live-filters {
-  display: flex;
-  justify-content: center;
-  gap: 28px;
+.live-filters, .live-transport {
+  display: grid;
+  grid-template-columns: 104px 104px 104px;
+  justify-items: center;
+  align-items: center;
+  gap: 0 10px;
 }
+.live-transport {
+  width: 332px;
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff2e;
+}
+
 .live-filters button {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 76px;
+  width: 104px;
   padding: 0;
   border: 0;
   background: none;
@@ -135,34 +152,28 @@
   font: 12px -apple-system, BlinkMacSystemFont, sans-serif;
   text-shadow: 0 1px 4px #000;
 }
+.live-filters span { white-space: nowrap; }
 .live-filters i {
   width: 58px;
   height: 58px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #ffffff55;
 }
-.live-filters button.is-on i { box-shadow: 0 0 0 3px #fff; transform: scale(1.06); }
+.live-filters button.is-on i { box-shadow: 0 0 0 3px #fff; }
 .live-filters button.is-on span { font-weight: 700; }
 
-.live-transport {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-}
-.live-transport .live-icon:first-child { justify-self: end; margin-right: 28px; }
-.live-transport .live-icon:last-child { justify-self: start; margin-left: 28px; }
 .live-icon {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: #0009;
-  font: 600 12px -apple-system, BlinkMacSystemFont, sans-serif;
+  font: 600 11px -apple-system, BlinkMacSystemFont, sans-serif;
 }
 .live-icon.is-on { background: #245887; }
 .live-icon:disabled { opacity: .4; cursor: default; }
 .live-rec {
-  width: 84px;
-  height: 84px;
+  width: 74px;
+  height: 74px;
   display: grid;
   place-items: center;
   border: 4px solid #fff;
@@ -172,8 +183,8 @@
   padding: 0;
 }
 .live-rec i {
-  width: 62px;
-  height: 62px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: #e5413b;
 }
@@ -200,6 +211,13 @@
   box-shadow: 0 16px 40px #000a;
 }
 .live-sheet[hidden] { display: none !important; }
+.live-sheet-title {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
 .live-card {
   display: flex;
   flex-direction: column;

@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node scripts/dev-name.cjs && electron .",
     "build": "node scripts/adapt.cjs && node scripts/package.cjs",
-    "test": "node --test test/*.test.cjs"
+    "build:supersonic": "node scripts/build-supersonic.cjs",
+    "test": "node --test test/*.test.cjs",
+    "test:supersonic": "electron . --supersonic-check"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",

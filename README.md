@@ -1,6 +1,10 @@
 # Capzule 🎸
 
-> Digital Audio Workstation (DAW) profesional para guitarristas y productores musicales. Construido con JavaScript moderno, HTML5, CSS3, Web Audio API y Electron.
+> Digital Audio Workstation (DAW) profesional para guitarristas y productores musicales. Construido con JavaScript, C++, WebAssembly, HTML5, CSS3, Web Audio API y Electron.
+
+Es un estudio privado, de una sola persona. No es un producto público.
+
+**Si retomas este repo, lee primero [`docs/ESTADO.md`](docs/ESTADO.md).** Ahí está el mapa actual: qué ya suena, qué es esqueleto, dónde vive cada archivo y cómo no romper el build. `docs/DESKTOP.md` es el manual anterior de la app de escritorio; el estado de ArtisanMusic y del separador está en `ESTADO.md`.
 
 ---
 
@@ -15,7 +19,8 @@ capzule/
 ├── docs/                  # Documentación técnica, guías e historial de procedencia
 │   ├── recovery/          # Manifiesto de integridad y registro de procedencia
 │   ├── CAPTURAS.md        # Documentación de modelos y capturas neuronales
-│   ├── DESKTOP.md         # Manual técnico detallado de la aplicación
+│   ├── DESKTOP.md         # Manual técnico de la app de escritorio recuperada
+│   ├── ESTADO.md          # Mapa actual: qué funciona, qué es esqueleto, dónde está cada pieza
 │   ├── IDEAS.md           # Hoja de ruta y exploración técnica
 │   └── VERIFICACION.md    # Registros de verificación y benchmarks
 │
@@ -31,6 +36,8 @@ capzule/
 │   │   ├── peq-core.js            # Filtros biquad y modelos hardware de EQ
 │   │   ├── rig-core.js            # Normalización y topología de pedales/amplificadores
 │   │   ├── rig-worklet.js         # AudioWorklet para procesamiento del Rig
+│   │   ├── supersonic-dsp.cpp     # Modelo DSP del Super-Sonic 22 en C++
+│   │   ├── supersonic-worklet.js  # Integración WebAssembly con AudioWorklet
 │   │   ├── score-core.js          # Parser de MusicXML y tablaturas Guitar Pro
 │   │   ├── sfz-core.js            # Intérprete de formato SFZ y multimuestreo
 │   │   └── videolyrics-core.js    # Sincronización y distribución de letras

@@ -30,7 +30,7 @@ const RigUI=(()=>{
   const wrap=document.createElement('div');wrap.className=`rig-knob ${size}`;
   wrap.innerHTML=`<div class="rig-knob-dial" role="slider" tabindex="0" aria-label="${escapeHtml(def.label)}" aria-valuemin="${def.min}" aria-valuemax="${def.max}"><i></i></div><span class="rig-knob-label">${escapeHtml(def.label)}</span><output></output>`;
   const dial=wrap.querySelector('.rig-knob-dial'),out=wrap.querySelector('output');let v=value;
-  const show=()=>{const t=(v-def.min)/(def.max-def.min);dial.style.setProperty('--t',t.toFixed(4));out.textContent=fmt(def,v);dial.setAttribute('aria-valuenow',String(v));dial.setAttribute('aria-valuetext',fmt(def,v))};
+  const show=()=>{const t=(v-def.min)/(def.max-def.min);dial.style.setProperty('--t',t.toFixed(4));out.textContent=(size==='vox-knob'||size==='photo-knob'||size==='ds1-knob')?`${def.label} · ${fmt(def,v)}`:fmt(def,v);dial.setAttribute('aria-valuenow',String(v));dial.setAttribute('aria-valuetext',fmt(def,v))};
   const setValue=(next,commitNow)=>{const step=def.step||0.1;next=Math.round(R.clamp(next,def.min,def.max)/step)*step;if(Math.abs(next-v)<1e-9&&!commitNow)return;v=+next.toFixed(4);show();onInput(v);if(commitNow)onCommit(v)};
   dial.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();dial.setPointerCapture(event.pointerId);dragging=true;wrap.classList.add('active');const y0=event.clientY,v0=v;
    const move=e=>setValue(v0+(y0-e.clientY)/(e.shiftKey?600:160)*(def.max-def.min));
@@ -47,13 +47,42 @@ const RigUI=(()=>{
   return row;
  }
 
+ function ds1Panel(block){
+  const pedal=document.createElement('div');pedal.className=`ds1-pedal${block.on?'':' off'}`;
+  const image=document.createElement('img');image.className='ds1-body';image.src='assets/pedals/boss-ds1-body-hd.png';image.alt='BOSS DS-1 Distortion: pedal naranja con tres controles y pulsador de goma negro';image.draggable=false;pedal.append(image);
+  for(const def of R.GEAR.bossds1.knobs){
+   const control=knob(def,block.p[def.name],value=>{const rig=rigOf(track());if(!rig)return;blockAt(rig).p[def.name]=value;rig.preset='';store(rig)},()=>{const rig=rigOf(track());if(rig)store(rig,`DS-1: ${def.label}`);renderPresetSelect()},'ds1-knob');
+   control.classList.add(`ds1-${def.name}`);pedal.append(control);
+  }
+  const led=document.createElement('span');led.className='ds1-check-led';led.setAttribute('aria-hidden','true');pedal.append(led);
+  const foot=document.createElement('button');foot.type='button';foot.className='ds1-foot-switch';foot.setAttribute('aria-label','Encender o apagar BOSS DS-1 Distortion');foot.setAttribute('aria-pressed',String(block.on));foot.title=block.on?'DS-1 activo · pulsa para dejarlo en bypass':'DS-1 en bypass · pulsa para activarlo';foot.onclick=()=>edit(`DS-1: ${block.on?'apagar':'encender'}`,r=>{blockAt(r).on=!block.on});pedal.append(foot);
+  return pedal;
+ }
+
+
+ function gearArt(kind,slot='stomp',compact=false){
+  if(kind==='bossds1'&&!compact)return '<span class="ds1-mini" aria-hidden="true"><img src="assets/pedals/boss-ds1-body-hd.png" alt="" draggable="false"><i class="ds1-mini-tone"></i><i class="ds1-mini-dist"></i><i class="ds1-mini-level"></i></span>';
+  const g=R.GEAR[kind],rack=slot==='rack'||g?.studio;
+  const knob=(x,y,r=4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#111923" stroke="#bac8d7" stroke-opacity=".55"/><path d="M${x} ${y-r+1}v2" stroke="#edf4fc" stroke-width="1.2"/>`;
+  let art;
+  if(slot==='amp')art=`<rect x="4" y="19" width="72" height="52" rx="5" fill="#151c23" stroke="#8190a1" stroke-opacity=".6"/><path d="M28 18v-4h24v4" stroke="#7c8a99" stroke-width="3"/><rect x="8" y="24" width="64" height="10" rx="2" fill="var(--c)"/>${[15,26,37,48,59,67].map(x=>knob(x,29,2.5)).join('')}<path d="M9 40h62M9 45h62M9 50h62M9 55h62M9 60h62" stroke="#4a5665" stroke-width="1"/><path d="M29 49h22" stroke="#dde6f2" stroke-width="2"/>`;
+  else if(slot==='cab')art='<rect x="13" y="9" width="54" height="72" rx="5" fill="#171e27" stroke="#768596"/><circle cx="40" cy="45" r="21" fill="#10151c" stroke="#566476"/><circle cx="40" cy="45" r="16" fill="none" stroke="#333f4e"/><circle cx="40" cy="45" r="7" fill="#333f4e"/><path d="M20 16h40" stroke="#b6c5d6"/>';
+  else if(kind==='fet')art=`<rect x="3" y="21" width="74" height="48" rx="4" fill="#c7d0d9" stroke="#e5ecf3"/><path d="M8 25v40m64-40v40" stroke="#8b9dad" stroke-width="2"/>${knob(19,42,6)}${knob(34,42,6)}<rect x="46" y="29" width="20" height="31" rx="2" fill="#24485f"/><path d="M49 33h14v12H49Z" fill="#e9c16f"/><path d="m56 42 4-6" stroke="#253a47"/><path d="M14 56h25m11-4h12m-12 3h12" stroke="#5f7180" stroke-width="1.5"/>`;
+  else if(kind==='opto')art=`<rect x="3" y="21" width="74" height="48" rx="4" fill="#9cadc1" stroke="#dce6f1"/><path d="M8 25v40m64-40v40" stroke="#52667d" stroke-width="2"/>${knob(20,46,7)}${knob(60,46,7)}<rect x="32" y="31" width="16" height="18" rx="2" fill="#213144"/><path d="M34 34h12v9H34Z" fill="#d8c194"/><path d="m40 41 3-4" stroke="#3a424b"/><path d="M29 58h22" stroke="#324d6c" stroke-width="2"/>`;
+  else if(rack)art=`<rect x="3" y="21" width="74" height="48" rx="4" fill="var(--c)" stroke="#92a2b5" stroke-opacity=".65"/><rect x="9" y="25" width="62" height="40" rx="2" fill="#151e29" fill-opacity=".7"/><path d="M6 28v6m0 22v6m68-34v6m0 22v6" stroke="#a4b3c4" stroke-width="1.4"/><rect x="15" y="31" width="24" height="13" rx="2" fill="#bacbd8" fill-opacity=".8"/><path d="M18 40q9-11 18 0M27 40l5-5" fill="none" stroke="#334757" stroke-width="1.2"/>${knob(49,38,5)}${knob(63,38,5)}${[20,34,49,63].map(x=>knob(x,55,3)).join('')}`;
+  else art=`<rect x="20" y="6" width="40" height="78" rx="6" fill="var(--c)" stroke="#b5c5d6" stroke-opacity=".6"/><path d="M23 11h34" stroke="#fff" stroke-opacity=".3"/>${knob(30,22,5)}${knob(50,22,5)}${knob(40,38,4)}<path d="M27 50h26m-21 4h16" stroke="#0e1720" stroke-opacity=".65" stroke-width="2"/><circle cx="40" cy="64" r="6" fill="#b4c4d2" stroke="#e3edf6"/><circle cx="40" cy="64" r="3" fill="#778b9c"/><circle cx="40" cy="75" r="1.5" fill="#cbe8da"/>`;
+  return `<svg class="rig-gear-svg" viewBox="0 0 80 90" aria-hidden="true">${art}</svg>`;
+ }
+
  function chainButton(rig,slot,index,block,label){
   const b=document.createElement('button');b.type='button';b.className=`rig-node slot-${slot}${block?'':' empty'}${block&&!block.on?' off':''}${sel.slot===slot&&sel.index===index?' selected':''}`;
   const name=block?(slot==='amp'?R.AMPS[block.kind].name:slot==='cab'?(block.kind==='ir'?block.ir?.name||'IR propio':R.CABS[block.kind].name):R.GEAR[block.kind].name):label;
   const color=block?(slot==='amp'?R.AMPS[block.kind].panel:slot==='cab'?'#6d6457':R.GEAR[block.kind].color):'transparent';
-  b.innerHTML=`<span class="rig-node-art" style="--c:${color}"></span><span class="rig-node-name">${escapeHtml(name)}</span>${block?`<span class="rig-led${block.on?' on':''}" role="switch" aria-checked="${block.on}" aria-label="Encender o apagar ${escapeHtml(name)}" tabindex="0"></span>`:''}`;
-  if(block&&(slot==='stomp'||slot==='rack')){const x=document.createElement('span');x.className='rig-node-remove';x.setAttribute('role','button');x.setAttribute('aria-label',`Quitar ${name}`);x.title='Quitar';x.textContent='×';
-   x.onclick=event=>{event.stopPropagation();edit(`Efectos: quitar ${name}`,r=>{(slot==='stomp'?r.stomps:r.racks)[index]=null})};b.append(x)}
+  const type={stomp:rig.amp?'PEDAL':'PROCESADOR',amp:'AMPLIFICADOR',cab:'GABINETE',rack:'RACK'}[slot];
+  b.setAttribute('aria-pressed',String(sel.slot===slot&&sel.index===index));
+  b.innerHTML=`<span class="rig-node-meta"><span>${String(slot==='stomp'?index+1:slot==='rack'?index+5+(rig.amp?2:0):slot==='amp'?5:6).padStart(2,'0')}</span>${type}</span><span class="rig-node-art" style="--c:${color}">${block?gearArt(block.kind,slot,true):'<span class="rig-slot-plus">+</span>'}</span><span class="rig-node-name">${escapeHtml(name.replace(/^\+ /,''))}</span>${block?`<span class="rig-led${block.on?' on':''}" role="switch" aria-checked="${block.on}" aria-label="Encender o apagar ${escapeHtml(name)}" tabindex="0"></span>`:''}`;
+  if(block&&(slot==='stomp'||slot==='rack')){const x=document.createElement('span');x.className='rig-node-remove';x.setAttribute('role','button');x.tabIndex=0;x.setAttribute('aria-label',`Quitar ${name}`);x.title='Quitar';x.textContent='×';
+   x.onclick=event=>{event.stopPropagation();edit(`Efectos: quitar ${name}`,r=>{(slot==='stomp'?r.stomps:r.racks)[index]=null})};x.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();x.click()}};b.append(x)}
   b.title=name;
   b.onclick=event=>{if(event.target.closest('.rig-led,.rig-node-remove'))return;sel={slot,index};render()};
   const led=b.querySelector('.rig-led');if(led){const toggle=event=>{event.stopPropagation();edit(`Efectos: ${block.on?'apagar':'encender'} ${name}`,r=>{blockAt(r,{slot,index}).on=!block.on})};led.onclick=toggle;led.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(e)}}}
@@ -70,31 +99,44 @@ const RigUI=(()=>{
  }
 
  // Espacio vacío: tarjetas grandes con los equipos de esta sección y para qué sirve cada uno; un clic lo agrega.
- const GEAR_HINTS={gate:'Silencia el ruido entre frases',comp:'Empareja el volumen, sencillo',studiocomp:'Compresor completo con gráfico y explicación',fet:'Rápido y con carácter, estilo 1176',opto:'Suave y musical para voces, estilo LA-2A',tubecomp:'Compresión cálida de válvulas',buscomp:'Pega la batería, con mezcla paralela',deesser:'Baja las «s» y los silbidos',eq4:'Ecualizador de estudio de 4 bandas',geq:'EQ gráfico de 7 bandas',tape:'Saturación y calidez de cinta',boost:'Sube el volumen y empuja el amplificador',od:'Overdrive verde, medios al frente',sd:'Overdrive amarillo, suave',dist:'Distorsión fuerte',bassdrive:'Distorsión para bajo sin perder graves',chorus:'Ensancha y hace ondular el sonido',echo:'Repeticiones cálidas',hall:'Reverb de sala grande',plate:'Reverb de placa, brillante',room:'Sala de estudio corta',studiodelay:'Delay limpio de estudio'};
+ const AMP_PREVIEWS={voxac30:'vox_ac30_clean_plate_v2.png',voxtb:'vox_ac30_clean_plate_v2.png',superbeatle:'vox_super_beatle_front.png',supersonic:'fender_supersonic_front.png',clean:'fender_twin_reverb_front.png',crunch:'marshall_dookie_front.png',brit100:'marshall_slash_front.png',cali:'mesa_iicpp_front.png',orange:'orange_th100_front.png'};
+ const AMP_BRANDS={voxac30:'Vox',voxtb:'Vox',superbeatle:'Vox',supersonic:'Fender',clean:'Fender',crunch:'Marshall',brit100:'Marshall',cali:'Mesa',orange:'Orange'};
+ const GEAR_HINTS={bossds1:'Distorsión de silicio · Dist, Tone y Level',gate:'Silencia el ruido entre frases',comp:'Empareja el volumen, sencillo',studiocomp:'Compresor completo con gráfico y explicación',fet:'Rápido y con carácter, estilo 1176',opto:'Suave y musical para voces, estilo LA-2A',tubecomp:'Compresión cálida de válvulas',buscomp:'Pega la batería, con mezcla paralela',deesser:'Baja las «s» y los silbidos',eq4:'Ecualizador de estudio de 4 bandas',geq:'EQ gráfico de 7 bandas',tape:'Saturación y calidez de cinta',boost:'Sube el volumen y empuja el amplificador',od:'Overdrive verde, medios al frente',sd:'Overdrive amarillo, suave',dist:'Distorsión fuerte',bassdrive:'Distorsión para bajo sin perder graves',chorus:'Ensancha y hace ondular el sonido',echo:'Repeticiones cálidas',hall:'Reverb de sala grande',plate:'Reverb de placa, brillante',room:'Sala de estudio corta',studiodelay:'Delay limpio de estudio'};
  function pickerFor(rig){
   const inst=R.INSTRUMENTS[R.instrumentOf(rig)],kinds=inst[sel.slot+'s'],wrap=document.createElement('div');wrap.className='rig-picker';
-  wrap.innerHTML=`<div class="rig-picker-head"><strong>${sel.slot==='rack'?'Elige un rack':rig.amp?'Elige un pedal':'Elige un procesador'}</strong><span>Espacio ${sel.index+1} · ${inst.name}</span></div>`;
+  const slot=String(sel.index+1).padStart(2,'0'),rack=sel.slot==='rack';
+  if(!kinds.length){
+   wrap.innerHTML=`<div class="rig-picker-intro"><span class="rig-picker-eyebrow">${inst.name} · ESPACIO ${slot}</span><div class="rig-empty-device" style="--c:#647d93">${gearArt('',sel.slot)}</div><h3>Espacio ${rack?'de rack':'de pedal'} vacío</h3><p>El catálogo de ${rack?'racks':'pedales'} está vacío. Este espacio queda disponible para nuevos efectos.</p></div>`;
+   return wrap;
+  }
+  wrap.innerHTML=`<div class="rig-picker-intro"><span class="rig-picker-eyebrow">${inst.name} · ESPACIO ${slot}</span><div class="rig-empty-device" style="--c:#647d93">${gearArt(rack?'hall':'studiocomp',rack?'rack':'stomp')}</div><h3>${rack?'Dale espacio a tu sonido':'Arma tu sonido'}</h3><p>Elige una opción para empezar o explora la biblioteca.</p></div><div class="rig-suggestions-label">UN PUNTO DE PARTIDA</div>`;
   const grid=document.createElement('div');grid.className='rig-picker-grid';
-  const groups=new Map();for(const kind of kinds){const g=R.GEAR[kind];if(!groups.has(g.type))groups.set(g.type,[]);groups.get(g.type).push(kind)}
-  for(const [type,list] of groups){const h=document.createElement('h4');h.textContent=type;grid.append(h);
-   for(const kind of list){const g=R.GEAR[kind],b=document.createElement('button');b.type='button';b.className='rig-pick';b.style.setProperty('--c',g.color);
-    b.innerHTML=`<span class="rig-pick-art"></span><span><strong>${escapeHtml(g.name)}</strong><small>${escapeHtml(GEAR_HINTS[kind]||g.type)}</small></span>`;
-    b.onclick=()=>edit(`Efectos: ${g.name}`,r=>{(sel.slot==='stomp'?r.stomps:r.racks)[sel.index]=R.makeBlock(sel.slot,kind)});grid.append(b)}}
+  const suggestions=(rack?['plate','room','studiodelay']:['bossds1','gate','eq4','studiocomp']).filter(kind=>kinds.includes(kind));
+  for(const kind of suggestions){const g=R.GEAR[kind],b=document.createElement('button');b.type='button';b.className='rig-pick';b.style.setProperty('--c',g.color);
+   b.innerHTML=`<span class="rig-pick-art">${gearArt(kind,sel.slot)}</span><span><strong>${escapeHtml(g.name)}</strong><small>${escapeHtml(GEAR_HINTS[kind]||g.type)}</small></span>`;
+   b.onclick=()=>edit(`Efectos: ${g.name}`,r=>{(sel.slot==='stomp'?r.stomps:r.racks)[sel.index]=R.makeBlock(sel.slot,kind);if(kind==='bossds1')r.on=true});grid.append(b)}
   wrap.append(grid);return wrap;
  }
  function renderStage(rig){
-  const stage=el('rigStage');stage.replaceChildren();const block=blockAt(rig);stage.className=`rig-stage slot-${sel.slot}${!rig.amp||(sel.slot==='stomp'&&R.GEAR[block?.kind]?.studio)?' studio':''}`;
+  el('voxInspector')?.remove();el('photoAmpInspector')?.remove();
+  const stage=el('rigStage');stage.replaceChildren();el('rigEditorActions').replaceChildren();const block=blockAt(rig);
+  const position=sel.slot==='stomp'?sel.index+1:sel.slot==='rack'?sel.index+5+(rig.amp?2:0):sel.slot==='amp'?5:6;
+  el('rigSelectionSlot').textContent=`ESPACIO ${String(position).padStart(2,'0')} · ${{stomp:rig.amp?'PEDAL':'PROCESADOR',rack:'RACK',amp:'AMPLIFICADOR',cab:'GABINETE'}[sel.slot]}`;
+  el('rigSelectionName').textContent=block?(R.GEAR[block.kind]?.name||R.AMPS[block.kind]?.name||R.CABS[block.kind]?.name||'Equipo'):'Añadir un efecto';
+  const catalogEmpty=sel.slot==='stomp'&&!R.INSTRUMENTS[R.instrumentOf(rig)].stomps.length;
+  el('rigLibraryHint').textContent=catalogEmpty?'No hay pedales disponibles para añadir.':block?'Elige un equipo para reemplazar el seleccionado.':'Elige un equipo para añadirlo a este espacio.';stage.className=`rig-stage slot-${sel.slot}${!rig.amp||(sel.slot==='stomp'&&R.GEAR[block?.kind]?.studio)?' studio':''}`;
   if(!block){stage.classList.add('picking');stage.append(pickerFor(rig));return}
-  const footer=document.createElement('div');footer.className='rig-stage-actions';
-  const power=document.createElement('button');power.type='button';power.textContent=block.on?'Apagar':'Encender';power.onclick=()=>edit('Efectos: encender/apagar',r=>{blockAt(r).on=!block.on});footer.append(power);
+  const footer=document.createElement('div');footer.className='rig-stage-actions';el('rigEditorActions').append(footer);
+  const power=document.createElement('button');power.type='button';power.textContent=block.on?'Activo':'En bypass';power.setAttribute('aria-pressed',String(block.on));power.title='Activar o desactivar solo este equipo';power.onclick=()=>edit('Efectos: encender/apagar',r=>{blockAt(r).on=!block.on});footer.append(power);
   if(sel.slot==='stomp'||sel.slot==='rack'){const remove=document.createElement('button');remove.type='button';remove.textContent='Quitar';remove.onclick=()=>edit('Efectos: quitar equipo',r=>{(sel.slot==='stomp'?r.stomps:r.racks)[sel.index]=null});footer.append(remove)}
+  if(sel.slot==='stomp'&&block.kind==='bossds1'){stage.append(ds1Panel(block));return}
   if(sel.slot==='stomp'&&R.GEAR[block.kind].studio){
    // Procesador de estudio: unidad de rack con sus perillas y, en los compresores, un vúmetro de reducción.
    const g=R.GEAR[block.kind],unit=document.createElement('div');unit.className=`rig-rack rig-studio${block.on?'':' off'}`;unit.style.setProperty('--ink',g.ink);unit.style.setProperty('--face',g.color);
    unit.innerHTML=`<div class="rig-rack-ears"></div><div class="rig-rack-title">${escapeHtml(g.name.toUpperCase())}<small>${escapeHtml(g.type)}</small></div>`;
    const body=document.createElement('div');body.className='rig-studio-body';
    if(g.vu){const vu=document.createElement('div');vu.className='rig-vu';vu.innerHTML='<svg viewBox="0 0 120 70" aria-hidden="true"><path d="M14 58a52 52 0 0 1 92 0" class="vu-arc"/><path d="M84 22a52 52 0 0 1 22 36" class="vu-red"/>'+[0,1,2,3,4,5,6].map(i=>{const a=(-50+i*100/6)*Math.PI/180;return `<line x1="${60+44*Math.sin(a)}" y1="${62-44*Math.cos(a)}" x2="${60+50*Math.sin(a)}" y2="${62-50*Math.cos(a)}" class="vu-tick"/>`}).join('')+'<line x1="60" y1="62" x2="60" y2="14" class="vu-needle"/><circle cx="60" cy="62" r="4" class="vu-hub"/></svg><span>REDUCCIÓN</span>';body.append(vu)}
-   if(g.opto){stage.append(optoPanel(block,g));stage.append(footer);return}
+   if(g.opto){stage.append(optoPanel(block,g));return}
    if(g.fet){unit.classList.add('rig-fet-unit');body.append(fetPanel(block,g))}else if(g.graph)body.append(compPanel(block,g));else body.append(knobsFor(block,g.knobs,'small'));unit.append(body);
    if(block.kind==='capture'){
     const capture=document.createElement('div');capture.className='capture-controls';const info=document.createElement('p');info.textContent=block.model?`${block.model.name} · ${block.model.sampleRate} Hz · filtros y saturación aprendidos`:'Sin captura cargada · la señal pasa sin procesar';
@@ -102,34 +144,328 @@ const RigUI=(()=>{
    }
    stage.append(unit);
   }else if(sel.slot==='stomp'){
-   const g=R.GEAR[block.kind],pedal=document.createElement('div');pedal.className=`rig-pedal${block.on?'':' off'}${g.sliders?' wide':''}`;pedal.style.setProperty('--c',g.color);pedal.style.setProperty('--ink',g.ink);
+   const g=R.GEAR[block.kind],pedal=document.createElement('div');
+   pedal.className=`rig-pedal boss-pedal kind-${block.kind}${block.on?'':' off'}${g.sliders?' wide':''}`;
+   pedal.style.setProperty('--c',g.color);pedal.style.setProperty('--ink',g.ink);
    if(g.sliders){
     const bank=document.createElement('div');bank.className='rig-sliders';
     for(const def of g.knobs){const col=document.createElement('label');col.className='rig-slider';col.innerHTML=`<output>${fmt(def,block.p[def.name])}</output><input type="range" min="${def.min}" max="${def.max}" step="0.1" value="${block.p[def.name]}" aria-label="${escapeHtml(def.label)}"><span>${escapeHtml(def.label)}</span>`;const input=col.querySelector('input');
      input.oninput=()=>{const rig2=rigOf(track());blockAt(rig2).p[def.name]=Number(input.value);rig2.preset='';store(rig2);col.querySelector('output').textContent=fmt(def,Number(input.value))};input.onchange=()=>{store(rigOf(track()),`Efectos: ${def.label}`);renderPresetSelect()};input.ondblclick=()=>{input.value=String(def.def);input.oninput();input.onchange()};bank.append(col)}
     pedal.append(bank);
-   }else pedal.append(knobsFor(block,g.knobs));
-   const name=document.createElement('div');name.className='rig-pedal-name';name.textContent=g.name;
-   const led=document.createElement('span');led.className=`rig-pedal-led${block.on?' on':''}`;
-   const sw=document.createElement('button');sw.type='button';sw.className='rig-footswitch';sw.setAttribute('aria-label',`Pisar ${g.name}`);sw.onclick=()=>edit(`Efectos: ${block.on?'apagar':'encender'} ${g.name}`,r=>{blockAt(r).on=!block.on});
-   pedal.append(led,name,sw);stage.append(pedal);
+   }else{
+    const tray=document.createElement('div');tray.className='boss-knob-tray';
+    const checkRow=document.createElement('div');checkRow.className='boss-check-row';
+    checkRow.innerHTML=`<span class="boss-check-text">CHECK</span><span class="rig-pedal-led${block.on?' on':''}" aria-hidden="true"></span>`;
+    tray.append(checkRow);
+    tray.append(knobsFor(block,g.knobs));
+    pedal.append(tray);
+   }
+   const divider=document.createElement('div');divider.className='boss-divider';
+   divider.innerHTML='<span class="boss-arrow-out">◂ OUTPUT</span><span class="boss-arrow-in">INPUT ◂</span>';
+   pedal.append(divider);
+   const name=document.createElement('div');name.className='rig-pedal-name boss-model-name';
+   name.innerHTML=`<span>${escapeHtml(g.name)}</span>`;
+   pedal.append(name);
+   const pad=document.createElement('div');pad.className='boss-switch-pad';
+   const sw=document.createElement('button');sw.type='button';sw.className='boss-foot-switch';
+   sw.setAttribute('aria-label',`Pisar ${g.name}`);
+   sw.innerHTML='<div class="boss-rubber-pad"><div class="boss-wordmark">BOSS</div></div>';
+   sw.onclick=()=>edit(`Efectos: ${block.on?'apagar':'encender'} ${g.name}`,r=>{blockAt(r).on=!block.on});
+   const screw=document.createElement('div');screw.className='boss-thumb-screw';screw.innerHTML='<i></i>';
+   pad.append(sw,screw);
+   pedal.append(pad);
+   stage.append(pedal);
   }else if(sel.slot==='rack'){
    const g=R.GEAR[block.kind],rack=document.createElement('div');rack.className=`rig-rack${block.on?'':' off'}`;rack.style.setProperty('--ink',g.ink);
    rack.innerHTML=`<div class="rig-rack-ears"></div><div class="rig-rack-title">${escapeHtml(g.name.toUpperCase())}</div>`;rack.append(knobsFor(block,g.knobs,'small'));stage.append(rack);
   }else if(sel.slot==='amp'){
-   const m=R.AMPS[block.kind],amp=document.createElement('div');amp.className=`rig-amp capzule-head${m.voice==='vox'?' vox-head':''}${block.on?'':' off'}`;amp.style.setProperty('--panel',m.panel);amp.style.setProperty('--tolex',m.tolex);
+   const m=R.AMPS[block.kind];
    const family=R.instrumentOf(rig),models=Object.entries(R.AMPS).filter(([,v])=>(v.for||'guitar')===family);
    const cabName=rig.cab?(rig.cab.kind==='ir'?(rig.cab.ir?.name||'IR propio'):R.CABS[rig.cab.kind]?.name):'Sin gabinete';
-   amp.innerHTML=`<div class="amp-handle" aria-hidden="true"><i></i></div><div class="rig-amp-top"><span class="amp-series">CAPZULE AMPLIFICATION<small>HEAD SERIES · ${family==='bass'?'BASS':'GUITAR'}</small></span><label class="amp-model-label">MODELO<select class="amp-model-select" aria-label="Modelo de amplificador">${models.map(([id,v])=>`<option value="${id}"${id===block.kind?' selected':''}>${escapeHtml(v.name)}</option>`).join('')}</select></label></div>
-    <div class="rig-amp-grille"><i class="amp-bolt a" aria-hidden="true"></i><i class="amp-bolt b" aria-hidden="true"></i><span class="rig-amp-logo">${m.voice==='vox'?'Capzule C30':'Capzule'}</span><span class="amp-grille-badge">${escapeHtml(m.name)}</span></div>`;
-   const panel=document.createElement('div');panel.className='rig-amp-panel';
-   panel.innerHTML='<span class="amp-input" aria-hidden="true"><i></i>INPUT</span>';
-   panel.append(knobsFor(block,R.knobsOf(block)));
-   const power=document.createElement('button');power.type='button';power.className='amp-power';power.setAttribute('aria-label','Encender o apagar amplificador');power.setAttribute('aria-pressed',String(block.on));
-   power.innerHTML=`<span class="rig-amp-jewel${block.on?' on':''}" aria-hidden="true"></span><span class="amp-power-switch" aria-hidden="true">⏻</span><span>${block.on?'ENCENDIDO':'APAGADO'}</span>`;
-   power.onclick=()=>edit(block.on?'Amplificador: apagar':'Amplificador: encender',r=>{blockAt(r).on=!block.on});panel.append(power);amp.append(panel);
-   const info=document.createElement('div');info.className='amp-info';info.innerHTML=`<span>${escapeHtml(m.desc)}</span><span class="amp-cab-badge">GABINETE · ${escapeHtml(cabName)}</span>`;amp.append(info);
-   amp.querySelector('.amp-model-select').onchange=event=>{const kind=event.target.value;edit(`Amplificador: ${R.AMPS[kind].name}`,r=>{const previous=blockAt(r);r.amp=R.makeBlock('amp',kind);r.amp.p={...r.amp.p,...previous.p};r.amp.on=previous.on})};
+   const amp=document.createElement('div');
+   const isCrunch = block.kind === 'crunch';
+   const isSlash = block.kind === 'brit100';
+   const isSupersonic = block.kind === 'supersonic';
+   const isTwin = m.voice === 'twin';
+   const isVox = m.voice === 'vox' || block.kind === 'voxac30' || block.kind === 'voxtb';
+   const isSuperBeatle = block.kind === 'superbeatle';
+   const isOrange = block.kind === 'orange';
+   const isMesa = block.kind === 'cali';
+
+   let skinClass = 'capzule-head';
+   if(isCrunch) skinClass = 'marshall-photo-head marshall-dookie-photo';
+   else if(isSlash) skinClass = 'marshall-photo-head marshall-slash-photo';
+   else if(isSupersonic) skinClass = 'marshall-photo-head fender-supersonic-photo';
+   else if(isTwin) skinClass = 'marshall-photo-head fender-twin-photo';
+   else if(isVox) skinClass = 'vox-ac30-head';
+   else if(isSuperBeatle) skinClass = 'marshall-photo-head vox-superbeatle-photo';
+   else if(isOrange) skinClass = 'marshall-photo-head orange-th100-photo';
+   else if(isMesa) skinClass = 'marshall-photo-head mesa-iicpp-photo';
+
+   amp.className = `rig-amp ${skinClass}${block.on ? '' : ' off'}`;
+   amp.style.setProperty('--panel', m.panel);
+   amp.style.setProperty('--tolex', m.tolex);
+
+   if(isCrunch||isSlash||isSupersonic||isTwin||isSuperBeatle||isOrange||isMesa){
+     const photo=isCrunch?{
+       src:'marshall_dookie_front.png',aspect:2.25,knobY:77.05,
+       knobs:[['presence',40.35],['bass',45.75],['middle',51.15],['treble',56.55],['master',61.95],['gain',67.3]],
+       power:[27.6,77.05,2.5,7],pilot:[35.65,77.05,1.9,4.4],shape:'toggle'
+     }:isSlash?{
+       src:'marshall_slash_front.png',aspect:2.25,knobY:78.85,
+       knobs:[['presence',41.95],['bass',47.4],['middle',52.75],['treble',58.15],['master',63.65],['gain',69.15]],
+       power:[10.9,78.85,3.4,11],pilot:[10.9,78.85,2.4,7.9],shape:'rocker'
+     }:isSupersonic?{
+       src:'fender_supersonic_front.png',aspect:2.25,knobY:28.7,
+       knobs:[['vintageVolume',11.86],['vintageTreble',22.17],['vintageBass',27.43],['gain',37.48],['gain2',42.85],['treble',48.17],['bass',53.54],['middle',58.9],['master',64.27],['reverb',69.64]],
+       power:[93.03,28.95,3.8,8.5],pilot:[93.03,28.95,1.8,4.05],shape:'pilot'
+     }:isSuperBeatle?{
+       src:'vox_super_beatle_front.png',aspect:1376/768,knobY:63.95,
+       knobs:[['gain',12.29],['bass',19.96],['treble',27.47],['reverb',36.20],['tremSpeed',43.85],['tremDepth',51.48],['master',60.09]],
+       extraKnob:67.71,
+       power:[86.1,64.5,4.2,11],pilot:[83.44,78.94,2.7,4.8],shape:'rotary'
+     }:isOrange?{
+       src:'orange_th100_front.png',aspect:2.25,knobY:69.26,
+       knobs:[['gain',39.45],['bass',46.68],['middle',53.91],['treble',61.24],['presence',68.53],['master',75.76]],
+       power:[25.89,69.26,3.7,11],pilot:[81.34,69.26,2.8,6.3],shape:'toggle'
+     }:isMesa?{
+       src:'mesa_iicpp_front.png',aspect:2.25,knobY:30.86,
+       knobs:[['gain',17.38],['treble',23.29],['bass',29.45],['middle',35.57],['master',41.63],['leadDrive',47.69],['leadMaster',53.8]],
+       power:[85.8,30.86,3.5,11],pilot:[88.52,30.86,2.35,5.3],shape:'toggle'
+     }:{
+       src:'fender_twin_reverb_front.png',aspect:2.25,knobY:27.51,
+       knobs:[['gain',15.36],['treble',19.99],['middle',24.72],['bass',29.24],['vibratoVolume',45.19],['vibratoTreble',49.76],['vibratoMiddle',54.44],['vibratoBass',59.01],['reverb',63.48],['speed',68.0],['intensity',72.51]],
+       power:null,pilot:[92.72,27.39,2.15,4.9],shape:'pilot'
+     };
+     amp.style.setProperty('--photo-aspect',photo.aspect);
+       amp.innerHTML=`
+        <div class="photo-amp-wrapper">
+          <img class="photo-amp-image" src="assets/amps/${photo.src}" alt="${escapeHtml(m.name)} · vista frontal" draggable="false">
+          <div class="photo-amp-controls">
+            ${isSupersonic?`<button type="button" class="photo-amp-voice-switch" data-switch="fat" aria-label="Voz Normal / Fat" aria-pressed="${block.p.fat>=0.5}" title="Normal / Fat" style="left:17.07%;top:28.8%;"></button><button type="button" class="photo-amp-voice-switch" data-switch="channel" aria-label="Canal Vintage / Burn" aria-pressed="${block.p.channel>=0.5}" title="Vintage / Burn" style="left:32.48%;top:28.8%;"></button>`:''}
+            ${isSupersonic?`<span class="supersonic-panel-led vintage${block.p.channel<0.5?' lit':''}" style="left:30.78%;top:28.95%;" aria-hidden="true"></span><span class="supersonic-panel-led burn${block.p.channel>=0.5?' lit':''}" style="left:34.24%;top:28.95%;" aria-hidden="true"></span>`:''}
+            ${isTwin?`<button type="button" class="photo-amp-channel-hit" data-switch="channel" data-channel="0" aria-label="Seleccionar canal Normal" aria-pressed="${block.p.channel<0.5}" style="left:8.03%;top:27.4%;"></button><button type="button" class="photo-amp-channel-hit" data-switch="channel" data-channel="1" aria-label="Seleccionar canal Vibrato" aria-pressed="${block.p.channel>=0.5}" style="left:37.75%;top:27.4%;"></button><button type="button" class="photo-amp-bright-hit" data-switch="brightNormal" aria-label="Bright del canal Normal" aria-pressed="${block.p.brightNormal>=0.5}" style="left:33.33%;top:27.4%;"></button><button type="button" class="photo-amp-bright-hit" data-switch="brightVibrato" aria-label="Bright del canal Vibrato" aria-pressed="${block.p.brightVibrato>=0.5}" style="left:76.5%;top:27.4%;"></button>`:''}
+            ${photo.knobs.map(([name,x])=>`<div class="photo-amp-knob" data-knob="${name}" style="left:${x}%;top:${photo.knobY}%;"></div>`).join('')}
+            ${photo.extraKnob?`<span class="photo-amp-static-knob" style="left:${photo.extraKnob}%;top:${photo.knobY}%;" title="Tone-X (circuito del canal Bass)" aria-hidden="true"><i></i></span>`:''}
+            ${isMesa?['eq80','eq240','eq750','eq2200','eq6600'].map((name,index)=>`<label class="mesa-photo-fader" style="left:${[59.97,63.21,66.56,69.86,73.21][index]}%;top:30.0%;"><span>${name.slice(2)}</span><input type="range" min="-12" max="12" step="0.5" value="${block.p[name]}" data-mesa-eq="${name}" aria-label="EQ ${name.slice(2)} Hz"></label>`).join(''):''}
+            ${photo.power?`<button type="button" class="photo-amp-power power-sw ${photo.shape}" aria-label="Encender o apagar ${escapeHtml(m.name)}" aria-pressed="${block.on}" title="Power ON / OFF" style="left:${photo.power[0]}%;top:${photo.power[1]}%;width:${photo.power[2]}%;height:${photo.power[3]}%;"><span aria-hidden="true"></span></button>`:''}
+            ${photo.pilot?`<span class="photo-amp-pilot" aria-hidden="true" style="left:${photo.pilot[0]}%;top:${photo.pilot[1]}%;width:${photo.pilot[2]}%;height:${photo.pilot[3]}%;"></span>`:''}
+          </div>
+        </div>
+        <div class="amp-head-bar">
+          <label class="amp-model-pill">MODELO
+            <select class="amp-model-select" aria-label="Modelo de amplificador">${models.map(([id,v])=>`<option value="${id}"${id===block.kind?' selected':''}>${escapeHtml(v.name)}</option>`).join('')}</select>
+          </label>
+          <span class="amp-cab-pill">GABINETE: ${escapeHtml(cabName)}</span>
+          ${isSupersonic?`<div class="supersonic-channel-controls"><button type="button" data-switch="channel" aria-pressed="${block.p.channel>=0.5}">Canal: ${block.p.channel>=0.5?'Burn':'Vintage'}</button><button type="button" data-switch="fat" aria-pressed="${block.p.fat>=0.5}">Voz: ${block.p.fat>=0.5?'Fat':'Normal'}</button></div>`:''}
+          ${isTwin?`<div class="fender-twin-bar-controls">
+            <button type="button" data-switch="channel" aria-pressed="${block.p.channel>=0.5}">Canal: ${block.p.channel>=0.5?'Vibrato':'Normal'}</button>
+            <button type="button" data-switch="brightNormal" aria-pressed="${block.p.brightNormal>=0.5}">Bright Normal: ${block.p.brightNormal>=0.5?'ON':'OFF'}</button>
+            <button type="button" data-switch="brightVibrato" aria-pressed="${block.p.brightVibrato>=0.5}">Bright Vibrato: ${block.p.brightVibrato>=0.5?'ON':'OFF'}</button>
+            <button type="button" class="amp-toggle-sw power-sw fender-twin-bar-power" aria-label="Encender o apagar ${escapeHtml(m.name)}" aria-pressed="${block.on}" title="Power ON / OFF"><span class="sw-bat ${block.on?'on':'off'}"></span><small>POWER</small></button>
+          </div>`:''}
+        </div>
+        ${isTwin?`<div class="twin-extra-controls"><span>Salida global</span><div data-twin-extra="presence"></div><div data-twin-extra="master"></div></div>`:''}`;
+      for(const button of amp.querySelectorAll('[data-switch]')){
+        const sw=button.dataset.switch;
+        const message=sw==='channel'?'Fender: cambiar canal':sw==='fat'?'Fender: cambiar voz':`Fender: bright ${sw==='brightNormal'?'Normal':'Vibrato'}`;
+        button.onclick=()=>edit(message,rig=>{
+          const p=blockAt(rig).p;
+          p[sw]=button.dataset.channel===undefined?(p[sw]>=0.5?0:1):Number(button.dataset.channel);
+        });
+      }
+     for(const slot of amp.querySelectorAll('.photo-amp-knob')){
+       const def=R.knobsOf(block).find(k=>k.name===slot.dataset.knob);
+       slot.title=def.label;slot.append(knobsFor(block,[def],'photo-knob'));
+     }
+     if(isMesa){
+       for(const slider of amp.querySelectorAll('[data-mesa-eq]')){
+         const name=slider.dataset.mesaEq;
+         slider.oninput=()=>{const rig=rigOf(track());if(!rig)return;blockAt(rig).p[name]=Number(slider.value);rig.preset='';store(rig)};
+         slider.onchange=()=>{const rig=rigOf(track());if(rig)store(rig,`Mesa EQ: ${name.slice(2)} Hz`);renderPresetSelect()};
+       }
+     }
+     if(isTwin){
+       for(const slot of amp.querySelectorAll('[data-twin-extra]')){
+         const def=R.knobsOf(block).find(k=>k.name===slot.dataset.twinExtra);
+         slot.append(knobsFor(block,[def],'small'));
+       }
+     }
+   } else if(isVox){
+     amp.innerHTML = `
+       <div class="vox-cabinet-wrapper">
+         <img src="assets/amps/vox_ac30_clean_plate_v2.png" alt="VOX AC30: panel superior negro con controles color burdeos" class="vox-chassis-img" width="1800" height="726" draggable="false">
+         <div class="vox-controls-overlay">
+           <div class="vox-knob-slot" data-knob="gain" style="left: ${m.channel==='topboost'?28.7:23.7}%; top: 77.7%;" title="${m.channel==='topboost'?'Top Boost':'Normal'} Volume"></div>
+           <button type="button" class="vox-channel-select" style="left: ${m.channel==='topboost'?23.7:28.7}%; top: 77.7%;" title="Cambiar al canal ${m.channel==='topboost'?'Normal':'Top Boost'}" aria-label="Cambiar al canal ${m.channel==='topboost'?'Normal':'Top Boost'}"><i aria-hidden="true"></i></button>
+           <div class="vox-knob-slot" data-knob="treble" style="left: 34.2%; top: 77.7%;" title="Top Boost Treble"></div>
+           <div class="vox-knob-slot" data-knob="bass" style="left: 39.6%; top: 77.7%;" title="Top Boost Bass"></div>
+           <span class="vox-photo-only" style="left: 44.9%; top: 77.7%;" title="Reverb Tone: utiliza un rack de reverb en la cadena" role="img" aria-label="Reverb Tone ilustrado; utiliza un rack de reverb"><i aria-hidden="true"></i></span>
+           <span class="vox-photo-only" style="left: 50.4%; top: 77.7%;" title="Reverb Level: utiliza un rack de reverb en la cadena" role="img" aria-label="Reverb Level ilustrado; utiliza un rack de reverb"><i aria-hidden="true"></i></span>
+           <div class="vox-knob-slot" data-knob="tremSpeed" style="left: 55.9%; top: 77.7%;" title="Tremolo Speed"></div>
+           <div class="vox-knob-slot" data-knob="tremDepth" style="left: 61.4%; top: 77.7%;" title="Tremolo Depth"></div>
+           <div class="vox-knob-slot" data-knob="presence" style="left: 66.8%; top: 77.7%;" title="Master Tone Cut"></div>
+           <div class="vox-knob-slot" data-knob="master" style="left: 72.3%; top: 77.7%;" title="Master Volume"></div>
+           <div class="vox-switch-slot" style="left:82.7%;top:74.5%;">
+             <button type="button" class="amp-toggle-sw power-sw" aria-label="Encender o apagar VOX AC30" aria-pressed="${block.on}" title="Power ON / OFF"><span class="vox-toggle-lever" aria-hidden="true"></span></button>
+           </div>
+           <span class="vox-pilot red" style="left:82.7%;top:83.6%;" aria-hidden="true"></span>
+           <span class="vox-pilot green" style="left:77.8%;top:83.6%;" aria-hidden="true"></span>
+         </div>
+       </div>
+       <div class="amp-head-bar">
+         <label class="amp-model-pill">MODELO
+           <select class="amp-model-select" aria-label="Modelo de amplificador">
+             ${models.map(([id,v])=>`<option value="${id}"${id===block.kind?' selected':''}>${escapeHtml(v.name)}</option>`).join('')}
+           </select>
+         </label>
+         <span class="amp-desc-text">${escapeHtml(m.desc)}</span>
+         <span class="amp-cab-pill">GABINETE: ${escapeHtml(cabName)}</span>
+       </div>
+     `;
+     const allK = R.knobsOf(block);
+     for(const slot of amp.querySelectorAll('.vox-knob-slot')){
+       const def = allK.find(k => k.name === slot.dataset.knob);
+       if(def) slot.append(knobsFor(block, [def], 'vox-knob'));
+     }
+     // Contorno is an extra DSP control, separate from the photographed faceplate.
+     const extra=document.createElement('div');extra.className='vox-extra-controls';
+     extra.append(knobsFor(block,allK.filter(k=>k.name==='middle')));
+     const note=document.createElement('span');note.textContent='Reverb: usa un rack de sala o placa.';
+     extra.append(note);amp.append(extra);
+     amp.querySelector('.vox-channel-select').onclick=()=>{
+       const select=ampModel;
+       select.value=m.channel==='topboost'?'voxac30':'voxtb';select.dispatchEvent(new Event('change'));
+     };
+   } else if(isOrange){
+     amp.innerHTML = `
+       <div class="amp-handle orange-handle" aria-hidden="true"><i></i></div>
+       <div class="orange-rollbars"><i class="bar-l"></i><i class="bar-r"></i></div>
+       <div class="amp-corners orange-corners"><i class="c-tl"></i><i class="c-tr"></i><i class="c-bl"></i><i class="c-br"></i></div>
+       <div class="orange-faceplate">
+         <div class="orange-top-header">
+           <div class="orange-brand-logo"><img src="assets/amps/orange_logo.png" alt="ORANGE" draggable="false"></div>
+           <div class="orange-model-banner">GRAPHIC 120</div>
+           <div class="orange-crest"><img src="assets/amps/orange_crest.png" alt="Orange Crest" draggable="false"></div>
+         </div>
+         <div class="orange-bottom-controls">
+           <div class="orange-switches">
+             <button type="button" class="amp-toggle-sw power-sw" aria-label="Power" title="Power ON / OFF"><span class="sw-bat ${block.on?'on':'off'}"></span><small>POWER</small></button>
+             <span class="amp-jewel amber ${block.on?'on':''}"></span>
+           </div>
+           <div class="amp-knob-mount orange-knobs"></div>
+           <div class="orange-jacks"><span class="amp-jack"><small>INPUT</small><i></i></span></div>
+         </div>
+       </div>
+       <div class="amp-head-bar">
+         <label class="amp-model-pill">MODELO
+           <select class="amp-model-select" aria-label="Modelo de amplificador">
+             ${models.map(([id,v])=>`<option value="${id}"${id===block.kind?' selected':''}>${escapeHtml(v.name)}</option>`).join('')}
+           </select>
+         </label>
+         <span class="amp-desc-text">${escapeHtml(m.desc)}</span>
+         <span class="amp-cab-pill">GABINETE: ${escapeHtml(cabName)}</span>
+       </div>
+     `;
+     amp.querySelector('.amp-knob-mount').append(knobsFor(block, R.knobsOf(block)));
+   } else if(isMesa){
+     amp.innerHTML = `
+       <div class="amp-handle mesa-handle" aria-hidden="true"><i></i></div>
+       <div class="amp-corners mesa-corners"><i class="c-tl"></i><i class="c-tr"></i><i class="c-bl"></i><i class="c-br"></i></div>
+       <div class="mesa-head-face">
+         <div class="mesa-upper-panel">
+           <div class="mesa-jacks">
+             <span class="amp-jack"><small>INPUT</small><i></i></span>
+             <span class="amp-jack"><small>FT SW</small><i></i></span>
+           </div>
+           <div class="amp-knob-mount mesa-knobs"></div>
+           <div class="mesa-graphic-eq">
+             <div class="mesa-eq-faders">
+               <span class="eq-fader f80"><small>80</small><i></i></span>
+               <span class="eq-fader f240"><small>240</small><i></i></span>
+               <span class="eq-fader f750"><small>750</small><i></i></span>
+               <span class="eq-fader f2200"><small>2200</small><i></i></span>
+               <span class="eq-fader f6600"><small>6600</small><i></i></span>
+             </div>
+           </div>
+           <div class="mesa-switches">
+             <button type="button" class="amp-toggle-sw" title="EQ"><span class="sw-bat on"></span><small>EQ</small></button>
+             <button type="button" class="amp-toggle-sw" title="Standby"><span class="sw-bat on"></span><small>STANDBY</small></button>
+             <button type="button" class="amp-toggle-sw power-sw" aria-label="Power" title="Power ON / OFF"><span class="sw-bat ${block.on?'on':'off'}"></span><small>POWER</small></button>
+             <span class="amp-jewel blue ${block.on?'on':''}"></span>
+           </div>
+         </div>
+         <div class="mesa-grille-area">
+           <div class="mesa-wicker-cloth"></div>
+           <div class="mesa-boogie-badge"><img src="assets/amps/mesa_badge.png" alt="MESA/Boogie" draggable="false"></div>
+           <div class="mesa-iic-badge"><img src="assets/amps/mesa_iic_badge.png" alt="IIC++" draggable="false"></div>
+         </div>
+       </div>
+       <div class="amp-head-bar">
+         <label class="amp-model-pill">MODELO
+           <select class="amp-model-select" aria-label="Modelo de amplificador">
+             ${models.map(([id,v])=>`<option value="${id}"${id===block.kind?' selected':''}>${escapeHtml(v.name)}</option>`).join('')}
+           </select>
+         </label>
+         <span class="amp-desc-text">${escapeHtml(m.desc)}</span>
+         <span class="amp-cab-pill">GABINETE: ${escapeHtml(cabName)}</span>
+       </div>
+     `;
+     amp.querySelector('.amp-knob-mount').append(knobsFor(block, R.knobsOf(block)));
+   } else {
+     amp.innerHTML = `
+       <div class="amp-handle" aria-hidden="true"><i></i></div>
+       <div class="rig-amp-top"><span class="amp-series">${escapeHtml(m.name)}</span></div>
+       <div class="rig-amp-grille"><span class="rig-amp-logo">${escapeHtml(m.name.split(' · ')[0])}</span></div>
+       <div class="rig-amp-panel">
+         <div class="amp-knob-mount"></div>
+         <button type="button" class="amp-power power-sw" aria-label="Encender o apagar amplificador" aria-pressed="${String(block.on)}">
+           <span class="rig-amp-jewel${block.on?' on':''}" aria-hidden="true"></span>
+           <span class="amp-power-switch" aria-hidden="true">⏻</span>
+           <span>${block.on?'ENCENDIDO':'APAGADO'}</span>
+         </button>
+       </div>
+       <div class="amp-head-bar">
+         <label class="amp-model-pill">MODELO
+           <select class="amp-model-select" aria-label="Modelo de amplificador">
+             ${models.map(([id,v])=>`<option value="${id}"${id===block.kind?' selected':''}>${escapeHtml(v.name)}</option>`).join('')}
+           </select>
+         </label>
+         <span class="amp-desc-text">${escapeHtml(m.desc)}</span>
+         <span class="amp-cab-pill">GABINETE: ${escapeHtml(cabName)}</span>
+       </div>
+     `;
+     amp.querySelector('.amp-knob-mount').append(knobsFor(block, R.knobsOf(block)));
+   }
+
+   amp.querySelectorAll('.power-sw').forEach(btn=>{
+     btn.onclick=()=>edit(block.on?'Amplificador: apagar':'Amplificador: encender',r=>{blockAt(r).on=!block.on});
+   });
+   const ampModel=amp.querySelector('.amp-model-select');
+   ampModel.onchange=event=>{
+     const kind=event.target.value;
+     edit(`Amplificador: ${R.AMPS[kind].name}`,r=>{
+       const previous=blockAt(r);
+       r.amp=R.makeBlock('amp',kind);
+       r.amp.p={...r.amp.p,...previous.p};
+       r.amp.on=true;if(r.cab)r.cab.on=true;
+     });
+   };
+   if(isVox){
+     const inspector=document.createElement('section');inspector.id='voxInspector';inspector.className='vox-inspector';
+     inspector.setAttribute('aria-label','Ajustes del amplificador VOX');
+     inspector.append(amp.querySelector('.amp-head-bar'),amp.querySelector('.vox-extra-controls'));
+     el('rigCatalog').parentElement.prepend(inspector);
+   }
+   if(isCrunch||isSlash||isSupersonic||isTwin||isSuperBeatle||isOrange||isMesa){
+     const inspector=document.createElement('section');inspector.id='photoAmpInspector';inspector.className='vox-inspector photo-amp-inspector';
+     inspector.setAttribute('aria-label',`Ajustes de ${m.name}`);
+     const description=document.createElement('p');description.className='photo-amp-description';description.textContent=m.desc;
+     inspector.append(amp.querySelector('.amp-head-bar'));
+     if(isTwin) inspector.append(amp.querySelector('.twin-extra-controls'));
+     inspector.append(description);
+     el('rigCatalog').parentElement.prepend(inspector);
+   }
    stage.append(amp);
   }else{
    const cab=document.createElement('div');cab.className=`rig-cab${block.on?'':' off'}`;
@@ -146,20 +482,41 @@ const RigUI=(()=>{
    mic.addEventListener('keydown',event=>{const d={ArrowRight:0.05,ArrowLeft:-0.05}[event.key];if(d===undefined)return;event.preventDefault();event.stopPropagation();setMic(blockAt(rigOf(track())).p.mic+d,true)});
    stage.append(cab);
   }
-  stage.append(footer);
+
  }
 
+ let libraryCategory='',libraryContext='';
  function renderCatalog(rig){
   const list=el('rigCatalog');list.replaceChildren();const current=blockAt(rig);
   const inst=R.INSTRUMENTS[R.instrumentOf(rig)];
+  const context=R.instrumentOf(rig)+':'+sel.slot;
+  if(context!==libraryContext){libraryContext=context;libraryCategory='';el('rigSearch').value=''}
   const title={stomp:inst.amp?'Pedales':'Procesadores',amp:'Amplificadores',cab:'Gabinetes',rack:'Rack'}[sel.slot];el('rigCatTitle').textContent=`${title} · ${inst.name}`;
-  const tile=(kind,name,desc,color,onPick)=>{const b=document.createElement('button');b.type='button';b.className=`rig-tile${current?.kind===kind?' selected':''}`;b.innerHTML=`<span class="rig-tile-art" style="--c:${color}"></span><span><strong>${escapeHtml(name)}</strong>${desc?`<small>${escapeHtml(desc)}</small>`:''}</span>`;b.onclick=onPick;return b};
-  if(sel.slot==='amp')for(const [kind,m] of R.gearFor(R.AMPS,rig.instrument).map(kind=>[kind,R.AMPS[kind]]))list.append(tile(kind,m.name,m.desc,m.panel,()=>edit(`Efectos: ${m.name}`,r=>{r.amp={...r.amp,kind}})));
-  else if(sel.slot==='cab')for(const [kind,c] of R.gearFor(R.CABS,rig.instrument).map(kind=>[kind,R.CABS[kind]]))list.append(tile(kind,c.name,c.desc,'#6d6457',()=>{if(kind==='ir'&&!rig.cab.ir){el('rigIrFile').click();return}edit(`Efectos: ${c.name}`,r=>{r.cab={...r.cab,kind}})}));
+ const tile=(kind,name,desc,color,onPick)=>{const b=document.createElement('button'),brand=sel.slot==='amp'?(AMP_BRANDS[kind]||name.split(' · ')[0]):kind==='bossds1'?'BOSS':'';b.type='button';b.className=`rig-tile${sel.slot==='amp'?' amp-tile':''}${kind==='bossds1'?' ds1-tile':''}${current?.kind===kind?' selected':''}`;b.dataset.category=brand||R.GEAR[kind]?.type||'';b.dataset.search=`${name} ${desc} ${brand} ${R.GEAR[kind]?.type||''} ${GEAR_HINTS[kind]||''}`;b.setAttribute('aria-pressed',String(current?.kind===kind));b.title=(current?'Reemplazar por ':'Añadir ')+name;const art=sel.slot==='amp'&&AMP_PREVIEWS[kind]?`<img src="assets/amps/${AMP_PREVIEWS[kind]}" alt="" draggable="false">`:gearArt(kind,sel.slot);b.innerHTML=`<span class="rig-tile-art" style="--c:${color}">${art}</span><span class="rig-tile-copy">${brand?`<em>${escapeHtml(brand)}</em>`:''}<strong>${escapeHtml(name.replace(/^.*? · /,''))}</strong>${(desc||GEAR_HINTS[kind])?`<small>${escapeHtml(desc||GEAR_HINTS[kind])}</small>`:''}${current?.kind===kind?'<b>EN USO</b>':''}</span>`;b.onclick=onPick;return b};
+  if(sel.slot==='amp')for(const [kind,m] of R.gearFor(R.AMPS,rig.instrument).map(kind=>[kind,R.AMPS[kind]]))list.append(tile(kind,m.name,m.desc,m.panel,()=>edit(`Efectos: ${m.name}`,r=>{r.amp={...r.amp,kind,on:true};if(r.cab)r.cab.on=true})));
+  else if(sel.slot==='cab')for(const [kind,c] of R.gearFor(R.CABS,rig.instrument).map(kind=>[kind,R.CABS[kind]]))list.append(tile(kind,c.name,c.desc,'#6d6457',()=>{if(kind==='ir'&&!rig.cab.ir){el('rigIrFile').click();return}edit(`Efectos: ${c.name}`,r=>{r.cab={...r.cab,kind,on:true}})}));
   else{
    const groups=new Map();for(const kind of inst[sel.slot+'s']){const g=R.GEAR[kind];if(!groups.has(g.type))groups.set(g.type,[]);groups.get(g.type).push([kind,g])}
-   for(const [type,items] of groups){const h=document.createElement('h4');h.textContent=type;list.append(h);for(const [kind,g] of items)list.append(tile(kind,g.name,'',g.color,()=>edit(`Efectos: ${g.name}`,r=>{(sel.slot==='stomp'?r.stomps:r.racks)[sel.index]=R.makeBlock(sel.slot,kind)})))}
+   for(const [type,items] of groups){const h=document.createElement('h4');h.textContent=type;list.append(h);for(const [kind,g] of items)list.append(tile(kind,g.name,'',g.color,()=>edit(`Efectos: ${g.name}`,r=>{(sel.slot==='stomp'?r.stomps:r.racks)[sel.index]=R.makeBlock(sel.slot,kind);if(kind==='bossds1')r.on=true})))}
   }
+  const categories=el('rigCategories');categories.replaceChildren();
+  const types=[...new Set([...list.querySelectorAll('.rig-tile')].map(b=>b.dataset.category).filter(Boolean))];
+  if(!types.includes(libraryCategory))libraryCategory='';
+  categories.hidden=types.length<2;
+  for(const type of ['',...types]){const b=document.createElement('button');b.type='button';b.textContent=type||'Todos';b.dataset.category=type;b.setAttribute('aria-pressed',String(libraryCategory===type));b.onclick=()=>{libraryCategory=type;filterCatalog()};categories.append(b)}
+  filterCatalog();
+ }
+ function filterCatalog(){
+  const list=el('rigCatalog'),query=(el('rigSearch')?.value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  el('rigCategories').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===libraryCategory)));
+  let visible=0;
+  const items=list.querySelectorAll('.rig-tile');
+  for(const item of items){item.hidden=!!(libraryCategory&&item.dataset.category!==libraryCategory)||!item.dataset.search.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query);if(!item.hidden)visible++}
+  for(const heading of list.querySelectorAll('h4')){let next=heading.nextElementSibling,hasMatch=false;while(next&&!next.matches('h4')){if(next.matches('.rig-tile')&&!next.hidden)hasMatch=true;next=next.nextElementSibling}heading.hidden=!hasMatch}
+  let empty=list.querySelector('.rig-library-empty');if(!empty){empty=document.createElement('p');empty.className='rig-library-empty';const message=document.createElement('span');message.textContent='No hay equipos con estos filtros.';const reset=document.createElement('button');reset.type='button';reset.textContent='Limpiar filtros';reset.onclick=()=>{libraryCategory='';el('rigSearch').value='';filterCatalog();el('rigSearch').focus()};empty.append(message,reset);list.append(empty)}empty.hidden=visible>0;
+  empty.querySelector('span').textContent=items.length?'No hay equipos con estos filtros.':sel.slot==='stomp'?'No hay pedales disponibles en el catálogo.':'No hay equipos disponibles en el catálogo.';
+  empty.querySelector('button').hidden=!items.length;
+  el('rigLibraryCount').textContent=String(visible);
  }
 
  function userPresets(){try{return JSON.parse(localStorage.getItem('capzule.rigPresets'))||[]}catch{return []}}
@@ -167,7 +524,8 @@ const RigUI=(()=>{
   const select=el('rigPreset'),rig=rigOf(track());
   const users=userPresets();
   const inst=rig?R.instrumentOf(rig):instrumentOfTrack(),mine=p=>(p.instrument||'guitar')===inst;
-  select.innerHTML=`<option value="">${rig?.preset?'Preset':'Personalizado'}</option><optgroup label="Capzule · ${R.INSTRUMENTS[inst].name}">${R.PRESETS.filter(mine).map(p=>`<option value="b:${p.id}">${escapeHtml(p.name)}</option>`).join('')}</optgroup>${users.some(p=>R.instrumentOf(p.rig)===inst)?`<optgroup label="Mis presets">${users.map((p,i)=>R.instrumentOf(p.rig)===inst?`<option value="u:${i}">${escapeHtml(p.name)}</option>`:'').join('')}</optgroup>`:''}`;
+  const builtins=R.PRESETS.filter(mine);
+  select.innerHTML=`<option value="">${rig?.preset?'Preset':'Personalizado'}</option>${builtins.length?`<optgroup label="Capzule · ${R.INSTRUMENTS[inst].name}">${builtins.map(p=>`<option value="b:${p.id}">${escapeHtml(p.name)}</option>`).join('')}</optgroup>`:''}${users.some(p=>R.instrumentOf(p.rig)===inst)?`<optgroup label="Mis presets">${users.map((p,i)=>R.instrumentOf(p.rig)===inst?`<option value="u:${i}">${escapeHtml(p.name)}</option>`:'').join('')}</optgroup>`:''}`;
   select.value=rig?.preset?(rig.preset.startsWith('u:')?rig.preset:`b:${rig.preset}`):'';
   const note=rig?.preset&&!rig.preset.startsWith('u:')?R.PRESETS.find(p=>p.id===rig.preset)?.note:'';
   el('rigNote').textContent=note||'Arrastra una perilla hacia arriba o abajo (Mayús para ajuste fino). Doble clic vuelve al valor inicial.';
@@ -177,10 +535,10 @@ const RigUI=(()=>{
   el('rigTrack').innerHTML=project.tracks.map((x,i)=>`<option value="${i}">${String(i+1).padStart(2,'0')} · ${escapeHtml(x.name)}</option>`).join('');el('rigTrack').value=String(ui.selTrack);
   if(!t){el('rigStage').innerHTML='<div class="rig-empty"><strong>No hay pistas</strong><span>Agrega una pista para usar los efectos.</span></div>';return}
   const rig=rigOf(t)||{...R.emptyRig(instrumentOfTrack()),on:false},inst=R.instrumentOf(rig);
-  if(!rig.amp&&(sel.slot==='amp'||sel.slot==='cab'))sel={slot:'stomp',index:Math.max(0,rig.stomps.findIndex(Boolean))};
+  if(!rig.amp&&(sel.slot==='amp'||sel.slot==='cab'))sel={slot:'stomp',index:0};
   dialog.style.setProperty('--rg-accent',R.INSTRUMENTS[inst].accent);dialog.dataset.instrument=inst;
   el('rigInstruments').querySelectorAll('button').forEach(b=>{const on=b.dataset.instrument===inst;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
-  el('rigOn').checked=rig.on&&!!t.fx.rig;el('rigBody').classList.toggle('bypassed',!el('rigOn').checked);
+  el('rigOn').checked=rig.on&&!!t.fx.rig;el('rigBody').classList.toggle('bypassed',!el('rigOn').checked);el('rigPowerLabel').textContent=el('rigOn').checked?'Efectos activos':'Sin procesar';el('rigChainStatus').textContent=el('rigOn').checked?'ACTIVA':'BYPASS';
   el('rigListen').classList.toggle('active',!!t.monitor);el('rigListen').textContent=t.monitor?'Escuchando (E)':'Escucharme (E)';
   renderChain(rig);renderStage(rig);renderCatalog(rig);renderPresetSelect();
   if(el('rigStage').querySelector('.rig-vu'))requestAnimationFrame(vuTick);
@@ -315,17 +673,17 @@ const RigUI=(()=>{
   const pen=canvas.getContext('2d');pen.setTransform(ratio,0,0,ratio,0,0);
   const L=26,B=20,pw=w-L-6,ph=h-B-6,x=db=>L+(R.clamp(db,-60,0)+60)/60*pw,y=db=>6+ph-(R.clamp(db,-60,0)+60)/60*ph;
   pen.fillStyle='#0b0f12';pen.fillRect(0,0,w,h);
-  pen.font='9px ui-monospace, Menlo, monospace';pen.fillStyle='#5c6a74';pen.textAlign='right';pen.textBaseline='middle';
+  pen.font='9px Capzule Ubuntu, sans-serif';pen.fillStyle='#5c6a74';pen.textAlign='right';pen.textBaseline='middle';
   for(const db of [-48,-36,-24,-12]){pen.fillStyle='#ffffff0d';pen.fillRect(x(db),6,1,ph);pen.fillRect(L,y(db),pw,1);pen.fillStyle='#5c6a74';pen.fillText(String(db),L-4,y(db));pen.textAlign='center';pen.fillText(String(db),x(db),h-9);pen.textAlign='right'}
   pen.setLineDash([3,3]);pen.strokeStyle='#ffffff26';pen.beginPath();pen.moveTo(x(-60),y(-60));pen.lineTo(x(0),y(0));pen.stroke();pen.setLineDash([]);
   const makeup=(p.auto?R.compMakeupDb(p.threshold,p.ratio):0)+p.makeup,out=db=>R.compCurve(db,p.threshold,p.ratio,p.knee)+makeup;
   pen.fillStyle='#ff4b3a14';pen.fillRect(x(p.threshold),6,x(0)-x(p.threshold),ph);
   pen.strokeStyle='#ff4b3a';pen.lineWidth=1.5;pen.beginPath();pen.moveTo(x(p.threshold),6);pen.lineTo(x(p.threshold),6+ph);pen.stroke();
-  pen.fillStyle='#ff7b6e';pen.textAlign='left';pen.font='600 9px -apple-system, sans-serif';pen.fillText('UMBRAL',Math.min(x(p.threshold)+4,w-44),12);
+  pen.fillStyle='#ff7b6e';pen.textAlign='left';pen.font='600 9px Capzule Ubuntu, sans-serif';pen.fillText('UMBRAL',Math.min(x(p.threshold)+4,w-44),12);
   pen.strokeStyle=getComputedStyle(dialog).getPropertyValue('--rg-accent').trim()||'#7fe0c4';pen.lineWidth=2;pen.beginPath();
   for(let db=-60;db<=0;db+=0.5){const px=x(db),py=y(out(db));db===-60?pen.moveTo(px,py):pen.lineTo(px,py)}pen.stroke();
   if(compMeter.input>-60){const px=x(compMeter.input),py=y(out(compMeter.input));pen.fillStyle='#fff';pen.beginPath();pen.arc(px,py,4,0,Math.PI*2);pen.fill();pen.fillStyle='#ffffff40';pen.beginPath();pen.arc(px,py,8,0,Math.PI*2);pen.fill()}
-  pen.fillStyle='#8b949c';pen.font='600 9px -apple-system, sans-serif';pen.textAlign='left';pen.fillText('ENTRADA →',L+2,h-1.5);
+  pen.fillStyle='#8b949c';pen.font='600 9px Capzule Ubuntu, sans-serif';pen.textAlign='left';pen.fillText('ENTRADA →',L+2,h-1.5);
   pen.save();pen.translate(8,6+ph/2);pen.rotate(-Math.PI/2);pen.textAlign='center';pen.fillText('SALIDA →',0,0);pen.restore();
  }
  // Vúmetro: lee la reducción del compresor seleccionado mientras el panel está abierto.
@@ -339,10 +697,10 @@ const RigUI=(()=>{
   needle.dataset.angle=String(next);needle.setAttribute('transform',`rotate(${next.toFixed(2)} 60 62)`);
  }
  function setup(){
-  if(initialized)return;initialized=true;const dialog=el('rigDialog');setupInstruments();
+  if(initialized)return;initialized=true;const dialog=el('rigDialog');setupInstruments();el('rigSearch').oninput=filterCatalog;
   el('rigClose').onclick=()=>dialog.close();
   el('rigTrack').onchange=()=>{ui.selTrack=Number(el('rigTrack').value);refreshAll();render()};
-  el('rigOn').onchange=()=>{const t=track();if(!t)return;const rig=rigOf(t)||R.emptyRig();rig.on=el('rigOn').checked;store(rig,rig.on?'Efectos encendidos':'Efectos apagados');render()};
+  el('rigOn').onchange=()=>{const t=track();if(!t)return;const rig=rigOf(t)||R.emptyRig(instrumentOfTrack());rig.on=el('rigOn').checked;store(rig,rig.on?'Efectos encendidos':'Efectos apagados');render()};
   el('rigPreset').onchange=()=>{const v=el('rigPreset').value,t=track();if(!v||!t)return;let rig;
    if(v.startsWith('b:'))rig=R.preset(v.slice(2));else{const p=userPresets()[Number(v.slice(2))];if(p)rig={...R.normalize(p.rig),preset:v}}
    if(rig){rig.on=true;store(rig,`Preset: ${el('rigPreset').selectedOptions[0].textContent}`);render()}};
@@ -354,16 +712,16 @@ const RigUI=(()=>{
   // Espacio sigue siendo Play; el resto de atajos del arreglo no se disparan con la ventana abierta.
   el('rigUndo').onclick=()=>undoRedo(false);el('rigRedo').onclick=()=>undoRedo(true);
   // ⌘Z y ⇧⌘Z funcionan con el panel en foco (también al tocar perillas).
-  dialog.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'&&!event.altKey&&!event.target.closest('input[type=text],input:not([type]),textarea')){event.preventDefault();event.stopPropagation();undoRedo(event.shiftKey);return}if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();return}if(event.key===' '&&!event.target.closest('button,input,select,[role=slider],[role=switch]'))return;event.stopPropagation()});
+  dialog.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'&&!event.altKey&&!event.target.closest('input[type=text],input[type=search],input:not([type]),textarea')){event.preventDefault();event.stopPropagation();undoRedo(event.shiftKey);return}if(event.key==='Escape'){if(dialog.querySelector('select:open')){event.stopPropagation();return}event.preventDefault();event.stopPropagation();dialog.close();return}if(event.key===' '&&!event.target.closest('button,input,select,[role=slider],[role=switch]'))return;event.stopPropagation()});
   setupFloating(dialog);new ResizeObserver(fitOpto).observe(el('rigStage'));
  }
  // Panel flotante: no bloquea el arreglo, se mueve arrastrando el encabezado y recuerda posición y tamaño.
  function setupFloating(dialog){
-  const header=dialog.querySelector('.rig-header'),saved=(()=>{try{return JSON.parse(localStorage.getItem('capzule.rigPanel'))||{}}catch{return {}}})();
-  const place=(x,y)=>{const w=dialog.offsetWidth||900,h=dialog.offsetHeight||600;x=clamp(x,8-w+160,window.innerWidth-160);y=clamp(y,8,window.innerHeight-48);dialog.style.left=`${x}px`;dialog.style.top=`${y}px`;return {x,y}};
-  const remember=()=>{try{localStorage.setItem('capzule.rigPanel',JSON.stringify({x:dialog.offsetLeft,y:dialog.offsetTop,w:dialog.offsetWidth,h:dialog.offsetHeight}))}catch{}};
-  if(saved.w)dialog.style.width=`${saved.w}px`;if(saved.h)dialog.style.height=`${saved.h}px`;
-  dialog.dataset.placed=saved.x!=null?'1':'';if(saved.x!=null){dialog.style.left=`${saved.x}px`;dialog.style.top=`${saved.y}px`}
+  const header=dialog.querySelector('.rig-header'),saved=(()=>{try{const value=JSON.parse(localStorage.getItem('capzule.rigPanel'));return value?.layout===2?value:{}}catch{return {}}})();
+  const place=(x,y)=>{const w=dialog.offsetWidth||900,h=dialog.offsetHeight||600;x=clamp(x,16,Math.max(16,window.innerWidth-w-16));y=clamp(y,16,Math.max(16,window.innerHeight-h-16));dialog.style.left=`${x}px`;dialog.style.top=`${y}px`;return {x,y}};
+  const remember=()=>{try{localStorage.setItem('capzule.rigPanel',JSON.stringify({layout:2,x:dialog.offsetLeft,y:dialog.offsetTop,w:dialog.offsetWidth,h:dialog.offsetHeight}))}catch{}};
+  if(Number.isFinite(saved.w))dialog.style.width=`${Math.min(Math.max(saved.w,760),window.innerWidth-32)}px`;if(Number.isFinite(saved.h))dialog.style.height=`${Math.min(Math.max(saved.h,480),window.innerHeight-32)}px`;
+  dialog.dataset.placed=Number.isFinite(saved.x)&&Number.isFinite(saved.y)?'1':'';if(dialog.dataset.placed){dialog.style.left=`${saved.x}px`;dialog.style.top=`${saved.y}px`}
   header.addEventListener('pointerdown',event=>{
    if(event.button!==0||event.target.closest('button,select,input,label,form'))return;
    const start={x:event.clientX,y:event.clientY,left:dialog.offsetLeft,top:dialog.offsetTop};header.setPointerCapture(event.pointerId);dialog.classList.add('dragging');
@@ -374,22 +732,14 @@ const RigUI=(()=>{
   header.addEventListener('dblclick',event=>{if(event.target.closest('button,select,input,label,form'))return;center();remember()});
   new ResizeObserver(()=>{if(dialog.open)remember()}).observe(dialog);
   window.addEventListener('resize',()=>{if(dialog.open)place(dialog.offsetLeft,dialog.offsetTop)});
-  function center(){place((window.innerWidth-dialog.offsetWidth)/2,Math.max(56,(window.innerHeight-dialog.offsetHeight)/2))}
-  dialog.centerPanel=center;
+  function center(){place((window.innerWidth-dialog.offsetWidth)/2,(window.innerHeight-dialog.offsetHeight)/2)}
+  dialog.centerPanel=center;dialog.keepInView=()=>place(dialog.offsetLeft,dialog.offsetTop);
  }
- function open(){setup();const dialog=el('rigDialog');if(!dialog.open){dialog.show();if(!dialog.dataset.placed){dialog.centerPanel();dialog.dataset.placed='1'}}render()}
+ function open(){setup();const dialog=el('rigDialog');if(!dialog.open){dialog.show();if(!dialog.dataset.placed){dialog.centerPanel();dialog.dataset.placed='1'}else dialog.keepInView()}render()}
  // Lleva el panel al primer equipo de la lista que haya en la cadena; si no hay ninguno, agrega «fallback» en el primer
  // espacio libre. Una pista sin efectos recibe la cadena de su sección con amplificador y gabinete apagados.
- function focusKind(kinds,fallback,label){
-  const t=track();if(!t)return false;open();
-  let rig=rigOf(t),index=rig?rig.stomps.findIndex(b=>b&&kinds.includes(b.kind)):-1;
-  if(index<0){
-   if(!rig){rig=R.emptyRig(instrumentOfTrack());if(rig.amp){rig.amp.on=false;rig.cab.on=false}}
-   index=rig.stomps.findIndex(b=>!b);
-   if(index<0){sel={slot:'stomp',index:0};render();status('No queda espacio libre en la cadena: quita un equipo para agregar el compresor',true);return false}
-   rig.stomps[index]=R.makeBlock('stomp',fallback);rig.preset='';store(rig,label);
-  }
-  sel={slot:'stomp',index};render();return true;
+ function focusKind(){
+  status('Los pedales y compresores ya no están disponibles en el catálogo',true);return false;
  }
  function openAmps(){
   const t=track();if(!t){status('Selecciona una pista para abrir los amplificadores',true);return}

@@ -87,7 +87,7 @@ drawEq=function(){
  const pen=canvas.getContext('2d');pen.setTransform(ratio,0,0,ratio,0,0);
  const g=eqGeometry(canvas);
  const bg=pen.createLinearGradient(0,0,0,g.h);bg.addColorStop(0,'#141a20');bg.addColorStop(1,'#0c1014');pen.fillStyle=bg;pen.fillRect(0,0,g.w,g.h);
- pen.font='500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';pen.textBaseline='middle';
+ pen.font='500 9.5px Capzule Ubuntu, sans-serif';pen.textBaseline='middle';
  for(const db of [-12,-6,0,6,12]){const y=Math.round(g.y(db))+0.5;pen.fillStyle=db===0?'#ffffff26':'#ffffff0d';pen.fillRect(g.left,y-0.5,g.pw,1);pen.fillStyle='#6f7d8a';pen.textAlign='right';pen.fillText(db>0?`+${db}`:String(db),g.left-7,y)}
  pen.textAlign='center';
  for(const f of [30,50,100,200,500,1000,2000,5000,10000,20000]){const x=Math.round(g.x(f))+0.5,major=[100,1000,10000].includes(f);pen.fillStyle=major?'#ffffff17':'#ffffff0a';pen.fillRect(x-0.5,g.top,1,g.ph);pen.fillStyle=major?'#8d9aa7':'#5d6873';pen.fillText(f>=1000?`${f/1000}k`:String(f),clamp(x,g.left+8,g.w-14),g.h-10)}
@@ -110,15 +110,15 @@ drawEq=function(){
   eqSkin.nodes.push({band,x,y,enabled});
   pen.beginPath();pen.arc(x,y,hot?8:6,0,Math.PI*2);pen.fillStyle=enabled&&on?EQ_COLORS[band]:'#3a424b';pen.fill();
   pen.lineWidth=hot?2:1.5;pen.strokeStyle=enabled&&on?'#0c1014':'#6b747e';pen.stroke();
-  pen.fillStyle=enabled&&on?'#0c1014':'#9aa3ab';pen.font='700 8.5px -apple-system, BlinkMacSystemFont, sans-serif';pen.textAlign='center';pen.fillText(String(band+1),x,y+0.5);
+  pen.fillStyle=enabled&&on?'#0c1014':'#9aa3ab';pen.font='700 8.5px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText(String(band+1),x,y+0.5);
   if(hot){
    const text=`${channelBandNames[band]} · ${hzText(fx.eqFreq[band])} · ${fmtDb(fx.eq[band])}${band>0&&band<6?` · Q ${fx.eqQ[band].toFixed(1)}`:''}`;
-   pen.font='600 11px -apple-system, BlinkMacSystemFont, sans-serif';const tw=pen.measureText(text).width+16,tx=clamp(x-tw/2,g.left,g.w-tw-4),ty=y>g.top+34?y-30:y+14;
+   pen.font='600 11px Capzule Ubuntu, sans-serif';const tw=pen.measureText(text).width+16,tx=clamp(x-tw/2,g.left,g.w-tw-4),ty=y>g.top+34?y-30:y+14;
    pen.fillStyle='#000000cc';pen.beginPath();pen.roundRect(tx,ty,tw,20,5);pen.fill();pen.strokeStyle=EQ_COLORS[band];pen.lineWidth=1;pen.stroke();
    pen.fillStyle='#eef3f8';pen.textAlign='left';pen.fillText(text,tx+8,ty+10.5);
   }
  }
- if(!on){pen.fillStyle='#ffffff8c';pen.font='600 12px -apple-system, BlinkMacSystemFont, sans-serif';pen.textAlign='center';pen.fillText('Ecualizador apagado',g.left+g.pw/2,g.top+18)}
+ if(!on){pen.fillStyle='#ffffff8c';pen.font='600 12px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText('Ecualizador apagado',g.left+g.pw/2,g.top+18)}
 };
 
 function eqHit(event){

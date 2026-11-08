@@ -4,12 +4,15 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', 'ui');
 const ORIGIN = 'capzule://studio';
-const smoke = process.argv.includes('--desktop-check');
-if (smoke) app.setPath('userData',path.join(app.getPath('temp'),'capzule-desktop-check'));
+const supersonicCheck = process.argv.includes('--supersonic-check');
+const smoke = process.argv.includes('--desktop-check') || supersonicCheck;
+if (smoke) app.setPath('userData',process.env.CAPZULE_DESKTOP_CHECK_DATA||path.join(app.getPath('temp'),'capzule-desktop-check'));
 app.setName('Capzule Desktop');
 protocol.registerSchemesAsPrivileged([{scheme:'capzule', privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 let win, quitting=false, pendingSave=null;
 require('./videolyrics-main.cjs')({ipcMain,dialog,getWindow:()=>win});
+require('./artisan-main.cjs')({ipcMain,getWindow:()=>win,app});
+require('./stems-main.cjs')({ipcMain,getWindow:()=>win,app,dialog});
 function videoName(name){
  const base=path.basename(String(name||'')).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80);
  const file=base||'Capzule Live Session.mp4';
@@ -51,12 +54,14 @@ async function serveKit(rel){
  if(!file.startsWith(dir+path.sep)||!/\.(flac|wav|ogg)$/i.test(file))return new Response('Not found',{status:404});
  try{return new Response(await fs.readFile(file),{headers:{'Content-Type':file.endsWith('.flac')?'audio/flac':file.endsWith('.wav')?'audio/wav':'audio/ogg'}})}catch{return new Response('Not found',{status:404})}
 }
-const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','capture-core.js','capture-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','sfz-core.js','videolyrics-core.js','videolyrics.js','videolyrics.css','capzule-ia.js','capzule-ia.css','live-core.js','live.js','live.css','assets/icon.png','assets/fonts/bebas-neue.woff2','assets/fonts/playfair-display.woff2','assets/fonts/oswald.woff2','assets/fonts/outfit.woff2']);
+const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','supersonic-worklet.js','supersonic-dsp.wasm','ds1-worklet.js','ds1-dsp.wasm','capture-core.js','capture-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','sfz-core.js','videolyrics-core.js','videolyrics.js','videolyrics.css','capzule-ia.js','capzule-ia.css','live-core.js','live.js','live.css','assets/icon.png','assets/fonts/bebas-neue.woff2','assets/fonts/playfair-display.woff2','assets/fonts/oswald.woff2','assets/fonts/outfit.woff2','assets/fonts/ubuntu-bold.ttf','assets/fonts/ubuntu-regular.ttf','assets/fonts/ubuntu-medium.ttf','assets/fonts/ubuntu-light.ttf','breath-core.js','stem-core.js','stems.js','stems.css','typography.css']);
 function contentType(file){
  if(file.endsWith('.js'))return 'text/javascript';
+ if(file.endsWith('.wasm'))return 'application/wasm';
  if(file.endsWith('.css'))return 'text/css';
  if(file.endsWith('.png'))return 'image/png';
  if(file.endsWith('.woff2'))return 'font/woff2';
+ if(file.endsWith('.ttf'))return 'font/ttf';
  return 'text/html';
 }
 app.whenReady().then(async()=>{
@@ -68,8 +73,11 @@ app.whenReady().then(async()=>{
    if(!target)return new Response('No hay destino',{status:409});
    try{const data=Buffer.from(await request.arrayBuffer());if(!data.length||data.length>1024*1024*1024)return new Response('Video vacío o demasiado grande',{status:400});await fs.writeFile(target,data);return new Response(JSON.stringify({path:target}),{headers:{'Content-Type':'application/json'}})}catch(error){return new Response(error.message,{status:500})}
   }
-  if(url.host!=='studio'||!allowed.has(file))return new Response('Not found',{status:404});
-  try{const bytes=await fs.readFile(path.join(ROOT,file));return new Response(bytes,{headers:{'Content-Type':contentType(file),'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; worker-src 'self'; connect-src 'self' blob:; object-src 'none'"}})}catch{return new Response('Not found',{status:404})}
+  // Amp and pedal artwork is restricted to PNG basenames inside the bundled asset directories.
+  const ampAsset=/^assets\/amps\/[a-z0-9_-]+\.png$/.test(file);
+  const pedalAsset=/^assets\/pedals\/[a-z0-9_-]+\.png$/.test(file);
+  if(url.host!=='studio'||(!allowed.has(file)&&!ampAsset&&!pedalAsset))return new Response('Not found',{status:404});
+  try{const bytes=await fs.readFile(path.join(ROOT,file));return new Response(bytes,{headers:{'Content-Type':contentType(file),'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; worker-src 'self'; connect-src 'self' blob:; object-src 'none'"}})}catch{return new Response('Not found',{status:404})}
  });
  const ses=session.defaultSession;
  ses.setPermissionCheckHandler((contents,permission)=>contents?.getURL().startsWith(ORIGIN) && (permission==='speaker-selection' || permission==='display-capture' || permission==='media'));
@@ -97,11 +105,11 @@ app.whenReady().then(async()=>{
  const invoke=code=>win?.webContents.executeJavaScript(code,true).catch(e=>dialog.showErrorBox('Capzule',e.message));
  Menu.setApplicationMenu(Menu.buildFromTemplate([
   {label:'Capzule',submenu:[{role:'about',label:'Acerca de Capzule Desktop'},{type:'separator'},{role:'hide',label:'Ocultar Capzule'},{role:'hideOthers',label:'Ocultar otras'},{type:'separator'},{role:'quit',label:'Salir de Capzule',accelerator:'CmdOrCtrl+Q'}]},
-  {label:'Archivo',submenu:[{label:'Nueva sesión',accelerator:'CmdOrCtrl+N',click:()=>invoke('newProject()')},{label:'Guardar sesión local',accelerator:'CmdOrCtrl+S',click:()=>invoke('saveNow().then(()=>status("Sesión guardada en este Mac"))')},{label:'Importar audio…',accelerator:'CmdOrCtrl+I',click:()=>invoke('document.getElementById("btnImport").click()')},{label:'Exportar mezcla WAV…',accelerator:'CmdOrCtrl+Alt+E',click:()=>invoke('exportMix()')}]},
-  {label:'Edición',submenu:[{label:'Deshacer',accelerator:'CmdOrCtrl+Z',click:()=>invoke('undoRedo(false)')},{label:'Rehacer',accelerator:'CmdOrCtrl+Shift+Z',click:()=>invoke('undoRedo(true)')},{label:'Historial',accelerator:'CmdOrCtrl+Alt+Z',click:()=>invoke('toggleHistory()')},{type:'separator'},{label:'Duplicar pista',accelerator:'CmdOrCtrl+D',click:()=>invoke('duplicateTrack()')},{label:'Corte inteligente',accelerator:'CmdOrCtrl+Shift+T',click:()=>invoke('smartCut()')},{label:'Quitar silencios',accelerator:'CmdOrCtrl+Shift+X',click:()=>invoke('stripSilence()')},{type:'separator'},{role:'cut',label:'Cortar'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>win?.webContents.executeJavaScript('capzuleCopyOrCompressor()',true).then(r=>{if(r==='native')win.webContents.copy()}).catch(()=>win?.webContents.copy())},{role:'paste',label:'Pegar'},{label:'Seleccionar todo / Amplificadores',accelerator:'CmdOrCtrl+A',click:()=>win?.webContents.executeJavaScript('capzuleSelectAllOrAmps()',true).then(r=>{if(r==='native')win?.webContents.selectAll()}).catch(e=>dialog.showErrorBox('Capzule',e.message))}]},
+  {label:'Archivo',submenu:[{label:'Nueva sesión',accelerator:'CmdOrCtrl+N',click:()=>invoke('newProject()')},{label:'Guardar sesión local',accelerator:'CmdOrCtrl+S',click:()=>invoke('saveNow().then(()=>status("Sesión guardada en este Mac"))')},{label:'Importar audio…',accelerator:'CmdOrCtrl+I',click:()=>invoke('document.getElementById("btnImport").click()')},{label:'Separar canción en pistas…',accelerator:'CmdOrCtrl+Shift+S',click:()=>invoke('separateSong()')},{label:'Exportar mezcla WAV…',accelerator:'CmdOrCtrl+Alt+E',click:()=>invoke('exportMix()')}]},
+  {label:'Edición',submenu:[{label:'Deshacer',accelerator:'CmdOrCtrl+Z',click:()=>invoke('undoRedo(false)')},{label:'Rehacer',accelerator:'CmdOrCtrl+Shift+Z',click:()=>invoke('undoRedo(true)')},{label:'Historial',accelerator:'CmdOrCtrl+Alt+Z',click:()=>invoke('toggleHistory()')},{type:'separator'},{label:'Duplicar pista',accelerator:'CmdOrCtrl+D',click:()=>invoke('duplicateTrack()')},{label:'Corte inteligente',accelerator:'CmdOrCtrl+Shift+T',click:()=>invoke('smartCut()')},{label:'Quitar silencios',accelerator:'CmdOrCtrl+Shift+X',click:()=>invoke('stripSilence()')},{label:'Separar respiros',accelerator:'CmdOrCtrl+Shift+B',click:()=>invoke('separateBreaths()')},{type:'separator'},{role:'cut',label:'Cortar'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>win?.webContents.executeJavaScript('capzuleCopyOrCompressor()',true).then(r=>{if(r==='native')win.webContents.copy()}).catch(()=>win?.webContents.copy())},{role:'paste',label:'Pegar'},{label:'Seleccionar todo / Amplificadores',accelerator:'CmdOrCtrl+A',click:()=>win?.webContents.executeJavaScript('capzuleSelectAllOrAmps()',true).then(r=>{if(r==='native')win?.webContents.selectAll()}).catch(e=>dialog.showErrorBox('Capzule',e.message))}]},
   {label:'Ver',submenu:[{label:'Live Session',accelerator:'CmdOrCtrl+Shift+L',click:()=>invoke('LiveSession.toggle()')},{label:'Amplificadores',accelerator:'CmdOrCtrl+A',registerAccelerator:false,click:()=>invoke('RigUI.openAmps()')},{label:'Compresor de la pista',accelerator:'CmdOrCtrl+C',registerAccelerator:false,click:()=>invoke('toggleCompressor()')},{label:'EQ Capzule de la pista',accelerator:'CmdOrCtrl+Shift+Q',click:()=>invoke('toggleEqualizer()')},{label:'Batería',accelerator:'CmdOrCtrl+B',click:()=>invoke('toggleDrums()')},{type:'separator'},{label:'Pedalera',accelerator:'CmdOrCtrl+Shift+P',click:()=>invoke('togglePedalboard()')},{label:'Capa · looper de capas',accelerator:'CmdOrCtrl+L',click:()=>invoke('Capa.open()')},{label:'Mezclador',accelerator:'CmdOrCtrl+M',click:()=>invoke('toggleMixer()')},{label:'Partitura',accelerator:'CmdOrCtrl+P',click:()=>invoke('toggleScore()')},{label:'Efectos',accelerator:'CmdOrCtrl+E',click:()=>invoke('toggleRig()')},{label:'Canal y ecualizador',accelerator:'CmdOrCtrl+Shift+E',click:()=>invoke("openGear('tab-studio-fx',true)")},{label:'Batería',click:()=>invoke("openGear('tab-drums',true)")},{type:'separator'},{label:'Acercar arreglo',click:()=>invoke('zoom(1.25)')},{label:'Alejar arreglo',click:()=>invoke('zoom(0.8)')}]},
   {label:'Audio',submenu:[{label:'Interfaz y entradas…',click:()=>invoke('openDesktopAudio()')}]},
-  {label:'Capzule IA',submenu:[{label:'Videolyrics…',accelerator:'CmdOrCtrl+Shift+V',click:()=>invoke('CapzuleVideo.toggle()')},{label:'Abrir Capzule IA…',accelerator:'CmdOrCtrl+Shift+I',click:()=>invoke('CapzuleIA.toggle()')}]},
+  {label:'ArtisanMusic',submenu:[{label:'Videolyrics…',accelerator:'CmdOrCtrl+Shift+V',click:()=>invoke('CapzuleVideo.toggle()')},{label:'ArtisanMusic…',accelerator:'CmdOrCtrl+Shift+I',click:()=>invoke('CapzuleIA.toggle()')},{label:'Separar canción en pistas…',click:()=>invoke('separateSong()')}]},
   {label:'Ayuda',submenu:[{label:'Atajos y uso',click:()=>invoke("document.getElementById('btnHelp').click()")},{label:'Cargar demo',click:()=>invoke('loadDemo()')}]},
   {label:'Ventana',submenu:[{label:'Minimizar',click:()=>win?.minimize()},{role:'togglefullscreen',label:'Pantalla completa'},{role:'zoom',label:'Ampliar ventana'}]}
  ]));
@@ -113,7 +121,8 @@ app.whenReady().then(async()=>{
   });
   win.on('close',event=>{if(quitting||smoke)return;event.preventDefault();win.webContents.executeJavaScript('desktopShutdown()').then(()=>{quitting=true;win.close()}).catch(error=>dialog.showErrorBox('Conserva la ventana abierta',error.message))});
   win.loadURL(ORIGIN+'/');
-  if(smoke)runChecks(win);
+  if(supersonicCheck)runSupersonicChecks(win);
+  else if(smoke)runChecks(win);
  };
  create();app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length){quitting=false;create()}});
 });
@@ -128,7 +137,7 @@ async function runChecks(window){
     if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode)throw Error('APIs de audio no disponibles');
     const workletContext=new OfflineAudioContext(1,256,48000);await workletContext.audioWorklet.addModule('recorder-worklet.js');
     const node=new AudioWorkletNode(workletContext,'capzule-recorder');node.connect(workletContext.destination);await workletContext.startRendering();
-    const ctx=new OfflineAudioContext(2,4800,48000);const b=ctx.createBuffer(1,4800,48000);for(let i=0;i<b.length;i++)b.getChannelData(0)[i]=Math.sin(i*2*Math.PI*440/48000)*0.1;
+    const ctx=new OfflineAudioContext(2,4800,48000);await rigPrepareProjectAmps(ctx,[project.tracks[0]]);const b=ctx.createBuffer(1,4800,48000);for(let i=0;i<b.length;i++)b.getChannelData(0)[i]=Math.sin(i*2*Math.PI*440/48000)*0.1;
     const strip=buildStrip({ctx,live:false,master:ctx.destination,delayIn:ctx.createGain(),verbIn:ctx.createGain()},project.tracks[0]);
     const source=ctx.createBufferSource();source.buffer=b;source.connect(strip.input);source.start();const rendered=await ctx.startRendering();
     const wav=encodeWav24(rendered);if(wav.size<1000)throw Error('WAV vacío');
@@ -147,7 +156,7 @@ async function runChecks(window){
     resetHistory();const trimBefore=selectedTrack().fx.trim;const trimControl=document.querySelector('[data-channel-param=trim]');trimControl.value=3;trimControl.dispatchEvent(new Event('input'));trimControl.dispatchEvent(new Event('change'));if(selectedTrack().fx.trim!==3)throw Error('Control de ganancia desconectado');undoRedo(false);if(selectedTrack().fx.trim!==trimBefore)throw Error('No se pudo deshacer el nivel');
     selectChannelPage('eq');
     await desktopRoutingCheck();
-    if(document.querySelectorAll('.effect-pedal').length!==5)throw Error('Faltan pedales');if(document.querySelector('.track-header-row').offsetHeight!==document.querySelector('.track-lane-row').offsetHeight)throw Error('Cabeceras y clips desalineados');
+    if(document.querySelectorAll('#pedalCards .fx-card').length!==6||!document.querySelector('.fx-chorus'))throw Error('Faltan pedales');const chorusRatio=await chorusCheck();if(!(chorusRatio>0.05))throw Error('Chorus sin estéreo');if(document.querySelector('.track-header-row').offsetHeight!==document.querySelector('.track-lane-row').offsetHeight)throw Error('Cabeceras y clips desalineados');
     await saveNow();const restored=await restoreSaved();if(!restored)throw Error('Persistencia falló');
     const capaCtx=new OfflineAudioContext(1,9600,48000);await capaCtx.audioWorklet.addModule('capa-worklet.js');const capaTap=new AudioWorkletNode(capaCtx,'capa-tap',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});const capaChunks=[];capaTap.port.onmessage=event=>capaChunks.push(event.data);const capaBuffer=capaCtx.createBuffer(1,9600,48000);const capaData=capaBuffer.getChannelData(0);for(let i=0;i<capaData.length;i++)capaData[i]=Math.sin(i/7)*0.5;const capaSource=capaCtx.createBufferSource();capaSource.buffer=capaBuffer;capaSource.connect(capaTap);capaTap.connect(capaCtx.destination);capaSource.start();await capaCtx.startRendering();await new Promise(resolve=>setTimeout(resolve,150));
     const capaFrames=capaChunks.reduce((sum,chunk)=>sum+chunk.data.length,0);if(capaFrames<8192||capaChunks.some((chunk,i)=>i&&chunk.frame!==capaChunks[i-1].frame+capaChunks[i-1].data.length)||Math.abs(capaChunks[1].data[5]-Math.sin((capaChunks[1].frame+5)/7)*0.5)>1e-6)throw Error('CAPA no captura la entrada en orden');
@@ -236,13 +245,13 @@ async function runChecks(window){
     const editCheck={shortcuts:true,silenceParts:parts.length,smartCutSec:+((cutAt-40)*spb()).toFixed(3),duplicated:true,history:rows.length};
     // Rig: audio real por amplificador, gabinete y gate; un IR propio; y la ventana aplicando un preset.
     const rigRender=async(rigData,withNoise)=>{const c=new OfflineAudioContext(2,48000,48000);await rigPrepare(c);const t=makeTrack('Rig');t.fx.rig=rigData;const st=buildStrip({ctx:c,live:false,master:c.destination,delayIn:c.createGain(),verbIn:c.createGain()},t);const b=c.createBuffer(1,48000,48000),d=b.getChannelData(0);let seed=3;for(let i=0;i<48000;i++){seed=(seed*16807)%2147483647;d[i]=i<19200?Math.sin(i*2*Math.PI*196/48000)*0.3*Math.exp(-i/16000):withNoise?(seed/2147483647-0.5)*2e-4:0}const src=c.createBufferSource();src.buffer=b;src.connect(st.input);src.start();const out=(await c.startRendering()).getChannelData(0);const rms=(a,z)=>Math.sqrt(out.slice(a,z).reduce((x,v)=>x+v*v,0)/(z-a));return {peak:out.reduce((m,v)=>Math.max(m,Math.abs(v)),0),tail:rms(38400,48000),finite:out.every(Number.isFinite)}};
-    const noGate=CapzuleRig.preset('moderno');noGate.racks=[null,null];noGate.cab.p.room=0;noGate.stomps[0]=null;const withGate=CapzuleRig.preset('moderno');withGate.racks=[null,null];withGate.cab.p.room=0;
-    const loud=await rigRender(noGate,true),gated=await rigRender(withGate,true),ballad=await rigRender(CapzuleRig.preset('balada91'),false);
+    const noGate=CapzuleRig.emptyRig('guitar');noGate.racks=[null,null];noGate.cab.p.room=0;const withGate=CapzuleRig.emptyRig('guitar');withGate.racks=[null,null];withGate.cab.p.room=0;withGate.stomps[0]=CapzuleRig.makeBlock('stomp','gate');
+    const loud=await rigRender(noGate,true),gated=await rigRender(withGate,true),ballad=await rigRender(CapzuleRig.preset('bajorock'),false);
     if(!loud.finite||!gated.finite||!ballad.finite||ballad.peak<0.05||ballad.peak>1||loud.peak>1)throw Error('Rig: salida fuera de rango '+JSON.stringify({loud,ballad}));
     if(!(gated.tail<loud.tail/10))throw Error('Rig: la puerta de ruido no cierra '+JSON.stringify({loud:loud.tail,gated:gated.tail}));
     const irBuffer=new AudioBuffer({length:2400,numberOfChannels:1,sampleRate:48000});irBuffer.getChannelData(0)[0]=1;irBuffer.getChannelData(0)[300]=-0.4;buffers.set('b-rig-check',irBuffer);
-    const irRig=CapzuleRig.preset('crunch');irRig.cab={...irRig.cab,kind:'ir',ir:{bufferId:'b-rig-check',name:'check'}};const irOut=await rigRender(irRig,false);buffers.delete('b-rig-check');if(!(irOut.peak>0.05)||!irOut.finite)throw Error('Rig: el IR no suena');
-    delete selectedTrack().fx.rig;openRig();if(document.querySelector('#rigInstruments button.active')?.dataset.instrument!=='voice')throw Error('Efectos no parte en Voz');document.querySelector('#rigInstruments [data-instrument=guitar]').click();const presetSelect=document.getElementById('rigPreset');presetSelect.value='b:thrash88';presetSelect.dispatchEvent(new Event('change'));
+    const irRig=CapzuleRig.emptyRig('guitar');irRig.cab={...irRig.cab,kind:'ir',ir:{bufferId:'b-rig-check',name:'check'}};const irOut=await rigRender(irRig,false);buffers.delete('b-rig-check');if(!(irOut.peak>0.05)||!irOut.finite)throw Error('Rig: el IR no suena');
+    delete selectedTrack().fx.rig;openRig();if(document.querySelector('#rigInstruments button.active')?.dataset.instrument!=='voice')throw Error('Efectos no parte en Voz');document.querySelector('#rigInstruments [data-instrument=guitar]').click();const presetSelect=document.getElementById('rigPreset'),ampSelect=document.querySelector('#rigStage .amp-model-select');ampSelect.value='cali';ampSelect.dispatchEvent(new Event('change'));
     if(selectedTrack().fx.rig?.amp.kind!=='cali'||document.querySelectorAll('#rigChain .rig-node').length!==8||!document.querySelector('#rigStage .rig-knob'))throw Error('Ventana del Rig no aplicó el preset');
     // Secciones por instrumento: la pestaña Voz rearma la cadena sin amplificador, su preset suena y ⌘Z vuelve a la guitarra.
     document.querySelector('#rigInstruments [data-instrument=voice]').click();
@@ -298,4 +307,87 @@ async function runChecks(window){
   }
   result.transportWidths=widths;console.log('CAPZULE_DESKTOP_CHECK',JSON.stringify(result));app.exit(0);
  }catch(error){console.error('CAPZULE_DESKTOP_CHECK_FAILED',error);app.exit(1)}
+}
+
+async function runSupersonicChecks(window){
+ const watchdog=setTimeout(()=>{console.error('CAPZULE_SUPERSONIC_CHECK timeout');app.exit(1)},30000);watchdog.unref();
+ try{
+  await new Promise((resolve,reject)=>{window.webContents.once('did-finish-load',resolve);window.webContents.once('did-fail-load',(_e,code,desc)=>reject(Error(`${code}: ${desc}`)))});
+  console.log('CAPZULE_SUPERSONIC_CHECK: se simulan fallos de carga y exportación para verificar el respaldo');
+  const result=await window.webContents.executeJavaScript(`(async()=>{
+   await desktopReady;
+   const makeRig=changes=>{const rig=CapzuleRig.emptyRig('guitar');rig.amp=CapzuleRig.makeBlock('amp','supersonic',{reverb:0,...changes});rig.cab.on=false;return rig};
+   const render=async(rig,rate=48000)=>{
+    const ctx=new OfflineAudioContext(2,rate/2,rate);
+    await rigPrepare(ctx);await rigPrepareProjectAmps(ctx,[{fx:{rig}}]);
+    const track=makeTrack('Super-Sonic prueba');track.fx.rig=rig;
+    const strip=buildStrip({ctx,live:false,master:ctx.destination,delayIn:ctx.createGain(),verbIn:ctx.createGain()},track);
+    const block=strip.rigBlocks.find(item=>item.block.kind==='supersonic');
+    const cpp=block?.built.input instanceof AudioWorkletNode;
+    const buffer=ctx.createBuffer(1,rate/2,rate),data=buffer.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=0.1*Math.sin(i*2*Math.PI*196/rate);
+    const source=ctx.createBufferSource();source.buffer=buffer;source.connect(strip.input);source.start();
+    const rendered=await ctx.startRendering();await new Promise(resolve=>setTimeout(resolve,0));
+    if(rigSupersonicFailures.has(ctx))throw rigSupersonicFailures.get(ctx);
+    const left=rendered.getChannelData(0),right=rendered.getChannelData(1);
+    const rms=data=>Math.sqrt(data.slice(data.length/2).reduce((sum,value)=>sum+value*value,0)/(data.length/2));
+    return {cpp,level:rms(left),right:rms(right),peak:left.reduce((m,v)=>Math.max(m,Math.abs(v)),0),finite:left.every(Number.isFinite)&&right.every(Number.isFinite)};
+   };
+   const vintage=await render(makeRig({})),burn=await render(makeRig({channel:1})),zero=await render(makeRig({vintageVolume:0}));
+   const bypassRig=makeRig({});bypassRig.amp.on=false;const bypass=await render(bypassRig);
+   const cabinetRig=makeRig({reverb:4});cabinetRig.cab.on=true;const cabinet=await render(cabinetRig);
+   const rate441=await render(makeRig({}),44100),rate96=await render(makeRig({}),96000);
+   if(!vintage.cpp||!burn.cpp||!cabinet.cpp||bypass.cpp||!vintage.finite||!burn.finite||!cabinet.finite||!rate441.finite||!rate96.finite||
+      vintage.peak<0.05||burn.peak<0.05||vintage.peak>1||burn.peak>1||vintage.right<0.02||bypass.level<0.02||
+      cabinet.peak<0.02||zero.peak>0.001||Math.abs(vintage.level-burn.level)<0.002)throw Error('Render de amplificador incorrecto: '+JSON.stringify({vintage,burn,zero,bypass,cabinet,rate441,rate96}));
+
+   const savedA=A,savedTracks=project.tracks,savedDrums=project.drums.on,liveCtx=new AudioContext({latencyHint:'interactive'});
+   let liveReady=false,liveLevel=0,liveMuted=0,liveFallback=false,exportDifference=0,exportError=false;
+   try{
+    const liveTrack=makeTrack('Super-Sonic en vivo');liveTrack.fx.rig=makeRig({});project.tracks=[liveTrack];A=null;
+    A=buildEngine(liveCtx,true);A.master.disconnect(liveCtx.destination);A.metro.disconnect();
+    await rigPrepareSupersonic(liveCtx);await new Promise(resolve=>setTimeout(resolve,0));
+    const strip=A.strips.get(liveTrack.id),block=strip.rigBlocks.find(item=>item.block.kind==='supersonic');
+    liveReady=strip.rigSignature.includes('·cpp')&&block?.built.input instanceof AudioWorkletNode;
+    if(!liveReady)throw Error('El DSP C++ no se activó en vivo');
+    const meter=liveCtx.createAnalyser(),silent=liveCtx.createGain(),source=liveCtx.createOscillator(),gain=liveCtx.createGain();
+    meter.fftSize=1024;silent.gain.value=0;gain.gain.value=0.1;source.frequency.value=196;
+    A.master.connect(meter);meter.connect(silent);silent.connect(liveCtx.destination);source.connect(gain);gain.connect(strip.input);source.start();
+    await liveCtx.resume();await new Promise(resolve=>setTimeout(resolve,180));
+    const samples=new Float32Array(meter.fftSize),level=()=>{meter.getFloatTimeDomainData(samples);return Math.sqrt(samples.reduce((sum,value)=>sum+value*value,0)/samples.length)};
+    liveLevel=level();liveTrack.fx.rig.amp.p.vintageVolume=0;applyStrip(A,strip,liveTrack);await new Promise(resolve=>setTimeout(resolve,180));liveMuted=level();source.stop();
+    if(liveLevel<0.02||liveMuted>liveLevel*0.05)throw Error('Los controles no responden en vivo: '+JSON.stringify({liveLevel,liveMuted}));
+   }finally{await liveCtx.close();A=savedA;project.tracks=savedTracks}
+
+   const failingCtx=new AudioContext({latencyHint:'interactive'}),compiled=rigSupersonicCompilation;
+   try{
+    const failingTrack=makeTrack('Super-Sonic sin módulo');failingTrack.fx.rig=makeRig({});project.tracks=[failingTrack];A=null;
+    rigSupersonicCompilation=Promise.resolve({});A=buildEngine(failingCtx,true);A.master.disconnect(failingCtx.destination);A.metro.disconnect();
+    const deadline=performance.now()+3000;
+    while(!rigSupersonicFailures.has(failingCtx)&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));
+    const strip=A.strips.get(failingTrack.id),block=strip.rigBlocks.find(item=>item.block.kind==='supersonic');
+    liveFallback=rigSupersonicFailures.has(failingCtx)&&block?.built.input instanceof GainNode&&document.getElementById('footerStatusText').textContent.includes('modelo anterior');
+    if(!liveFallback)throw Error('No se informó el respaldo de audio en vivo');
+   }finally{await failingCtx.close();rigSupersonicCompilation=compiled;A=savedA;project.tracks=savedTracks}
+
+   const track=makeTrack('Super-Sonic exportación'),buffer=new AudioBuffer({length:12000,numberOfChannels:1,sampleRate:48000});
+   for(let i=0;i<buffer.length;i++)buffer.getChannelData(0)[i]=0.2*Math.sin(i*2*Math.PI*196/48000);
+   track.fx.rig=makeRig({});track.clips.push({id:'c-ss-check',kind:'audio',bufferId:'b-ss-check',start:0,offset:0,dur:buffer.duration,gainDb:0,muted:false});
+   buffers.set('b-ss-check',buffer);project.tracks=[track];project.drums.on=false;
+   try{
+    const effected=(await renderMix()).getChannelData(0);track.fx.rig.amp.on=false;
+    const dry=(await renderMix()).getChannelData(0);
+    for(let i=0;i<buffer.length;i++)exportDifference+=(effected[i]-dry[i])**2;
+    exportDifference=Math.sqrt(exportDifference/buffer.length);
+    if(!effected.every(Number.isFinite)||exportDifference<0.01)throw Error('La exportación no refleja el amplificador');
+    track.fx.rig.amp.on=true;
+    const compiled=rigSupersonicCompilation;rigSupersonicCompilation=Promise.resolve({});
+    try{await exportMix();exportError=document.getElementById('footerStatusText').textContent.includes('No se pudo exportar')}
+    finally{rigSupersonicCompilation=compiled}
+    if(!exportError)throw Error('No se informó el error de exportación');
+   }finally{project.tracks=savedTracks;project.drums.on=savedDrums;buffers.delete('b-ss-check')}
+   return {vintage,burn,bypass,cabinet,rate441,rate96,liveReady,liveLevel,liveMuted,liveFallback,exportDifference,exportError};
+  })()`,true);
+  console.log('CAPZULE_SUPERSONIC_CHECK',JSON.stringify(result));app.exit(0);
+ }catch(error){console.error('CAPZULE_SUPERSONIC_CHECK_FAILED',error);app.exit(1)}
 }

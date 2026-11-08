@@ -376,3 +376,1538 @@
 @container(min-width:850px){.vox-head .rig-knobs{grid-template-columns:repeat(8,minmax(40px,1fr));gap:9px}}
 
 .capture-controls{display:grid;justify-items:center;gap:10px;margin-top:16px;color:#c5d9e2}.capture-controls p{margin:0;font-size:12px}.vox-head .rig-amp-logo{font-size:34px;letter-spacing:.03em}
+
+/* CAPSULE · Estudio de efectos. Equipos protagonistas, biblioteca y ruta inferior. */
+#rigDialog {
+  --rg-bg: #1b222c;
+  --rg-panel: #202833;
+  --rg-edge: #3a4655;
+  --rg-text: #eaf0f7;
+  --rg-dim: #9eafc2;
+  box-sizing: border-box;
+  width: min(1240px, calc(100vw - 48px));
+  height: min(790px, calc(100dvh - 64px));
+  max-width: calc(100vw - 32px) !important;
+  max-height: calc(100dvh - 32px) !important;
+  min-width: min(760px, calc(100vw - 32px));
+  min-height: 480px;
+  border: 1px solid #46515f;
+  border-radius: 16px;
+  background: var(--rg-bg);
+  color: var(--rg-text);
+  font-family: "Capzule Outfit", -apple-system, sans-serif;
+  box-shadow: 0 28px 80px #0009, 0 6px 20px #0006, inset 0 1px 0 #ffffff0c;
+}
+#rigDialog .rig-header { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 0; background: linear-gradient(125deg, #29323e, #202833); border-bottom: 1px solid #10161e; }
+#rigDialog .rig-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 22px 15px; }
+#rigDialog .rig-heading { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+#rigDialog .rig-heading-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff10; border-radius: 9px; background: #11192377; color: #cad8e8; box-shadow: inset 0 1px 3px #0003; }
+#rigDialog .rig-heading-icon svg { width: 21px; height: 21px; }
+#rigDialog .rig-brand { margin: 0; color: #f1f5fa; font: 650 21px/1.1 "Capzule Outfit", -apple-system, sans-serif; letter-spacing: -.4px; }
+#rigDialog .rig-heading p { margin: 5px 0 0; color: #9faec0; font: 400 10.5px/1.3 "Capzule Outfit", -apple-system, sans-serif; }
+#rigDialog .rig-heading p span { margin-left: 7px; font-size: 8px; font-weight: 650; letter-spacing: 1.3px; color: #b8c8da; }
+#rigDialog .rig-window-actions { display: flex; align-items: center; gap: 10px; }
+#rigDialog .rig-titlebar button { box-sizing: border-box; height: 32px; margin: 0; border: 1px solid #4a5666; border-radius: 7px; background: linear-gradient(#343f4d, #293340); color: #dce7f4; font: 500 11px/1 "Capzule Outfit", -apple-system, sans-serif; }
+#rigDialog .rig-titlebar button:hover { border-color: #7a899c; background: #3a4757; }
+#rigDialog .rig-history { gap: 4px; }
+#rigDialog .rig-history button { display: grid; place-items: center; width: 30px; padding: 0 !important; }
+#rigDialog .rig-titlebar button svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+#rigDialog #rigClose { width: 30px; margin-left: 2px; padding: 0 !important; display: grid; place-items: center; border-color: transparent; border-radius: 7px !important; background: transparent; color: #aebdce; }
+#rigDialog #rigClose:hover { color: #fff; background: #ffffff0c; }
+#rigDialog #rigListen { padding: 0 12px; white-space: nowrap; }
+#rigDialog #rigListen.active { background: #243b36; border-color: #658e7a; color: #c7e6d4; }
+#rigDialog .rig-toolbar-divider { width: 1px; height: 22px; background: #ffffff13; margin: 0 3px; }
+#rigDialog .rig-header .rig-power { display: inline-flex; align-items: center; gap: 7px; font: 500 10.5px/1 "Capzule Outfit", -apple-system, sans-serif; color: #b9c7d6; white-space: nowrap; }
+#rigDialog .rig-power input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#rigDialog .rig-power-switch { position: relative; width: 29px; height: 17px; border-radius: 20px; border: 1px solid #506074; background: #131b25; box-shadow: inset 0 1px 3px #0006; }
+#rigDialog .rig-power-switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: #8e9eb1; box-shadow: 0 1px 2px #0006; transition: transform .15s ease; }
+#rigDialog .rig-power input:checked + .rig-power-switch { background: #35564b; border-color: #7ba38c; }
+#rigDialog .rig-power input:checked + .rig-power-switch::after { transform: translateX(12px); background: #d6efe0; }
+#rigDialog .rig-power input:focus-visible + .rig-power-switch { outline: 2px solid #c5d4e7; outline-offset: 4px; }
+#rigDialog .rig-toolbar { display: flex; align-items: flex-end; gap: 12px; padding: 0 22px 17px; }
+#rigDialog .rig-header label.rig-field { display: flex; flex-direction: column; align-items: stretch; gap: 6px; font: 500 10px/1 "Capzule Outfit", -apple-system, sans-serif; color: #a9b8cb; }
+#rigDialog .rig-field select { width: 190px; max-width: none; height: 33px; padding: 0 10px; border: 1px solid #475568; border-radius: 7px; background: #141c26; color: #e7eef7; font: 500 12px/1 "Capzule Outfit", -apple-system, sans-serif; }
+#rigDialog .rig-preset-field select { width: 245px; }
+#rigDialog #rigSave { display: flex; align-items: center; gap: 7px; height: 33px; padding: 0 11px; border-color: #475568; background: #ffffff04; color: #d0dcec; font: 500 11px/1 "Capzule Outfit", -apple-system, sans-serif; white-space: nowrap; }
+#rigDialog #rigSave svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.1; fill: none; stroke-linejoin: round; }
+#rigDialog #rigSaveForm { margin: 0; flex: 1; min-width: 0; flex-wrap: wrap; gap: 5px; }
+#rigDialog #rigSaveName { box-sizing: border-box; min-width: 0; width: 145px; height: 33px; font: 11px "Capzule Outfit", sans-serif; }
+#rigDialog #rigSaveForm button { min-height: 29px; padding: 4px 8px; font-size: 10px; }
+#rigDialog .rig-instruments { padding: 9px 22px; gap: 6px; background: #1b232e; border-bottom: 1px solid #10161e; }
+#rigDialog .rig-instruments button { top: 0; padding: 7px 14px !important; border: 1px solid transparent !important; border-radius: 7px !important; font: 550 12px "Capzule Outfit", -apple-system, sans-serif; color: #9dacc0; }
+#rigDialog .rig-instruments button.active { border-color: #556477 !important; background: #303c4c !important; color: #f0f5fb; box-shadow: inset 0 1px 0 #ffffff0b, 0 1px 3px #0003; }
+#rigDialog .rig-instruments button.active svg { color: #d5e3f3; }
+#rigDialog .rig-instruments button:hover { background: #ffffff06 !important; color: #f2f6fc; }
+#rigDialog #rigBody { min-height: 0; }
+/* Bypass describe la ruta del audio; la edición y el catálogo siguen siendo legibles. */
+#rigDialog #rigBody.bypassed .rig-chain,
+#rigDialog #rigBody.bypassed .rig-main { opacity: 1; filter: none; }
+#rigDialog .rig-main { display: grid; grid-template-columns: minmax(0, 1fr) 286px; min-height: 0; }
+#rigDialog .rig-stage { justify-content: safe center; padding: 24px; gap: 20px; background: radial-gradient(ellipse at 50% 25%, #2b3644, #19212b 75%); }
+#rigDialog .rig-stage::after { background: repeating-linear-gradient(0deg, #ffffff01 0 1px, transparent 1px 4px); }
+#rigDialog .rig-stage.picking { justify-content: safe center; align-items: center; }
+#rigDialog .rig-catalog { min-width: 0; max-height: none; background: linear-gradient(150deg, #222b37, #1c2430); border-left: 1px solid #10161e; border-top: 0; }
+#rigDialog .rig-library-heading { display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 12px; flex-shrink: 0; }
+#rigDialog .rig-library-heading h3 { margin: 0; font: 600 14px/1.2 "Capzule Outfit", sans-serif; color: #edf3fa; }
+#rigDialog #rigCatTitle { display: block; padding: 0; margin-top: 5px; font: 400 10px/1.3 "Capzule Outfit", sans-serif; text-transform: none; letter-spacing: 0; color: #9cacc0; }
+#rigDialog .rig-library-count { padding: 4px 6px; border-radius: 5px; border: 1px solid #ffffff10; color: #bacbdf; font: 10px/1 ui-monospace, monospace; background: #121c2866; }
+#rigDialog .rig-search { display: flex; align-items: center; gap: 8px; margin: 0 14px 10px; padding: 0 10px; height: 33px; flex-shrink: 0; border: 1px solid #3e4d60; border-radius: 7px; background: #121b26; }
+#rigDialog .rig-search:focus-within { border-color: #aabdd5; outline: 1px solid #aabdd533; }
+#rigDialog .rig-search svg { width: 13px; height: 13px; fill: none; stroke: #91a4bc; stroke-width: 1.3; }
+#rigDialog #rigSearch { min-width: 0; flex: 1; width: 100%; height: 30px; margin: 0; padding: 0; border: 0; outline: none; background: transparent; box-shadow: none; color: #e3edf9; font: 11px "Capzule Outfit", sans-serif; }
+#rigDialog #rigSearch::placeholder { color: #8e9fb5; }
+#rigDialog #rigCatalog { display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 0 14px 16px; }
+#rigDialog #rigCatalog h4 { grid-column: 1 / -1; margin: 12px 1px 3px; color: #9fb0c5; font: 600 9px/1.2 "Capzule Outfit", sans-serif; text-transform: uppercase; letter-spacing: 1px; }
+#rigDialog .rig-tile { position: relative; box-sizing: border-box; display: flex !important; flex-direction: column; justify-content: flex-start; min-width: 0; gap: 6px; padding: 9px 7px 10px !important; border: 1px solid #ffffff08 !important; border-radius: 8px; background: linear-gradient(#ffffff04, #0c142027) !important; text-align: center; }
+#rigDialog .rig-tile:hover { background: #ffffff0b !important; border-color: #667b94 !important; }
+#rigDialog .rig-tile.selected { border-color: #8fa6c1 !important; background: #35435466 !important; box-shadow: inset 0 1px 0 #ffffff0b; }
+#rigDialog .rig-tile.selected::after { content: "✓"; position: absolute; right: 6px; top: 5px; color: #d6e8fc; font-size: 10px; }
+#rigDialog .rig-tile-art { display: flex; align-items: center; justify-content: center; width: 72px; height: 70px; max-width: 100%; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#rigDialog .rig-tile > span:last-child { min-width: 0; width: 100%; }
+#rigDialog .rig-tile strong { font: 500 10.5px/1.3 "Capzule Outfit", sans-serif; color: #dde8f6; overflow-wrap: anywhere; }
+#rigDialog .rig-tile small { display: none; }
+#rigDialog .rig-tile[hidden] { display: none !important; }
+#rigDialog .rig-library-empty { grid-column: 1 / -1; margin: 12px 0; font: 11px/1.6 "Capzule Outfit", sans-serif; color: #a6b6ca; text-align: center; }
+#rigDialog .rig-gear-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 3px #0005); }
+#rigDialog .rig-picker { display: flex; flex-direction: column; width: min(740px, 100%); margin: auto; gap: 12px; }
+#rigDialog .rig-picker-intro { text-align: center; }
+#rigDialog .rig-picker-eyebrow { font-size: 9px; font-weight: 500; color: #adbed2; letter-spacing: 1.5px; text-transform: uppercase; }
+#rigDialog .rig-empty-device { width: 108px; height: 110px; margin: 12px auto 4px; opacity: .9; }
+#rigDialog .rig-picker-intro h3 { margin: 0 0 9px; color: #eef4fb; font: 600 26px/1.15 "Capzule Outfit", sans-serif; letter-spacing: -.5px; }
+#rigDialog .rig-picker-intro p { margin: 0; color: #a9b9cd; font: 400 12px/1.7 "Capzule Outfit", sans-serif; }
+#rigDialog .rig-suggestions-label { margin: 20px 0 0; color: #92a5be; font-size: 8px; font-weight: 550; letter-spacing: 1.2px; text-align: center; }
+#rigDialog .rig-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+#rigDialog .rig-pick { box-sizing: border-box; min-width: 0; min-height: 90px; gap: 10px; padding: 12px !important; border: 1px solid #475569 !important; border-radius: 9px !important; background: linear-gradient(#2c3848, #222e3d) !important; box-shadow: inset 0 1px 0 #ffffff08, 0 3px 8px #0002; }
+#rigDialog .rig-pick:hover { border-color: #99b0ce !important; background: #35475d !important; }
+#rigDialog .rig-pick-art { width: 34px; height: 46px; background: transparent; box-shadow: none; border-radius: 0; }
+#rigDialog .rig-pick > span:last-child { min-width: 0; }
+#rigDialog .rig-pick strong { color: #edf4fd; font: 550 11px/1.3 "Capzule Outfit", sans-serif; }
+#rigDialog .rig-pick small { color: #a6b9d0; font: 400 9.5px/1.4 "Capzule Outfit", sans-serif; margin-top: 5px; }
+#rigDialog .rig-stage-actions { padding: 6px; background: #10192499; border: 1px solid #ffffff0c; border-radius: 8px; }
+#rigDialog .rig-stage-actions button { min-height: 30px; padding: 4px 14px; border-color: transparent; background: #ffffff08; color: #cfdeef; font: 500 11px "Capzule Outfit", sans-serif; }
+#rigDialog .rig-stage-actions button:hover { border-color: #647b96; }
+#rigDialog .rig-routing { flex-shrink: 0; padding: 12px 20px 14px; background: linear-gradient(#1c2531, #161e28); border-top: 1px solid #0c121b; box-shadow: inset 0 1px 0 #ffffff08; }
+#rigDialog .rig-routing-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #a1b3ca; font-size: 8px; font-weight: 550; letter-spacing: 1.2px; }
+#rigDialog #rigChainStatus { font-size: 7px; letter-spacing: .6px; color: #b0d1bd; background: #2e483a80; border: 1px solid #73a08533; border-radius: 4px; padding: 3px 5px; }
+#rigDialog #rigBody.bypassed #rigChainStatus { color: #a5b4c6; background: #ffffff04; border-color: #ffffff13; }
+#rigDialog .rig-routing-heading small { margin-left: auto; color: #879bb5; font-size: 9px; font-weight: 400; letter-spacing: 0; }
+#rigDialog .rig-chain { padding: 2px 1px 7px; background: none; border: 0; gap: 0; overflow-y: hidden; }
+#rigDialog .rig-jack { padding: 0; color: #92a7bf; font: 500 8px/1 ui-monospace, monospace; letter-spacing: 1px; }
+#rigDialog .rig-wire { flex: 1 0 12px; max-width: 35px; height: 1px; background: #586e86; box-shadow: none; }
+#rigDialog .rig-node { box-sizing: border-box; position: relative; flex: 1 0 88px; max-width: 115px; width: 104px; height: 100px; gap: 1px; justify-content: flex-start; padding: 7px !important; background: linear-gradient(#273343, #1d2938) !important; border: 1px solid #46556a !important; border-radius: 8px !important; color: #ccdcee; box-shadow: 0 2px 5px #0003, inset 0 1px 0 #ffffff07; }
+#rigDialog .rig-node.selected { border-color: #aec1d9 !important; box-shadow: 0 0 0 1px #bfd2e428, inset 0 1px 0 #ffffff12; }
+#rigDialog .rig-node.empty { border-style: dashed !important; border-color: #526279 !important; background: #ffffff02 !important; color: #9eafc4; }
+#rigDialog .rig-node.empty.selected { border-color: #a4b8d1 !important; background: #bdcee80b !important; }
+#rigDialog .rig-node-meta { display: flex; width: 100%; gap: 4px; align-items: center; color: #9eafc4; font: 500 5.5px/1.2 "Capzule Outfit", sans-serif; letter-spacing: .4px; white-space: nowrap; }
+#rigDialog .rig-node-meta > span { font: 7px/1 ui-monospace, monospace; color: #d0def0; margin-right: auto; }
+#rigDialog .rig-node-art { display: grid; place-items: center; width: 56px; height: 48px; flex: 0 0 48px; background: transparent; box-shadow: none; }
+#rigDialog .rig-slot-plus { font: 300 26px/1 "Capzule Outfit", sans-serif; color: #8da1bb; }
+#rigDialog .rig-node-name { width: 100%; color: inherit; font: 500 9px/1.2 "Capzule Outfit", sans-serif !important; -webkit-line-clamp: 2; }
+#rigDialog .rig-led { width: 6px; height: 6px; top: 22px; right: 6px; border: 1px solid #4d5b6c; background: #15202b; box-shadow: none; }
+#rigDialog .rig-led.on { border-color: #9ac4ac; background: #a5d4b9; box-shadow: 0 0 5px #a5d4b933; }
+#rigDialog .rig-node-remove { top: 2px; left: 2px; width: 14px; height: 14px; font-size: 10px; border-radius: 4px; background: #384354; color: #ffb9bf; }
+#rigDialog .rig-footer { padding: 10px 20px; gap: 25px; background: #1a222d; border-top: 1px solid #ffffff08; color: #8e9fb6; font: 400 9px/1.4 "Capzule Outfit", sans-serif; }
+#rigDialog #rigNote { font-size: 9px; color: #adbed3; }
+#rigDialog .rig-footer > span { max-width: 34%; }
+#rigDialog :is(button, select, input):focus-visible { outline: 2px solid #b5c9e3; outline-offset: 3px; }
+#rigDialog #rigSearch:focus-visible { outline: none; }
+@media(max-width: 1100px) {
+  #rigDialog .rig-main { grid-template-columns: minmax(0, 1fr) 245px; }
+  #rigDialog .rig-titlebar { padding: 14px 18px 12px; gap: 12px; }
+  #rigDialog .rig-window-actions { gap: 7px; }
+  #rigDialog .rig-toolbar { padding: 0 18px 14px; flex-wrap: wrap; gap: 10px; }
+  #rigDialog .rig-toolbar #rigSaveForm { flex: 1 1 100%; }
+  #rigDialog .rig-stage { padding: 18px; }
+  #rigDialog .rig-picker-grid { grid-template-columns: 1fr; }
+  #rigDialog .rig-pick { min-height: 58px; padding: 7px 12px !important; }
+  #rigDialog .rig-pick-art { width: 32px; height: 36px; }
+  #rigDialog .rig-pick small { margin-top: 3px; }
+  #rigDialog .rig-empty-device { width: 74px; height: 68px; margin: 8px auto 2px; }
+  #rigDialog .rig-picker-intro h3 { font-size: 23px; }
+  #rigDialog .rig-suggestions-label { margin-top: 6px; }
+  #rigDialog .rig-routing { padding: 10px 16px 9px; }
+  #rigDialog .rig-node { max-width: 105px; height: 88px; flex-basis: 78px; padding: 6px !important; }
+  #rigDialog .rig-node-art { height: 38px; flex-basis: 38px; }
+  #rigDialog .rig-node-meta { font-size: 5px; letter-spacing: 0; }
+  #rigDialog .rig-footer { gap: 16px; font-size: 8.5px; padding: 9px 16px; }
+  #rigDialog #rigNote { font-size: 8.5px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  #rigDialog .rig-power-switch::after { transition: none; }
+}
+/* En ventanas bajas, reserva más superficie para el equipo y sus controles. */
+@media(max-height: 720px) {
+  #rigDialog .rig-titlebar { padding: 10px 18px; }
+  #rigDialog .rig-heading-icon { width: 30px; height: 30px; }
+  #rigDialog .rig-brand { font-size: 18px; }
+  #rigDialog .rig-heading p { display: none; }
+  #rigDialog .rig-toolbar { padding-bottom: 12px; }
+  #rigDialog .rig-header label.rig-field { flex-direction: row; align-items: center; gap: 8px; }
+  #rigDialog .rig-field select { height: 30px; }
+  #rigDialog #rigSave { height: 30px; }
+  #rigDialog .rig-instruments { padding-top: 6px; padding-bottom: 6px; }
+  #rigDialog .rig-routing { padding-top: 8px; padding-bottom: 6px; }
+  #rigDialog .rig-routing-heading { margin-bottom: 7px; }
+  #rigDialog .rig-node { height: 74px; padding: 5px 6px !important; }
+  #rigDialog .rig-node-art { flex-basis: 28px; height: 28px; }
+  #rigDialog .rig-footer { padding-top: 7px; padding-bottom: 7px; }
+  #rigDialog .rig-picker-intro p { font-size: 11px; }
+  #rigDialog .rig-empty-device { width: 66px; height: 55px; }
+}
+#rigDialog .rig-node:focus-within .rig-node-remove { opacity: 1; }
+
+/* Jerarquía de edición: contexto y acciones fijos, equipo desplazable. */
+#rigDialog .rig-workspace { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; background:#19212b; }
+#rigDialog .rig-editor-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; flex-shrink:0; border-bottom:1px solid #ffffff08; background:#1d2631; }
+#rigDialog #rigSelectionSlot { display:block; color:#9aadc3; font-size:9px; letter-spacing:1px; }
+#rigDialog #rigSelectionName { margin:4px 0 0; font-size:14px; font-weight:550; color:#e5edf7; }
+#rigDialog .rig-stage { flex:1; min-height:0; padding:20px; }
+#rigDialog .rig-stage-actions { display:flex; gap:5px; padding:0; border:0; background:none; }
+#rigDialog .rig-stage-actions button { white-space:nowrap; border:1px solid #445366; }
+#rigDialog .rig-stage-actions button[aria-pressed="true"] { color:#c5e2d1; background:#293d36; border-color:#52715f; }
+#rigDialog .rig-stage-actions button:last-child:not([aria-pressed]):hover { color:#f2bac0; border-color:#98626a; }
+#rigDialog .rig-library-hint { flex-shrink:0; margin:0 16px 12px; font-size:10px; line-height:1.5; color:#a8b7ca; }
+#rigDialog #rigCatalog { grid-template-columns:minmax(0,1fr); gap:5px; }
+#rigDialog .rig-tile { flex-direction:row; align-items:center; gap:12px; padding:8px 10px !important; text-align:left; min-height:62px; }
+#rigDialog .rig-tile-art { flex:0 0 42px; width:42px; height:44px; }
+#rigDialog .rig-tile strong { font-size:11px; padding-right:8px; }
+#rigDialog .rig-tile small { display:block; margin-top:4px; color:#9fafc4; font-size:9.5px; line-height:1.35; }
+#rigDialog .rig-tile.selected::after { right:7px; top:8px; }
+#rigDialog .rig-titlebar { padding-top:12px; padding-bottom:12px; }
+#rigDialog .rig-heading p { display:none; }
+#rigDialog .rig-toolbar { padding-bottom:12px; }
+#rigDialog .rig-header label.rig-field { flex-direction:row; align-items:center; gap:9px; font-size:11px; }
+#rigDialog .rig-instruments { padding-top:7px; padding-bottom:7px; }
+#rigDialog .rig-node-meta { font-size:7px; letter-spacing:0; }
+#rigDialog .rig-node-meta > span { font-size:9px; }
+#rigDialog .rig-node-name { font-size:10px !important; }
+#rigDialog .rig-routing-heading { font-size:9px; }
+#rigDialog .rig-footer > span { display:none; }
+#rigDialog #rigNote { font-size:10px; }
+@media(max-height:720px) {
+ #rigDialog .rig-editor-bar { padding:8px 16px; }
+ #rigDialog #rigSelectionName { font-size:12px; }
+ #rigDialog .rig-library-heading { padding-top:12px; }
+}
+
+/* Biblioteca: filtros locales y recuperación explícita de búsquedas vacías. */
+#rigDialog .rig-categories { display:flex; flex-wrap:wrap; gap:5px; flex-shrink:0; padding:0 14px 12px; }
+#rigDialog .rig-categories[hidden] { display:none; }
+#rigDialog .rig-categories button { padding:5px 8px; font-size:10px; border-radius:5px; border-color:transparent; background:#ffffff04; color:#a8b8ca; }
+#rigDialog .rig-categories button[aria-pressed="true"] { color:#edf3fa; border-color:#60748b; background:#334153; }
+#rigDialog .rig-categories button:hover { background:#3a4757; color:#f0f5fb; }
+#rigDialog .rig-library-empty span { display:block; margin-bottom:10px; }
+#rigDialog .rig-library-empty button { font-size:11px; border-color:#60748b; }
+#rigDialog .rig-tile { transition:border-color .12s ease, background-color .12s ease; }
+#rigDialog .rig-node:hover { border-color:#8299b5 !important; }
+@media(prefers-reduced-motion:reduce) { #rigDialog .rig-tile { transition:none; } }
+
+/* Más superficie para editar y bienvenida compacta que aprovecha el ancho. */
+#rigDialog { width:min(1480px,calc(100vw - 48px)); height:min(920px,calc(100dvh - 48px)); }
+#rigDialog .rig-stage.picking { container-type:inline-size; padding:24px 28px; }
+#rigDialog .rig-picker { flex:0 0 auto; width:min(800px,100%); gap:14px; margin:auto; }
+#rigDialog .rig-picker-intro { display:grid; grid-template-columns:100px minmax(0,1fr); align-items:center; column-gap:24px; text-align:left; }
+#rigDialog .rig-picker-eyebrow { display:none; }
+#rigDialog .rig-empty-device { grid-column:1; grid-row:1 / 3; width:100px; height:100px; margin:0; }
+#rigDialog .rig-picker-intro h3 { grid-column:2; align-self:end; margin:0 0 8px; font-size:28px; }
+#rigDialog .rig-picker-intro p { grid-column:2; align-self:start; font-size:12px; line-height:1.5; }
+#rigDialog .rig-suggestions-label { margin:4px 0 0; text-align:left; font-size:9px; }
+#rigDialog .rig-picker-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+#rigDialog .rig-pick { min-height:84px; padding:12px !important; }
+#rigDialog .rig-pick-art { flex-shrink:0; width:30px; height:40px; }
+#rigDialog .rig-routing { padding-top:9px; padding-bottom:9px; }
+#rigDialog .rig-node { height:88px; }
+#rigDialog .rig-node-art { height:36px; flex-basis:36px; }
+@container(max-width:580px) {
+ #rigDialog .rig-picker-intro { grid-template-columns:64px minmax(0,1fr); column-gap:16px; }
+ #rigDialog .rig-empty-device { width:64px; height:64px; }
+ #rigDialog .rig-picker-intro h3 { font-size:23px; }
+ #rigDialog .rig-pick { flex-direction:column; align-items:flex-start; gap:6px; padding:9px !important; }
+ #rigDialog .rig-pick-art { display:none; }
+}
+@media(max-height:720px) {
+ #rigDialog .rig-stage.picking { padding:12px 20px; }
+ #rigDialog .rig-picker { gap:9px; }
+ #rigDialog .rig-empty-device { width:64px; height:64px; justify-self:center; }
+ #rigDialog .rig-picker-intro h3 { font-size:23px; margin-bottom:5px; }
+ #rigDialog .rig-pick { min-height:65px; padding:8px !important; }
+ #rigDialog .rig-routing { padding-top:7px; padding-bottom:6px; }
+ #rigDialog .rig-node { height:70px; }
+ #rigDialog .rig-node-art { height:24px; flex-basis:24px; }
+}
+
+/* Amplificadores y Pedales Ultrarrealistas */
+#rigDialog .rig-stage:has(.rig-amp) { padding: 14px 20px 10px; justify-content: safe center; }
+#rigDialog .rig-amp {
+  position: relative;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: min(880px, 100%);
+  border-radius: 14px;
+  overflow: visible;
+  box-shadow: 0 24px 50px rgba(0,0,0,0.85), 0 6px 14px rgba(0,0,0,0.6);
+  user-select: none;
+}
+#rigDialog .rig-amp.off { filter: brightness(0.72) saturate(0.65); }
+
+/* Asa superior */
+#rigDialog .amp-handle {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140px;
+  height: 18px;
+  background: linear-gradient(180deg, #2b2b2b 0%, #151515 50%, #080808 100%);
+  border-radius: 6px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.7), inset 0 1px 1px rgba(255,255,255,0.25);
+  z-index: 10;
+}
+#rigDialog .amp-handle::before, #rigDialog .amp-handle::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  width: 20px;
+  height: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #b8c0c8 45%, #606870 100%);
+  border-radius: 3px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+#rigDialog .amp-handle::before { left: -8px; }
+#rigDialog .amp-handle::after { right: -8px; }
+
+/* Barra inferior del cabezal */
+#rigDialog .amp-head-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #0f141a;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  border-radius: 0 0 12px 12px;
+  font-size: 10px;
+  color: #8fa0b5;
+}
+#rigDialog .amp-model-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #dbe4ee;
+}
+#rigDialog .amp-model-select {
+  height: 24px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #19222c;
+  border: 1px solid #3d4f63;
+  color: #f0f4f8;
+  font-size: 11px;
+  font-weight: 600;
+}
+#rigDialog .amp-desc-text {
+  flex: 1;
+  text-align: center;
+  font-size: 10.5px;
+  color: #7e8f9f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#rigDialog .amp-cab-pill {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 9px;
+  color: #e5a95d;
+  background: rgba(229,169,93,0.1);
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(229,169,93,0.25);
+}
+
+/* Switches de palanca cromados */
+#rigDialog .amp-toggle-sw {
+  background: none;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+#rigDialog .amp-toggle-sw .sw-bat {
+  display: block;
+  width: 14px;
+  height: 18px;
+  position: relative;
+  background: radial-gradient(circle at 50% 30%, #ffffff 0%, #a8b4be 50%, #444c54 100%);
+  border-radius: 50%;
+  box-shadow: 0 3px 5px rgba(0,0,0,0.6), inset 0 1px 1px #fff;
+  transition: transform 0.12s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+#rigDialog .amp-toggle-sw .sw-bat.on {
+  transform: translateY(-3px) scaleY(1.08);
+}
+#rigDialog .amp-toggle-sw .sw-bat.off {
+  transform: translateY(3px) scaleY(0.92);
+  filter: brightness(0.7);
+}
+#rigDialog .amp-toggle-sw small {
+  font: 700 7px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.05em;
+  color: #2b2518;
+}
+
+/* Luces joya */
+#rigDialog .amp-jewel {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #a8b2bc;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.7), inset 0 1px 2px rgba(0,0,0,0.8);
+  position: relative;
+}
+#rigDialog .amp-jewel.red { background: radial-gradient(circle at 40% 35%, #ff4b3a, #7a0c06 80%); }
+#rigDialog .amp-jewel.red.on {
+  background: radial-gradient(circle at 45% 35%, #ffffff 0%, #ff523b 40%, #c41208 85%);
+  box-shadow: 0 0 14px #ff3820, 0 0 28px rgba(255,40,20,0.6), inset 0 1px 2px #fff;
+}
+#rigDialog .amp-jewel.amber { background: radial-gradient(circle at 40% 35%, #ffb43a, #824705 80%); }
+#rigDialog .amp-jewel.amber.on {
+  background: radial-gradient(circle at 45% 35%, #ffffff 0%, #ffbd42 40%, #d46f04 85%);
+  box-shadow: 0 0 14px #ffaa22, 0 0 28px rgba(255,160,20,0.6), inset 0 1px 2px #fff;
+}
+#rigDialog .amp-jewel.blue { background: radial-gradient(circle at 40% 35%, #3ab4ff, #063c78 80%); }
+#rigDialog .amp-jewel.blue.on {
+  background: radial-gradient(circle at 45% 35%, #ffffff 0%, #47c4ff 40%, #006ce6 85%);
+  box-shadow: 0 0 14px #22b5ff, 0 0 28px rgba(34,180,255,0.7), inset 0 1px 2px #fff;
+}
+
+/* Conectores Jack */
+#rigDialog .amp-jack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+#rigDialog .amp-jack i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0a0a0a 0%, #1a1a1a 45%, #adb6c0 50%, #404850 100%);
+  border: 1px solid #202428;
+  box-shadow: 0 2px 3px rgba(0,0,0,0.5);
+}
+#rigDialog .amp-jack small {
+  font: 700 7px ui-monospace, Menlo, monospace;
+  color: #383020;
+}
+
+/* ==========================================================================
+   MARSHALL DOOKIE 1959 / BJA
+   ========================================================================== */
+#rigDialog .marshall-dookie-head {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(255,255,255,0.18) 0%, transparent 60%),
+    repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.06) 0, rgba(0,0,0,0.06) 1px, transparent 1px, transparent 3px),
+    linear-gradient(135deg, #a4d3e5 0%, #87bcd0 45%, #6ca5ba 100%);
+  border: 4px solid #4a7788;
+  border-radius: 16px;
+  padding: 18px 24px 14px;
+}
+#rigDialog .marshall-dookie-head .amp-inner-baffle {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255,255,255,0.14) 0%, transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #96c7da 0%, #82b6ca 60%, #6fa6bb 100%);
+  border-radius: 10px;
+  padding: 12px 14px 10px;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.35), 0 1px 2px rgba(255,255,255,0.4);
+}
+#rigDialog .marshall-dookie-head .amp-piping-outer {
+  position: absolute;
+  inset: 4px;
+  border: 2.5px solid #ffffff;
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow: 0 0 3px rgba(0,0,0,0.3), inset 0 0 2px rgba(0,0,0,0.25);
+}
+#rigDialog .marshall-dookie-head .amp-piping-mid {
+  position: absolute;
+  top: 52%;
+  left: 6px;
+  right: 6px;
+  height: 2.5px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+  pointer-events: none;
+}
+#rigDialog .marshall-dookie-head .dookie-badge {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  z-index: 5;
+}
+#rigDialog .marshall-dookie-head .dookie-badge img {
+  height: 30px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+#rigDialog .marshall-dookie-head .amp-brand-logo.marshall-script {
+  text-align: center;
+  margin: 6px 0 14px;
+  position: relative;
+  z-index: 4;
+}
+#rigDialog .marshall-dookie-head .amp-brand-logo.marshall-script img {
+  height: 64px;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,0.65)) drop-shadow(0 1px 1px rgba(255,255,255,0.8));
+}
+#rigDialog .marshall-dookie-head .amp-lower-recess {
+  position: relative;
+  z-index: 6;
+  border-radius: 8px 8px 6px 6px;
+  overflow: hidden;
+  box-shadow: 0 -1px 0 #fff8, 0 4px 12px rgba(0,0,0,0.6);
+  border: 2px solid #ffffff;
+}
+#rigDialog .marshall-dookie-head .dookie-faceplate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #f0dea0 0%, #d8be72 50%, #b89c4d 100%);
+  box-shadow: inset 0 2px 2px rgba(255,255,255,0.6), inset 0 -2px 3px rgba(0,0,0,0.35);
+}
+#rigDialog .marshall-dookie-head .dookie-bja-logo {
+  font: 900 13px -apple-system, sans-serif;
+  letter-spacing: 0.08em;
+  color: #1a150b;
+}
+#rigDialog .marshall-dookie-head .amp-switches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#rigDialog .marshall-dookie-head .amp-knob-mount {
+  flex: 1;
+  display: flex;
+  justify-content: space-around;
+}
+#rigDialog .marshall-dookie-head .amp-stacked-jacks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Perillas Marshall Plexi con tapa de aluminio torneado */
+#rigDialog .marshall-dookie-head .rig-knob-dial {
+  --size: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #f6f0db 0%, #d8c285 45%, #181818 50%, #0d0d0d 100%);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.5);
+}
+#rigDialog .marshall-dookie-head .rig-knob-dial i {
+  background: conic-gradient(from 0deg, #e8dcb8, #ffffff 25%, #c8b47e 50%, #ffffff 75%, #e8dcb8 100%) !important;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #a48c48;
+}
+#rigDialog .marshall-dookie-head .rig-knob-label {
+  font: 800 8px ui-monospace, Menlo, monospace;
+  letter-spacing: 0.06em;
+  color: #241c0e;
+}
+/* Rotulados rojos para Master y Gain en Dookie */
+#rigDialog .marshall-dookie-head .rig-knob:has([aria-label*="Master"]),
+#rigDialog .marshall-dookie-head .rig-knob:has([aria-label*="Gain"]) {
+  position: relative;
+}
+#rigDialog .marshall-dookie-head .rig-knob:has([aria-label*="Master"]) .rig-knob-label,
+#rigDialog .marshall-dookie-head .rig-knob:has([aria-label*="Gain"]) .rig-knob-label {
+  background: #c61a12;
+  color: #ffffff;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+
+/* ==========================================================================
+   MARSHALL JCM SLASH 2555
+   ========================================================================== */
+#rigDialog .marshall-slash-head {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 4px),
+    linear-gradient(135deg, #242424 0%, #141414 60%, #080808 100%);
+  border: 4px solid #111;
+  border-radius: 16px;
+  padding: 18px 24px 14px;
+}
+#rigDialog .marshall-slash-head .amp-inner-baffle {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+}
+#rigDialog .marshall-slash-head .slash-basketweave {
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.8) 0 2px, transparent 2px 4px),
+    #181818;
+  padding: 18px 0;
+  text-align: center;
+  border-bottom: 2px solid #ffffff;
+}
+#rigDialog .marshall-slash-head .amp-brand-logo.marshall-white img {
+  height: 60px;
+  filter: drop-shadow(0 3px 6px #000);
+}
+#rigDialog .marshall-slash-head .slash-faceplate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #ecd692 0%, #cca94f 50%, #a8852c 100%);
+}
+#rigDialog .marshall-slash-head .slash-rockers {
+  display: flex;
+  gap: 6px;
+}
+#rigDialog .amp-rocker-sw {
+  width: 22px;
+  height: 28px;
+  border-radius: 3px;
+  border: 1px solid #111;
+  cursor: pointer;
+  background: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 6px -apple-system, sans-serif;
+  color: #fff;
+  padding: 0;
+}
+#rigDialog .amp-rocker-sw.red.on {
+  background: #ff2a1a;
+  box-shadow: 0 0 10px #ff2a1a, inset 0 1px 2px #fff;
+}
+#rigDialog .marshall-slash-head .slash-badge img {
+  height: 38px;
+  display: block;
+}
+#rigDialog .marshall-slash-head .slash-signatures img {
+  height: 32px;
+  display: block;
+  opacity: 0.9;
+}
+
+/* ==========================================================================
+   VOX AC30 PHOTOREALISTIC TOP CABINET
+   ========================================================================== */
+#rigDialog .rig-stage:has(:is(.vox-ac30-head,.marshall-photo-head)) { container-type: size; }
+#rigDialog .vox-ac30-head {
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+  display: flex; flex-direction: column; width: min(1100px, 100%, max(260px, calc((100cqh - 90px) * 1800 / 726)));
+}
+#rigDialog .vox-cabinet-wrapper {
+  position: relative; width: 100%; aspect-ratio: 1800 / 726;
+  container-type: inline-size;
+  filter: drop-shadow(0 14px 20px #0009);
+}
+#rigDialog .vox-chassis-img {
+  width: 100%; height: auto; display: block; user-select: none; pointer-events: none;
+}
+#rigDialog .vox-controls-overlay { position: absolute; inset: 0; pointer-events: none; }
+#rigDialog .vox-knob-slot,
+#rigDialog .vox-channel-select,
+#rigDialog .vox-photo-only {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: auto;
+  width: 4.4%; height: 14%; display: flex; align-items: center; justify-content: center;
+}
+#rigDialog .vox-knob-slot .rig-knobs { display: contents; }
+#rigDialog .vox-knob-slot .rig-knob { width: 100%; height: 100%; position: relative; display: block; }
+#rigDialog .vox-knob-slot .rig-knob-label { display: none; }
+/* Independent rotary controls over the clean faceplate artwork. */
+#rigDialog .vox-knob-slot .rig-knob-dial {
+  width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; box-shadow: none; cursor: ns-resize; touch-action: none;
+}
+#rigDialog .vox-knob-slot .rig-knob-dial i { display: none; }
+#rigDialog .vox-knob-slot output {
+  position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%);
+  background: #10151ff2; color: #fff; padding: 4px 8px; border-radius: 4px;
+  border: 1px solid #a9b7c8; pointer-events: none; opacity: 0;
+  white-space: nowrap; z-index: 10; font: 500 11px 'Capzule Ubuntu', sans-serif;
+}
+#rigDialog .vox-knob-slot:hover output,
+#rigDialog .vox-knob-slot:focus-within output,
+#rigDialog .vox-knob-slot .rig-knob.active output { opacity: 1; }
+#rigDialog .vox-channel-select,
+#rigDialog .vox-switch-slot .amp-toggle-sw {
+  background: transparent; border: 0; padding: 0; box-shadow: none; cursor: pointer;
+  min-width: 0; min-height: 0;
+}
+#rigDialog .vox-knob-slot .rig-knob-dial:focus-visible,
+#rigDialog .vox-channel-select:focus-visible,
+#rigDialog .vox-switch-slot .amp-toggle-sw:focus-visible {
+  outline: 2px solid #c7d8ed; outline-offset: 2px;
+}
+#rigDialog .vox-switch-slot {
+  position: absolute; width: 3.2%; height: 9%; transform: translate(-50%, -50%); pointer-events: auto;
+}
+#rigDialog .vox-switch-slot .amp-toggle-sw { width: 100%; height: 100%; }
+#rigDialog .vox-extra-controls {
+  display: flex; align-items: center; gap: 16px; padding: 10px 16px;
+  background: #111820; border-radius: 0 0 12px 12px; color: #9facbc; font-size: 11px;
+}
+#rigDialog .vox-extra-controls .rig-knob-dial { --size: 28px; }
+#rigDialog .vox-extra-controls .rig-knobs { gap: 0; }
+#rigDialog .vox-ac30-head .amp-head-bar { flex-wrap: wrap; border-radius: 0; }
+
+/* ==========================================================================
+   ORANGE GRAPHIC MKII
+   ========================================================================== */
+#rigDialog .orange-head {
+  background:
+    repeating-radial-gradient(circle, rgba(255,255,255,0.08) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #ff7a22 0%, #eb5b0f 50%, #c44200 100%);
+  border: 4px solid #b83a00;
+  border-radius: 16px;
+  padding: 18px 24px 14px;
+}
+#rigDialog .orange-faceplate {
+  background: #faf8f5;
+  border: 2px solid #111;
+  border-radius: 8px;
+  padding: 10px 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 1px 1px #fff;
+}
+#rigDialog .orange-top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #111;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+#rigDialog .orange-brand-logo img { height: 38px; display: block; }
+#rigDialog .orange-model-banner {
+  font: 900 13px -apple-system, sans-serif;
+  letter-spacing: 0.15em;
+  color: #111;
+}
+#rigDialog .orange-crest img { height: 42px; display: block; }
+#rigDialog .orange-bottom-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#rigDialog .orange-head .rig-knob-label {
+  font-weight: 800;
+  color: #111;
+}
+
+/* ==========================================================================
+   MESA/BOOGIE MARK IIC++
+   ========================================================================== */
+#rigDialog .mesa-head {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 4px),
+    linear-gradient(135deg, #222 0%, #111 60%, #050505 100%);
+  border: 4px solid #000;
+  border-radius: 16px;
+  padding: 18px 24px 14px;
+}
+#rigDialog .mesa-head-face {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.9);
+}
+#rigDialog .mesa-upper-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #141416;
+  border-bottom: 2px solid #282a2e;
+}
+#rigDialog .mesa-graphic-eq {
+  background: #2a3542;
+  border: 1px solid #485b70;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+#rigDialog .mesa-eq-faders {
+  display: flex;
+  gap: 8px;
+}
+#rigDialog .eq-fader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+#rigDialog .eq-fader small {
+  font: 700 6.5px ui-monospace, Menlo, monospace;
+  color: #c0d0e0;
+}
+#rigDialog .eq-fader i {
+  display: block;
+  width: 4px;
+  height: 26px;
+  background: #0d1218;
+  border-radius: 2px;
+  position: relative;
+}
+#rigDialog .eq-fader i::after {
+  content: "";
+  position: absolute;
+  top: 40%;
+  left: -4px;
+  width: 12px;
+  height: 6px;
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+}
+#rigDialog .mesa-grille-area {
+  position: relative;
+  height: 70px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 3px),
+    #181a1d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+#rigDialog .mesa-boogie-badge img { height: 32px; filter: drop-shadow(0 2px 4px #000); }
+#rigDialog .mesa-iic-badge img { height: 24px; filter: drop-shadow(0 2px 4px #000); }
+
+/* ==========================================================================
+   PEDALES BOSS CLÁSICOS
+   ========================================================================== */
+#rigDialog .boss-pedal {
+  width: 210px;
+  padding: 16px 12px 14px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(255,255,255,0.25) 0%, transparent 60%),
+    linear-gradient(175deg, color-mix(in srgb, var(--c) 95%, #fff) 0%, var(--c) 50%, color-mix(in srgb, var(--c) 75%, #000) 100%);
+  box-shadow: 0 20px 35px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.5), inset 0 -3px 0 rgba(0,0,0,0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+#rigDialog .boss-knob-tray {
+  width: 100%;
+  background: #141618;
+  border-radius: 8px;
+  padding: 8px 10px 10px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.2);
+}
+#rigDialog .boss-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#rigDialog .boss-check-text {
+  font: 800 7.5px ui-monospace, Menlo, monospace;
+  color: #ff3820;
+  letter-spacing: 0.12em;
+}
+#rigDialog .boss-knob-tray .rig-knob-dial {
+  --size: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #b8c4d0 45%, #181818 50%, #080808 100%);
+  box-shadow: 0 3px 6px rgba(0,0,0,0.7);
+}
+#rigDialog .boss-divider {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 6px;
+  font: 800 7.5px -apple-system, sans-serif;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+#rigDialog .boss-model-name {
+  font: 900 16px -apple-system, sans-serif;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.7);
+  text-align: center;
+  margin: 2px 0 6px;
+}
+#rigDialog .boss-switch-pad {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+#rigDialog .boss-foot-switch {
+  width: 100%;
+  height: 85px;
+  background: linear-gradient(180deg, #24282c 0%, #16181b 100%);
+  border: 1px solid #000;
+  border-radius: 6px;
+  padding: 4px;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.15);
+}
+#rigDialog .boss-rubber-pad {
+  width: 100%;
+  height: 100%;
+  background:
+    repeating-linear-gradient(0deg, #111 0 2px, #202020 2px 4px),
+    #181818;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);
+}
+#rigDialog .boss-wordmark {
+  font: 900 22px -apple-system, sans-serif;
+  letter-spacing: 0.16em;
+  color: #2e3236;
+  text-shadow: 0 1px 1px rgba(255,255,255,0.15), 0 -1px 1px #000;
+}
+#rigDialog .boss-thumb-screw {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff 0%, #9aa3ab 55%, #3a4046 100%);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+
+/* Keep both the complete chassis and its controls visible in a short window. */
+#rigDialog .vox-ac30-head .amp-head-bar { flex-wrap: nowrap; padding: 6px 10px; gap: 8px; min-height: 36px; box-sizing: border-box; }
+#rigDialog .vox-ac30-head .amp-model-pill { min-width: 0; font-size: 9px; gap: 6px; }
+#rigDialog .vox-ac30-head .amp-model-select { width: 160px; min-width: 0; height: 24px; font-size: 10px; }
+#rigDialog .vox-ac30-head .amp-desc-text { display: none; }
+#rigDialog .vox-ac30-head .amp-cab-pill { font-size: 8px; white-space: nowrap; }
+#rigDialog .vox-extra-controls { min-height: 44px; box-sizing: border-box; padding: 5px 10px; gap: 10px; font-size: 9px; line-height: 1.3; }
+#rigDialog .vox-extra-controls .rig-knob { display: flex; flex-direction: row; align-items: center; gap: 5px; }
+#rigDialog .vox-extra-controls .rig-knob-dial { --size: 24px; flex-shrink: 0; }
+#rigDialog .vox-extra-controls .rig-knob-label { font-size: 9px; }
+#rigDialog .vox-extra-controls output { font-size: 9px; min-width: 20px; }
+
+#rigDialog .vox-ac30-head .amp-head-bar { height: 40px; flex: 0 0 40px; }
+#rigDialog .vox-extra-controls { height: 44px; flex: 0 0 44px; overflow: hidden; }
+#rigDialog .vox-extra-controls .rig-knobs { width: 140px; flex: 0 0 140px; grid-template-columns: 1fr; }
+#rigDialog .vox-extra-controls .rig-knob { width: 140px; }
+#rigDialog .vox-extra-controls > span { min-width: 0; }
+
+/* VOX: dedicate the editing surface to the amp instead of shrinking its faceplate. */
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) { height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-titlebar { padding: 7px 22px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-toolbar { padding-bottom: 7px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-instruments { padding-top: 3px; padding-bottom: 3px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-instruments button { padding-top: 5px !important; padding-bottom: 5px !important; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-editor-bar { padding: 7px 20px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-routing { padding: 6px 20px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-routing-heading { margin-bottom: 5px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-node { height: 60px; padding: 4px 7px !important; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-node-art { flex: 1 1 20px; height: 20px; min-height: 0; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-node-art svg { height: 24px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-slot-plus { font-size: 20px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-footer { padding-top: 5px; padding-bottom: 5px; }
+#rigDialog .rig-stage:has(:is(.vox-ac30-head,.marshall-photo-head)) { padding: 6px 16px; }
+#rigDialog .vox-ac30-head { width: min(1100px, 100%, max(320px, calc((100cqh - 90px) * 1800 / 726))); }
+/* Dark, tapered chicken-head knobs. --t comes from the actual slider value. */
+#rigDialog .vox-knob-slot .rig-knob-dial::before,
+#rigDialog .vox-channel-select::before,
+#rigDialog .vox-photo-only::before {
+  content: ''; position: absolute; width: 64%; aspect-ratio: 1;
+  left: 18%; top: 25%; border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #29292a, #070809 72%);
+  box-shadow: 0 2px 3px #0008;
+}
+#rigDialog .vox-knob-slot .rig-knob-dial { position: relative; }
+#rigDialog .vox-knob-slot .rig-knob-dial i,
+#rigDialog .vox-channel-select i,
+#rigDialog .vox-photo-only i {
+  display: block; position: absolute; inset: 3% 26% 8%;
+  border-radius: 45%;
+  background: linear-gradient(95deg, #080909 8%, #343638 34%, #151617 54%, #060708 78%, #242526);
+  clip-path: polygon(46% 0, 60% 5%, 69% 32%, 89% 64%, 88% 83%, 66% 98%, 36% 98%, 15% 83%, 14% 65%, 34% 32%);
+  transform-origin: 50% 62%;
+  transform: rotate(calc(-135deg + var(--t, .5) * 270deg));
+  filter: drop-shadow(2px 3px 2px #000b);
+  pointer-events: none;
+}
+#rigDialog .vox-knob-slot .rig-knob-dial i::after,
+#rigDialog .vox-channel-select i::after,
+#rigDialog .vox-photo-only i::after {
+  content: ''; position: absolute; top: 6%; left: 46%; width: 6%; height: 31%;
+  border-radius: 2px; background: #deded9; box-shadow: 0 0 1px #fff8;
+}
+#rigDialog .vox-photo-only { --t: .1; }
+#rigDialog .vox-photo-only i { opacity: .85; }
+#rigDialog .vox-knob-slot:hover .rig-knob-dial::before,
+#rigDialog .vox-knob-slot:focus-within .rig-knob-dial::before { box-shadow: 0 0 0 1px #dac9ae88, 0 2px 3px #0008; }
+
+/* Let the physical amp fill the stage; contextual settings live beside the library. */
+#rigDialog .rig-stage:has(:is(.vox-ac30-head,.marshall-photo-head)) {
+  padding: 10px 12px; background: radial-gradient(ellipse at 50% 35%, #343a40, #171d23 75%);
+}
+#rigDialog .vox-ac30-head {
+  width: min(1100px, 100%, max(320px, calc((100cqh - 6px) * 1800 / 726)));
+  border-radius: 5px; overflow: visible;
+}
+#rigDialog .vox-cabinet-wrapper {
+  border-radius: 4px; filter: drop-shadow(0 15px 12px #0009) drop-shadow(0 3px 2px #000b);
+}
+#rigDialog .vox-chassis-img { border-radius: 4px; }
+#rigDialog .vox-ac30-head.off { filter: none; }
+#rigDialog .vox-inspector {
+  flex: 0 0 auto; margin: 12px 14px 0; border: 1px solid #ffffff12; border-radius: 9px;
+  background: linear-gradient(145deg, #29323c, #19212a); box-shadow: 0 4px 12px #0003;
+}
+#rigDialog .vox-inspector .amp-head-bar {
+  background: none; border: 0; padding: 10px 12px 8px; display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+}
+#rigDialog .vox-inspector .amp-model-pill { font-size: 9px; letter-spacing: .07em; gap: 10px; }
+#rigDialog .vox-inspector .amp-model-select { flex: 1; min-width: 0; width: 100%; height: 28px; font-size: 11px; }
+#rigDialog .vox-inspector .amp-desc-text { display: none; }
+#rigDialog .vox-inspector .amp-cab-pill { align-self: flex-start; font-size: 9px; letter-spacing: 0; }
+#rigDialog .vox-inspector .vox-extra-controls {
+  height: auto; min-height: 0; padding: 8px 12px 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  border-top: 1px solid #ffffff0a; background: #11182055; font-size: 10px;
+}
+#rigDialog .vox-inspector .vox-extra-controls .rig-knobs { width: auto; flex: none; }
+#rigDialog .vox-inspector .vox-extra-controls .rig-knob { width: auto; }
+#rigDialog .vox-inspector .vox-extra-controls > span { color: #91a2b5; font-size: 9px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-library-heading { padding-top: 12px; }
+/* A real chrome lever and glowing pilot lenses, independent of the background photo. */
+#rigDialog .vox-switch-slot .vox-toggle-lever {
+  position: absolute; width: 14%; height: 48%; left: 43%; top: 38%; border-radius: 45% 45% 30% 30%;
+  background: linear-gradient(90deg, #4d565f, #e9eef0 35%, #fff 50%, #8a969e 70%, #404a52);
+  box-shadow: 1px 2px 2px #0009, inset 0 0 0 .5px #eef3f5;
+  transform-origin: 50% 10%; transform: rotate(-8deg); transition: transform .13s ease;
+}
+#rigDialog .vox-switch-slot .amp-toggle-sw[aria-pressed="false"] .vox-toggle-lever {
+  transform: translateY(-75%) rotate(12deg); box-shadow: 1px -1px 2px #0009;
+}
+#rigDialog .vox-pilot {
+  position: absolute; width: 1.2%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1px #b3a99999, inset 0 1px 2px #000b; pointer-events: none;
+}
+#rigDialog .vox-pilot.red { background: radial-gradient(circle at 35% 25%, #ffdbb1, #ed3424 28%, #a50c04 65%, #380302); box-shadow: 0 0 8px #ff33116b, 0 0 0 1px #a49580; }
+#rigDialog .vox-pilot.green { background: radial-gradient(circle at 35% 25%, #b9e1a4, #258c4c 28%, #074523 65%, #031b12); box-shadow: 0 0 5px #58c77e44, 0 0 0 1px #a49580; }
+#rigDialog .vox-ac30-head.off .vox-pilot.red { background: radial-gradient(circle at 35% 25%, #76221b, #380504 70%); box-shadow: 0 0 0 1px #82776c; }
+#rigDialog .vox-ac30-head.off .vox-pilot.green { background: radial-gradient(circle at 35% 25%, #204c32, #052113 70%); box-shadow: 0 0 0 1px #82776c; }
+@media(prefers-reduced-motion: reduce) { #rigDialog .vox-toggle-lever { transition: none; } }
+
+/* Photographic bakelite hardware, rotating around its actual spindle. */
+#rigDialog .vox-knob-slot .rig-knob-dial::before,
+#rigDialog .vox-channel-select::before,
+#rigDialog .vox-photo-only::before { display: none; }
+#rigDialog .vox-knob-slot .rig-knob-dial i,
+#rigDialog .vox-channel-select i,
+#rigDialog .vox-photo-only i {
+  inset: auto; left: -8.8%; top: calc(50% - 3.0624cqw); width: 120%; height: auto; aspect-ratio: 1;
+  background: url('assets/amps/vox_chickenhead.png') center / contain no-repeat;
+  border: 0; border-radius: 0; clip-path: none; box-shadow: none;
+  transform-origin: 49% 58%; transform: rotate(calc(-135deg + var(--t, .5) * 270deg));
+  filter: drop-shadow(1px 2px 1px #0009);
+}
+#rigDialog .vox-knob-slot .rig-knob-dial i::after,
+#rigDialog .vox-channel-select i::after,
+#rigDialog .vox-photo-only i::after { display: none; }
+#rigDialog .vox-photo-only i { opacity: .9; }
+#rigDialog .vox-knob-slot:focus-within .rig-knob-dial { outline: 1px solid #e7d7b2; outline-offset: 2px; }
+
+/* The repaired photograph includes its full leather perimeter. */
+#rigDialog .vox-chassis-img { clip-path: none; }
+/* Recover a little vertical room so the proportional chassis can fill the width. */
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-titlebar { padding-top: 5px; padding-bottom: 5px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-toolbar { padding-bottom: 4px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-editor-bar { padding-top: 2px; padding-bottom: 2px; }
+#rigDialog:has(:is(.vox-ac30-head,.marshall-photo-head)) .rig-routing-heading { margin-bottom: 3px; }
+
+/* Frontal product photography: the panel positions are tied to the original canvas. */
+#rigDialog .marshall-photo-head {
+  padding: 0; border: 0; background: transparent; box-shadow: none; flex: 0 0 auto;
+  width: min(1100px,100%,calc((100cqh - 6px) * var(--photo-aspect)));
+}
+#rigDialog .marshall-photo-head.off { filter: none; }
+#rigDialog .photo-amp-wrapper {
+  width: 100%; position: relative; aspect-ratio: var(--photo-aspect); container-type: inline-size;
+  filter: drop-shadow(0 12px 12px #0009) drop-shadow(0 3px 2px #0008);
+}
+#rigDialog .photo-amp-image { display: block; width: 100%; height: auto; user-select: none; pointer-events: none; }
+#rigDialog .photo-amp-controls { position: absolute; inset: 0; pointer-events: none; }
+#rigDialog .photo-amp-knob {
+  position: absolute; transform: translate(-50%,-50%); width: 3.1cqw; height: 3.1cqw; pointer-events: auto;
+}
+#rigDialog .photo-amp-knob .rig-knobs { display: contents; }
+#rigDialog .photo-amp-knob .rig-knob { position: relative; display: block; width: 100%; height: 100%; }
+#rigDialog .photo-amp-knob .rig-knob-label { display: none; }
+#rigDialog .photo-amp-knob .rig-knob-dial {
+  box-sizing: border-box; position: relative; width: 100%; height: 100%; min-height: 0; padding: 0;
+  border: 1px solid #171814; border-radius: 50%;
+  background: repeating-conic-gradient(#10120f 0deg 5deg,#363832 5deg 9deg,#191b16 9deg 12deg);
+  box-shadow: 1px 3px 4px #0008,inset 0 0 0 1px #505046;
+  cursor: ns-resize; touch-action: none;
+}
+#rigDialog .photo-amp-knob .rig-knob-dial i {
+  display: block; position: absolute; inset: 15%; border-radius: 50%; border: 1px solid #b9b9a5;
+  background: conic-gradient(from 25deg,#c0c1ad,#f6f5e8 50deg,#a4a48f 110deg,#e2e2d2 180deg,#a9ab97 240deg,#f9f7ea 310deg,#c0c1ad);
+  box-shadow: inset 1px 1px 1px #fff8,0 1px 2px #0008;
+  transform: rotate(calc(-135deg + var(--t) * 270deg)); transform-origin: 50% 50%; pointer-events: none;
+}
+#rigDialog .photo-amp-knob .rig-knob-dial i::after {
+  content: ''; position: absolute; top: 3%; left: 46%; width: 8%; height: 32%; margin: 0;
+  border-radius: 1px; background: #33372e; box-shadow: 1px 0 #fff9; transform: none;
+}
+#rigDialog .photo-amp-knob output {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 10;
+  padding: 4px 7px; border: 1px solid #aaafad; border-radius: 4px; background: #111821f5;
+  color: #f8f6ed; font: 500 11px/1.3 sans-serif; white-space: nowrap; opacity: 0; pointer-events: none;
+}
+#rigDialog .photo-amp-knob:hover output,
+#rigDialog .photo-amp-knob:focus-within output,
+#rigDialog .photo-amp-knob .rig-knob.active output { opacity: 1; }
+#rigDialog .photo-amp-power {
+  position: absolute; transform: translate(-50%,-50%); pointer-events: auto;
+  min-width: 0; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
+}
+#rigDialog .photo-amp-power.toggle span {
+  position: absolute; top: 34%; left: 44%; width: 12%; height: 50%; border-radius: 40%;
+  background: linear-gradient(90deg,#505e66,#f3f6f6 42%,#adb5bc 60%,#4a5155); box-shadow: 1px 1px 1px #0009;
+  transform-origin: 50% 10%; transform: rotate(-10deg);
+}
+#rigDialog .photo-amp-power.toggle[aria-pressed="false"] span { transform: translateY(-70%) rotate(8deg); }
+#rigDialog .photo-amp-pilot {
+  position: absolute; transform: translate(-50%,-50%); pointer-events: none; border-radius: 12%;
+  background: radial-gradient(ellipse at 36% 30%,#ffd2b9,#ee261a 40%,#8a0905 85%); box-shadow: 0 0 5px #ff291477;
+}
+#rigDialog .marshall-photo-head.off .photo-amp-pilot { background: linear-gradient(135deg,#4e1812,#280604); box-shadow: none; }
+#rigDialog .photo-amp-inspector .photo-amp-description { margin: 0; padding: 0 12px 11px; color: #a8b8c9; font-size: 10px; line-height: 1.5; }
+
+#rigDialog .photo-amp-knob { width: 2.6cqw; height: 2.6cqw; }
+#rigDialog .marshall-slash-photo .photo-amp-pilot { background: #ff31101a; box-shadow: 0 0 5px #f3261244; }
+#rigDialog .marshall-slash-photo.off .photo-amp-pilot { background: #190700cc; box-shadow: none; }
+
+/* Super-Sonic: ivory radio knobs and the two front-panel channel switches. */
+#rigDialog .fender-supersonic-photo .photo-amp-knob { width: 2.35cqw; height: 2.35cqw; }
+#rigDialog .fender-supersonic-photo .rig-knob-dial {
+  border-color: #928873; background: repeating-conic-gradient(#e3d9bb 0deg 7deg,#c5b995 7deg 10deg);
+  box-shadow: 1px 2px 3px #000b,inset 0 0 0 1px #fff4;
+}
+#rigDialog .fender-supersonic-photo .rig-knob-dial i {
+  inset: 8%; border-color: #cdc3a7; background: radial-gradient(circle at 36% 28%,#fff8dd,#e5dbbd 55%,#b1a58a);
+  box-shadow: inset 1px 1px 1px #fff8,0 1px 2px #0005;
+}
+#rigDialog .fender-supersonic-photo .rig-knob-dial i::after { background: #69624e; box-shadow: 1px 0 #fff9; }
+#rigDialog .photo-amp-voice-switch {
+  position: absolute; transform: translate(-50%,-50%); width: 2.3%; height: 6%; pointer-events: auto;
+  padding: 0; min-height: 0; min-width: 0; background: transparent; border: 0; box-shadow: none;
+}
+#rigDialog .photo-amp-voice-switch[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #eadbb1; border-radius: 2px; }
+#rigDialog .supersonic-channel-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+#rigDialog .supersonic-channel-controls button { font-size: 10px; padding: 5px 7px; border-color: #4b5866; }
+#rigDialog .supersonic-channel-controls button[aria-pressed="true"] { color: #f5dfaf; border-color: #aa9366; background: #5e4c2d44; }
+#rigDialog .fender-supersonic-photo .photo-amp-pilot { border-radius: 50%; background: radial-gradient(circle at 35% 25%,#ffbea5,#d72a16 40%,#5b0803 85%); }
+
+#rigDialog .supersonic-panel-led {
+  position: absolute; transform: translate(-50%,-50%); width: .56%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: #28251e; box-shadow: inset 0 0 1px #000;
+}
+#rigDialog .supersonic-panel-led.vintage.lit { background: radial-gradient(circle at 35% 25%,#eff6b8,#99b447 48%,#546b22); box-shadow: 0 0 3px #b7cf7355; }
+#rigDialog .supersonic-panel-led.burn.lit { background: radial-gradient(circle at 35% 25%,#ffd0ad,#ed483a 48%,#97221a); box-shadow: 0 0 3px #ed483a55; }
+#rigDialog .fender-supersonic-photo.off .supersonic-panel-led { background: #28251e; box-shadow: none; }
+
+/* Twin Reverb: frontal dedicado con controles alineados a la placa. */
+#rigDialog .fender-twin-photo .photo-amp-knob { width: 2.65cqw; height: 2.65cqw; }
+#rigDialog .fender-twin-photo .rig-knob-dial {
+  border-color: #080908;
+  background: repeating-conic-gradient(#080908 0deg 4deg,#353630 4deg 8deg,#11120f 8deg 12deg);
+  box-shadow: 0 2px 3px #000c,inset 0 0 0 1px #52534a;
+}
+#rigDialog .fender-twin-photo .rig-knob-dial i {
+  inset: 12%; border-color: #bfc1b5;
+  background: conic-gradient(#d3d6cc,#fafbf1 50deg,#999e94 120deg,#e4e6da 190deg,#a1a69b 260deg,#d3d6cc);
+  box-shadow: inset 0 1px 1px #fff9,0 1px 2px #000;
+}
+#rigDialog .fender-twin-photo .rig-knob-dial i::after { background: #252821; box-shadow: 1px 0 #fff9; }
+#rigDialog .fender-twin-photo .photo-amp-pilot { border-radius: 50%; }
+#rigDialog .fender-twin-photo .rig-knob-dial:focus-visible { outline: 2px solid #f5d590; outline-offset: 3px; }
+#rigDialog .amp-head-bar { flex-wrap: wrap; row-gap: 6px; }
+#rigDialog .amp-head-bar > * { min-width: 0; }
+#rigDialog .fender-twin-bar-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+#rigDialog .fender-twin-bar-controls button:not(.amp-toggle-sw) {
+  padding: 4px 7px; border: 1px solid #3d4f63; border-radius: 4px; background: #19222c;
+  color: #c9d4df; font-size: 9px; font-weight: 600; cursor: pointer;
+}
+#rigDialog .fender-twin-bar-controls button[aria-pressed="true"] {
+  color: #ffe0a3; border-color: #b08a4a; background: #3b2c1744;
+}
+#rigDialog .fender-twin-bar-power {
+  flex-direction: row; gap: 5px; padding: 3px 7px; border: 1px solid #3d4f63; border-radius: 4px;
+  background: #19222c;
+}
+#rigDialog .fender-twin-bar-power small { color: #dbe4ee; font-size: 8px; }
+#rigDialog .fender-twin-bar-power .sw-bat { width: 10px; height: 14px; }
+
+/* Fender Twin Reverb: cabezal de tolex negro con panel silverface cepillado y perillas Fender. */
+.rig-stage:has(.fender-twin-head){container-type:inline-size;justify-content:center;padding:28px 18px 22px;background:radial-gradient(ellipse at 50% 10%,#30353a,#0a0c0e 82%)}
+.rig-amp.fender-twin-head{
+  --ink:#181a1c;--knob-arc:#141618;
+  position:relative;flex:none;width:min(900px,100%);box-sizing:border-box;
+  padding:22px 16px 14px;border:1px solid #000;border-radius:12px;overflow:visible;
+  background:
+    radial-gradient(circle,#ffffff0a .55px,transparent .8px) 0 0/4px 4px,
+    radial-gradient(circle,#00000066 .5px,transparent .9px) 1px 2px/4px 5px,
+    repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 3px),
+    linear-gradient(120deg,#26282a,#101112 46%,#1d1f21 70%,#0a0b0c);
+  box-shadow:0 22px 36px #000b,inset 0 1px #ffffff1c,inset 0 -2px #000,inset 0 0 0 2px #ffffff05;
+}
+.rig-amp.fender-twin-head.off{filter:brightness(.72) saturate(.55)}
+.fender-twin-head .amp-handle{
+  left:calc(50% - 82px);top:-18px;width:164px;height:23px;border:2px solid #8b9195;border-bottom:0;border-radius:11px 11px 0 0;
+  background:linear-gradient(#2c2e30,#0c0d0e);box-shadow:inset 0 2px #ffffff2b,0 -1px #000,0 2px 4px #0009;
+}
+.fender-twin-head .amp-handle i{
+  margin:4px 12px;height:10px;border-radius:5px;
+  background:repeating-linear-gradient(90deg,#1b1c1e 0 3px,#090a0b 3px 5px);
+  box-shadow:inset 0 1px 2px #000,0 1px #ffffff1f;
+}
+
+.fender-twin-panel{
+  position:relative;display:flex;align-items:stretch;flex-wrap:wrap;gap:0;
+  padding:9px 10px;border:1px solid #6e7478;border-radius:3px;color:#141618;
+  background:
+    repeating-linear-gradient(90deg,#ffffff3d 0 1px,#0000000d 1px 2px,#ffffff1f 2px 3px),
+    linear-gradient(180deg,#f1f3f4,#cbd0d4 20%,#aab0b5 52%,#dde1e3 79%,#9ba2a7);
+  box-shadow:0 2px 0 #0007,inset 0 1px #fff,inset 0 -1px #6c7378,inset 0 0 0 1px #ffffff4d;
+}
+.fender-twin-panel::before{
+  content:"";position:absolute;inset:4px;pointer-events:none;
+  background:
+    radial-gradient(circle at 5px 5px,#5f6468 0 1.2px,#f4f6f7 1.5px 2.4px,transparent 2.7px),
+    radial-gradient(circle at calc(100% - 5px) 5px,#5f6468 0 1.2px,#f4f6f7 1.5px 2.4px,transparent 2.7px),
+    radial-gradient(circle at 5px calc(100% - 5px),#5f6468 0 1.2px,#f4f6f7 1.5px 2.4px,transparent 2.7px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#5f6468 0 1.2px,#f4f6f7 1.5px 2.4px,transparent 2.7px);
+}
+.fender-twin-brand{
+  display:flex;flex-direction:column;justify-content:center;gap:3px;flex:none;
+  padding:0 11px 0 3px;border-right:1px solid #0000002e;
+}
+.fender-twin-script{
+  display:block;font:italic 700 21px/1 "Snell Roundhand","Brush Script MT","Segoe Script",cursive;
+  color:#14171a;letter-spacing:.01em;text-shadow:0 1px #ffffffa6;transform:rotate(-7deg);margin-left:1px;
+}
+.fender-twin-model{font:700 6.5px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.2em;color:#22262a;text-transform:uppercase}
+.fender-twin-channel-sw{
+  margin-top:2px;padding:2px 4px!important;border:1px solid #5c6266!important;border-radius:2px!important;
+  background:linear-gradient(#3a3d40,#17191b)!important;color:#e8e4d8!important;
+  font:700 6px/1.2 -apple-system,sans-serif!important;letter-spacing:.1em;cursor:pointer;
+  box-shadow:inset 0 1px #ffffff2e,0 1px 1px #0006;
+}
+.fender-twin-inputs{
+  display:grid;grid-template-columns:1fr 1fr;gap:7px;align-content:center;flex:none;
+  padding:0 10px;border-right:1px solid #0000002e;
+}
+.fender-twin-inputs .amp-input{gap:4px;color:#1c1f22;font-size:6px;letter-spacing:.06em}
+.fender-twin-inputs .amp-input i{
+  width:14px;height:14px;border:3px solid #aeb4b8;background:radial-gradient(circle,#0c0f11 0 3px,#2f3437 3.5px);
+  box-shadow:0 1px #fff9,inset 0 1px 2px #000,0 0 0 1px #5c6266;
+}
+.fender-twin-channel{
+  display:flex;flex-direction:column;justify-content:flex-start;gap:5px;flex:none;
+  padding:0 8px;border-right:1px solid #0000002e;
+}
+.fender-twin-channel.fender-twin-master{padding-right:6px;border-right:0}
+.fender-twin-channel-head{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:11px;
+  font:700 6px/1 -apple-system,sans-serif;letter-spacing:.13em;color:#202327;text-transform:uppercase;white-space:nowrap;
+}
+.fender-twin-bright{
+  padding:1px 4px!important;border:1px solid #6c7276!important;border-radius:2px!important;
+  background:linear-gradient(#fbfcfc,#b7bdc1)!important;color:#1e2225!important;
+  font:700 5.5px/1.2 -apple-system,sans-serif!important;letter-spacing:.08em;cursor:pointer;
+  box-shadow:0 1px 1px #0005,inset 0 1px #fff;
+}
+.fender-twin-bright.on{background:linear-gradient(#3c4043,#151719)!important;color:#f3e9cf!important;border-color:#2b2e30!important;box-shadow:inset 0 1px #ffffff2a}
+.fender-twin-knobs .rig-knobs{display:grid;grid-auto-flow:column;grid-auto-columns:44px;gap:6px;align-items:start;justify-content:start}
+.fender-twin-knobs .rig-knob{width:auto;min-width:0;gap:3px}
+.fender-twin-knobs .rig-knob-dial{
+  --size:31px;
+  background:conic-gradient(from 225deg,#1a1c1e calc(var(--t) * 270deg),#ffffff33 0 270deg,transparent 0);
+  box-shadow:none;
+}
+.fender-twin-knobs .rig-knob-dial i{
+  inset:3px;
+  background:radial-gradient(circle at 35% 27%,#4d5154,#191b1d 54%,#050606 88%);
+  box-shadow:0 2px 3px #0008,inset 0 1px #ffffff42,0 0 0 1px #0009;
+}
+.fender-twin-knobs .rig-knob-dial i::after{background:#f6f3e7;width:2px;height:38%;margin-left:-1px;top:3px;transform-origin:50% calc(var(--size) / 2 - 6px)}
+.fender-twin-knobs .rig-knob-label{
+  max-width:44px;font:700 6.5px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:0;
+  color:#1b1e21;text-align:center;white-space:normal;
+}
+.fender-twin-knobs .rig-knob output{
+  min-width:24px;padding:1px 2px;border:1px solid #757b7f66;border-radius:2px;
+  background:#ffffff5c;color:#15181a;font:600 7px/1.25 ui-monospace,Menlo,monospace;opacity:1;
+}
+#rigDialog .fender-twin-head .fender-twin-power{min-width:40px;color:#1b1e21}
+.fender-twin-power{
+  flex:none;display:grid;justify-items:center;align-content:center;gap:2px;min-width:40px;
+  padding:0 3px!important;background:none!important;border:0!important;color:#1b1e21;
+  font:700 5.5px/1.2 -apple-system,sans-serif;letter-spacing:.1em;
+}
+.fender-twin-power .rig-amp-jewel{
+  width:12px;height:12px;border:2px solid #7f8589;
+  background:radial-gradient(circle at 35% 30%,#ffc3b5,#a5140b 55%,#3d0604 90%);
+  box-shadow:0 1px 2px #0008,inset 0 1px 2px #fff7;
+}
+.fender-twin-power .rig-amp-jewel.on{background:radial-gradient(circle at 35% 30%,#fff0c2,#ff7b45 45%,#c5230c 80%);box-shadow:0 0 9px #ff6b3d,0 1px 2px #0008,inset 0 1px 2px #fff8}
+.fender-twin-power .amp-power-switch{
+  width:23px;height:19px;border:1px solid #6d7377;border-radius:2px;
+  background:linear-gradient(#f4f6f7,#b3b9bd 55%,#8a9094);color:#1d2023;font-size:12px;
+  box-shadow:0 1px 2px #0006,inset 0 1px #fff;
+}
+.fender-twin-power > span:last-child{color:#1d2023;font-size:5.5px;letter-spacing:.12em}
+
+.fender-twin-grille{
+  position:relative;height:66px;margin-top:11px;border:2px solid #050607;border-radius:3px;overflow:hidden;
+  background:
+    repeating-linear-gradient(45deg,#c8c5b9 0 1px,#858277 1px 2px,#e2dfd2 2px 3px,#6f6d63 3px 4px),
+    repeating-linear-gradient(-45deg,#00000030 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#b7b4a7,#7d7a6f);
+  background-blend-mode:multiply,normal,normal;
+  box-shadow:inset 0 5px 11px #000a,inset 0 -3px 7px #0008,0 1px #ffffff12;
+}
+.fender-twin-grille::before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,#ffffff1a,transparent 65%),linear-gradient(0deg,#00000026,transparent 45%);
+}
+.fender-twin-badge{
+  position:absolute;right:16px;bottom:7px;z-index:1;
+  font:italic 700 15px/1 "Snell Roundhand","Brush Script MT","Segoe Script",cursive;
+  color:#eeeade;text-shadow:0 1px 1px #000,0 0 7px #0009;transform:rotate(-4deg);
+}
+@container(max-width:620px){
+  .fender-twin-knobs .rig-knobs{grid-auto-columns:33px;gap:4px}
+  .fender-twin-knobs .rig-knob-label{font-size:6px;max-width:38px}
+  .fender-twin-knobs .rig-knob-dial{--size:27px}
+  .fender-twin-grille{height:48px}
+  .rig-amp.fender-twin-head{padding:20px 10px 10px}
+}
+#rigDialog .fender-twin-head :is(select,button,[role=slider]):focus-visible{outline:2px solid #f0c166;outline-offset:3px}
+
+
+/* Fender fotográficos: misma caja visual y máximo aprovechamiento del escenario. */
+#rigDialog .rig-stage:has(:is(.fender-supersonic-photo,.fender-twin-photo)) { padding: 2px 8px; }
+#rigDialog:has(:is(.fender-supersonic-photo,.fender-twin-photo)) .rig-node { height: 54px; }
+#rigDialog .fender-twin-photo .photo-amp-knob { width: 2.55cqw; height: 2.55cqw; }
+#rigDialog .fender-twin-photo .rig-knob-dial i {
+  inset: 8%; border-color: #111;
+  background: radial-gradient(circle at 35% 28%,#444,#171817 48%,#050505 86%);
+  box-shadow: inset 0 1px 1px #ffffff4d,0 2px 3px #000c;
+}
+#rigDialog .fender-twin-photo .rig-knob-dial i::after { background: #f2eee0; width: 2px; box-shadow: 1px 0 #0008; }
+#rigDialog .fender-twin-photo .photo-amp-channel-hit,
+#rigDialog .fender-twin-photo .photo-amp-bright-hit {
+  position: absolute; transform: translate(-50%,-50%); pointer-events: auto; cursor: pointer;
+  border: 0; background: transparent; border-radius: 5px;
+}
+#rigDialog .fender-twin-photo .photo-amp-channel-hit { width: 6.2%; height: 12%; }
+#rigDialog .fender-twin-photo .photo-amp-bright-hit { width: 2.7%; height: 10%; }
+#rigDialog .fender-twin-photo :is(.photo-amp-channel-hit,.photo-amp-bright-hit):focus-visible {
+  outline: 2px solid #f5d590; outline-offset: 2px; background: #f5d59025;
+}
+#rigDialog .twin-extra-controls {
+  display: flex; align-items: center; gap: 10px; padding: 7px 0 2px; color: #9eb0c4;
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+}
+#rigDialog .twin-extra-controls > div { width: 58px; }
+#rigDialog .twin-extra-controls .rig-knob { gap: 3px; }
+#rigDialog .twin-extra-controls .rig-knob-dial { --size: 25px; }
+#rigDialog .twin-extra-controls .rig-knob-label { font-size: 7px; }
+
+
+/* Orange TH100 fotográfico: dimensiones compartidas y controles sobre la placa real. */
+#rigDialog .rig-stage:has(.orange-th100-photo) { padding: 2px 8px; }
+#rigDialog:has(.orange-th100-photo) .rig-node { height: 54px; }
+#rigDialog .orange-th100-photo .photo-amp-knob { width: 3.05cqw; height: 3.05cqw; }
+#rigDialog .orange-th100-photo .rig-knob-dial {
+  border-color:#111; background:repeating-conic-gradient(#070707 0deg 4deg,#30302d 4deg 8deg,#10100f 8deg 12deg);
+  box-shadow:0 2px 4px #000c,inset 0 0 0 1px #5c5a53;
+}
+#rigDialog .orange-th100-photo .rig-knob-dial i {
+  inset:8%;border-color:#0b0b0a;background:radial-gradient(circle at 35% 28%,#4d4b45,#171715 50%,#050505 88%);
+  box-shadow:inset 0 1px 1px #ffffff52,0 2px 3px #000c;
+}
+#rigDialog .orange-th100-photo .rig-knob-dial i::after {background:#f2eee0;width:2px;box-shadow:1px 0 #0008;}
+#rigDialog .orange-th100-photo .photo-amp-pilot {border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff7c4,#ffb10d 36%,#ed5b00 70%,#692000);}
+#rigDialog .orange-th100-photo.off .photo-amp-pilot {background:radial-gradient(circle at 34% 28%,#6f4b1f,#4b2207 70%,#241003);box-shadow:none;}
+
+
+/* Biblioteca de amplificadores: marcas, miniaturas reales y selección inequívoca. */
+#rigDialog .rig-categories { gap:6px; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; }
+#rigDialog .rig-categories::-webkit-scrollbar { display:none; }
+#rigDialog .rig-categories button { flex:0 0 auto; border-radius:999px; padding:5px 10px; }
+#rigDialog .rig-categories button[aria-pressed="true"] { color:#f3f7fc; border-color:#7f98b6; background:linear-gradient(#41546a,#2c3a4c); box-shadow:inset 0 1px #ffffff14; }
+#rigDialog .rig-tile.amp-tile { min-height:76px; padding:8px 10px !important; border-left:3px solid transparent !important; }
+#rigDialog .rig-tile.amp-tile.selected { border-left-color:var(--rg-accent) !important; background:linear-gradient(100deg,#40536a8c,#26344480) !important; }
+#rigDialog .rig-tile.amp-tile.selected::after { display:none; }
+#rigDialog .amp-tile .rig-tile-art { flex:0 0 74px; width:74px; height:50px; border-radius:6px; overflow:hidden; background:radial-gradient(ellipse,#344253,#161e28 72%); }
+#rigDialog .amp-tile .rig-tile-art img { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 3px #0009); }
+#rigDialog .rig-tile-copy { display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+#rigDialog .amp-tile .rig-tile-copy em { color:#8fa5bd; font:700 7px/1.1 "Capzule Outfit",sans-serif; letter-spacing:.14em; text-transform:uppercase; font-style:normal; }
+#rigDialog .amp-tile .rig-tile-copy strong { margin-top:3px; color:#eaf2fb; font-size:11.5px; }
+#rigDialog .amp-tile .rig-tile-copy small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+#rigDialog .amp-tile .rig-tile-copy b { position:absolute; right:8px; top:7px; padding:3px 5px; border-radius:4px; background:#223c32; color:#bde3cd; font:700 7px/1 "Capzule Outfit",sans-serif; letter-spacing:.08em; }
+
+/* Mesa/Boogie IIC++ fotográfico y EQ gráfico funcional. */
+#rigDialog .rig-stage:has(.mesa-iicpp-photo) { padding:2px 8px; }
+#rigDialog:has(.mesa-iicpp-photo) .rig-node { height:54px; }
+#rigDialog .mesa-iicpp-photo .photo-amp-knob { width:2.55cqw; height:2.55cqw; }
+#rigDialog .mesa-iicpp-photo .rig-knob-dial { border-color:#0d0d0c; background:repeating-conic-gradient(#080808 0 4deg,#33312c 4deg 8deg,#10100f 8deg 12deg); box-shadow:0 2px 4px #000d,inset 0 0 0 1px #57554e; }
+#rigDialog .mesa-iicpp-photo .rig-knob-dial i { inset:8%; border-color:#111; background:radial-gradient(circle at 35% 27%,#4b4943,#191918 50%,#050505 88%); box-shadow:inset 0 1px #ffffff52,0 2px 3px #000c; }
+#rigDialog .mesa-iicpp-photo .rig-knob-dial i::after { background:#f3efe1; width:2px; box-shadow:1px 0 #0008; }
+#rigDialog .mesa-iicpp-photo .photo-amp-pilot { border-radius:50%; background:radial-gradient(circle at 34% 28%,#f1f8ff,#65b9ff 36%,#1665db 70%,#09265e); box-shadow:0 0 12px #45a8ff; }
+#rigDialog .mesa-iicpp-photo.off .photo-amp-pilot { background:radial-gradient(circle at 34% 28%,#536170,#17283a 70%,#08111d); box-shadow:none; }
+#rigDialog .mesa-photo-fader { position:absolute; transform:translate(-50%,-50%); width:2.6%; height:17%; pointer-events:auto; }
+#rigDialog .mesa-photo-fader > span { position:absolute; opacity:0; pointer-events:none; }
+#rigDialog .mesa-photo-fader input { appearance:none; -webkit-appearance:none; position:absolute; inset:0; width:100%; height:100%; margin:0; background:transparent; writing-mode:vertical-lr; direction:rtl; cursor:ns-resize; }
+#rigDialog .mesa-photo-fader input::-webkit-slider-runnable-track { width:4px; border-radius:2px; background:#090b0c; box-shadow:inset 0 1px 2px #000; }
+#rigDialog .mesa-photo-fader input::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:16px; height:7px; margin-left:-6px; border:1px solid #111; border-radius:2px; background:linear-gradient(#f2f1e9,#aead9f); box-shadow:0 1px 2px #000b; }
+#rigDialog .mesa-photo-fader input:focus-visible { outline:2px solid #b8d9ff; outline-offset:2px; }
+/* Columna derecha: el inspector del amplificador (modelo, canales, perillas extra) va encima de la biblioteca.
+   La columna entera hace scroll y la lista conserva su altura, así ningún equipo queda aplastado sin poder elegirse. */
+#rigDialog .rig-catalog { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#4a5a6e transparent; }
+#rigDialog .rig-catalog > * { flex-shrink:0; }
+#rigDialog .rig-catalog #rigCatalog { flex:1 0 auto; min-height:auto; overflow:visible; }
+
+/* BOSS DS-1: placa fotográfica HD y mandos independientes sobre la imagen. */
+#rigDialog .rig-stage:has(.ds1-pedal) {
+  container-type:size; padding:10px 20px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#3b434b 0,#242c35 44%,#171f29 100%);
+}
+#rigDialog .ds1-pedal {
+  position:relative; flex:none; aspect-ratio:978 / 1608;
+  width:min(440px,90cqw,calc(96cqh * 978 / 1608));
+  isolation:isolate; filter:drop-shadow(0 12px 14px #0009);
+}
+#rigDialog .ds1-body { display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; user-select:none; }
+#rigDialog .ds1-pedal .ds1-knob {
+  position:absolute; width:22.5%; aspect-ratio:1; height:auto; margin:0; padding:0;
+  transform:translate(-50%,-50%); display:block; z-index:2;
+}
+#rigDialog .ds1-pedal .ds1-tone { left:29.96%; top:15.8%; }
+#rigDialog .ds1-pedal .ds1-dist { left:69.63%; top:15.8%; }
+#rigDialog .ds1-pedal .ds1-level { left:49.9%; top:24.38%; width:17%; }
+#rigDialog .ds1-knob .rig-knob-dial {
+  width:100%; height:100%; border:0; border-radius:50%;
+  background:repeating-conic-gradient(#101010 0deg 6deg,#242424 6deg 11deg,#111 11deg 15deg);
+  box-shadow:0 4px 5px #0009,inset 0 1px 1px #686868,inset 0 -3px 3px #000;
+}
+#rigDialog .ds1-knob .rig-knob-dial::before {
+  content:''; position:absolute; inset:2%; border-radius:50%;
+  background:radial-gradient(circle at 44% 32%,#252525,#080808 80%); box-shadow:inset 0 1px #6665;
+}
+#rigDialog .ds1-knob .rig-knob-dial i {
+  inset:18%; border-radius:50%; border:1px solid #8a8c89;
+  background:repeating-linear-gradient(92deg,#ffffff08 0px 1px,transparent 1px 2px),conic-gradient(from 25deg,#b7bbb5,#e4e7df 55deg,#7a7e78 104deg,#cdd0c8 180deg,#747973 249deg,#dce0d6 310deg,#b7bbb5);
+  box-shadow:0 1px 2px #000d,inset 0 1px 1px #ffffffe0,inset 0 -1px 1px #5559;
+}
+#rigDialog .ds1-knob .rig-knob-dial i::after {
+  content:''; position:absolute; left:50%; top:-26%; width:6%; height:27%; margin-left:-3%; border-radius:1px;
+  background:#f4f3e5; box-shadow:0 0 1px #000; transform-origin:50% 280%;
+  transform:rotate(calc(-135deg + var(--t) * 270deg));
+}
+#rigDialog .ds1-knob .rig-knob-dial:focus-visible { outline:2px solid #e0f0ff; outline-offset:4px; }
+#rigDialog .ds1-knob .rig-knob-label { display:none; }
+#rigDialog .ds1-knob output {
+  position:absolute; left:50%; top:calc(100% + 10px); transform:translateX(-50%); z-index:8;
+  opacity:0; pointer-events:none; white-space:nowrap; margin:0; padding:5px 8px; border-radius:5px;
+  color:#f4f6f7; background:#111b25ef; border:1px solid #8093a7; font:500 11px/1.2 'Capzule Ubuntu',sans-serif;
+}
+#rigDialog .ds1-knob:hover output,
+#rigDialog .ds1-knob:focus-within output,
+#rigDialog .ds1-knob.active output { opacity:1; }
+#rigDialog .ds1-check-led {
+  position:absolute; left:49.8%; top:9.33%; width:3.25%; aspect-ratio:1; border-radius:50%; z-index:3;
+  background:radial-gradient(circle at 34% 25%,#ffdbbc,#ff4c20 35%,#bd1604 76%);
+  box-shadow:0 0 8px #ff4426b0,0 0 15px #ff441a55,inset 0 1px 1px #ffddd7;
+}
+#rigDialog .ds1-pedal.off .ds1-check-led { background:radial-gradient(circle at 35% 28%,#633428,#301209 70%); box-shadow:inset 0 1px 2px #0008; }
+#rigDialog .ds1-foot-switch {
+  position:absolute; left:12.3%; top:61.4%; width:75%; height:29.6%; z-index:1;
+  border:0 !important; padding:0 !important; border-radius:5px !important;
+  background:transparent !important; box-shadow:none !important; cursor:pointer;
+}
+#rigDialog .ds1-foot-switch:hover { box-shadow:inset 0 0 0 2px #ffffff14 !important; }
+#rigDialog .ds1-foot-switch:active { background:#0002 !important; }
+#rigDialog .ds1-foot-switch:focus-visible { outline:2px solid #cfe9ff; outline-offset:4px; }
+#rigDialog .ds1-mini { position:relative; display:block; height:100%; aspect-ratio:978 / 1608; width:auto; margin:auto; }
+#rigDialog .ds1-mini img { display:block; width:100%; height:100%; object-fit:contain; }
+#rigDialog .ds1-mini > i {
+  position:absolute; width:22.5%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
+  background:radial-gradient(circle,#b3b7ae 0 46%,#151515 49% 72%,#050505 75%); box-shadow:0 1px 1px #0008;
+}
+#rigDialog .ds1-mini .ds1-mini-tone { left:29.96%; top:15.8%; }
+#rigDialog .ds1-mini .ds1-mini-dist { left:69.63%; top:15.8%; }
+#rigDialog .ds1-mini .ds1-mini-level { left:49.9%; top:24.38%; width:17%; }
+#rigDialog .ds1-tile .rig-tile-art { height:74px; flex:0 0 48px; width:48px; }
+#rigDialog .ds1-tile .rig-tile-copy em { color:#e5a267; font:700 9px/1.2 'Capzule Ubuntu',sans-serif; font-style:normal; letter-spacing:.12em; }
+#rigDialog .ds1-tile .rig-tile-copy strong { margin-top:3px; }
+#rigDialog .rig-pick-art .ds1-mini { height:60px; }
+#rigDialog .rig-node-art:has(.ds1-mini) { background:transparent; overflow:visible; }
+
+/* VOX Super Beatle (V1141) fotográfico: perillas estriadas con tapa de aluminio cepillado y piloto rojo. */
+#rigDialog .rig-stage:has(.vox-superbeatle-photo) { padding:2px 8px; }
+#rigDialog:has(.vox-superbeatle-photo) .rig-node { height:54px; }
+#rigDialog .vox-superbeatle-photo .photo-amp-knob,
+#rigDialog .vox-superbeatle-photo .photo-amp-static-knob {
+  position:absolute; transform:translate(-50%,-50%); width:3.3cqw; height:3.3cqw;
+}
+#rigDialog .vox-superbeatle-photo .rig-knob-dial,
+#rigDialog .vox-superbeatle-photo .photo-amp-static-knob {
+  box-sizing:border-box; border:1px solid #0b0c0d; border-radius:50%;
+  background:repeating-conic-gradient(#0c0d0e 0deg 6deg,#2d3033 6deg 11deg,#131517 11deg 15deg);
+  box-shadow:0 3px 5px #000d,inset 0 0 0 1px #4f5459;
+}
+#rigDialog .vox-superbeatle-photo .rig-knob-dial i,
+#rigDialog .vox-superbeatle-photo .photo-amp-static-knob i {
+  display:block; position:absolute; inset:15%; border-radius:50%; border:1px solid #c9cdd2;
+  background:conic-gradient(from 25deg,#c2c7cc,#f7f9fb 50deg,#959ba2 115deg,#e3e7eb 185deg,#9fa5ac 245deg,#fafbfc 315deg,#c2c7cc);
+  box-shadow:inset 0 1px 1px #fffc,0 1px 2px #000a;
+}
+#rigDialog .vox-superbeatle-photo .photo-amp-static-knob i::after {
+  content:''; position:absolute; top:4%; left:46%; width:8%; height:32%;
+  border-radius:1px; background:#1c1f22; box-shadow:1px 0 #fff9;
+}
+#rigDialog .vox-superbeatle-photo .rig-knob-dial i::after { background:#1c1f22; }
+#rigDialog .vox-superbeatle-photo .photo-amp-pilot {
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#ffd9df,#ff2a4b 42%,#8f081c 85%);
+  box-shadow:0 0 10px #ff2e4d99;
+}
+#rigDialog .vox-superbeatle-photo.off .photo-amp-pilot {
+  background:radial-gradient(circle at 36% 30%,#4d2228,#22080c 80%);
+  box-shadow:none;
+}

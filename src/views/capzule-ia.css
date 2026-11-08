@@ -389,9 +389,12 @@
 }
 
 .suno-status-msg {
+  flex: 1;
+  min-width: 0;
   font-size: 12px;
   color: #e0e7ff;
   font-weight: 500;
+  line-height: 1.4;
 }
 
 /* Right Panel */
@@ -574,6 +577,7 @@
 }
 
 .suno-btn-dl {
+  font-family: inherit;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;

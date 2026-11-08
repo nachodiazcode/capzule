@@ -4,10 +4,11 @@
 (function(root){
 const PIECES=[
  {id:'kick',name:'Bombo'},{id:'snare',name:'Caja'},{id:'hhc',name:'Hi-hat cerrado'},{id:'hho',name:'Hi-hat abierto'},
- {id:'tom1',name:'Tom 1'},{id:'tom2',name:'Tom 2'},{id:'tom3',name:'Tom de piso'},{id:'crash',name:'Crash'},{id:'ride',name:'Ride'}
+ {id:'tom1',name:'Tom 1'},{id:'tom2',name:'Tom 2'},{id:'tom3',name:'Tom de piso'},{id:'crash',name:'Crash'},{id:'ride',name:'Ride'},
+ {id:'clap',name:'Aplauso'},{id:'cowbell',name:'Cencerro'},{id:'tamb',name:'Pandero'}
 ];
 // Mapa General MIDI de batería (canal 10). Lo que no está aquí se ignora al importar y se cuenta como «sin asignar».
-const GM={35:'kick',36:'kick',37:'snare',38:'snare',39:'snare',40:'snare',42:'hhc',44:'hhc',46:'hho',41:'tom3',43:'tom3',45:'tom2',47:'tom2',48:'tom1',50:'tom1',49:'crash',52:'crash',55:'crash',57:'crash',51:'ride',53:'ride',59:'ride'};
+const GM={35:'kick',36:'kick',37:'snare',38:'snare',39:'clap',54:'tamb',56:'cowbell',40:'snare',42:'hhc',44:'hhc',46:'hho',41:'tom3',43:'tom3',45:'tom2',47:'tom2',48:'tom1',50:'tom1',49:'crash',52:'crash',55:'crash',57:'crash',51:'ride',53:'ride',59:'ride'};
 
 // Lector de MIDI estándar (formatos 0 y 1): notas con tick, nota, fuerza y duración; PPQ y el primer tempo.
 function parseMidi(input){
@@ -45,27 +46,18 @@ function midiToGroove(midi,name){
 }
 
 // Grooves propios escritos por pieza: cada carácter es una subdivisión del compás. x = golpe fuerte, o = normal, g = fantasma.
-function fromSteps(id,name,style,steps,parts){
+function fromSteps(id,name,style,steps,parts,bpm=120){
  const hits=[];let beats=0;
  for(const [piece,pattern] of Object.entries(parts)){
   const bars=pattern.split('|');beats=Math.max(beats,bars.length*4);
   bars.forEach((bar,b)=>{[...bar].forEach((ch,i)=>{const vel={x:1,o:0.78,g:0.35}[ch];if(vel)hits.push({beat:b*4+i*4/steps,piece,vel})})});
  }
  hits.sort((a,b)=>a.beat-b.beat||a.piece.localeCompare(b.piece));
- return {id,name,style,beats,hits};
+ return {id,name,style,beats,hits,bpm};
 }
-const GROOVES=[
- fromSteps('rock8','Rock en corcheas','Rock',16,{kick:'x.......x.x.....|x.......x.......',snare:'....x.......x...|....x.......x..g',hhc:'x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.',crash:'x...............|................'}),
- fromSteps('rock16','Rock en semicorcheas','Rock',16,{kick:'x.....x.x.......|x.....x.x..x....',snare:'....x.......x...|....x.......x...',hhc:'xooooooooooooooo|xooooooooooooooo'}),
- fromSteps('halftime','Half-time pesado','Rock',16,{kick:'x.......x..x....|x.....x.........',snare:'........x.......|........x.......',hhc:'x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.',crash:'x...............|................'}),
- fromSteps('balada','Balada 6/8 en ride','Balada',12,{kick:'x.....x.....|x.....x.x...',snare:'......x.....|......x.....',ride:'xoox.oxoox.o|xoox.oxoox.o'}),
- fromSteps('shuffle','Shuffle de blues','Blues',12,{kick:'x.....x.....|x.....x....o',snare:'...x.....x..|...x.....x..',hhc:'x.ox.ox.ox.o|x.ox.ox.ox.o'}),
- fromSteps('funk','Funk con fantasmas','Funk',16,{kick:'x..x..x...x..x..|x..x......x.....',snare:'..g.x..g.g..x.g.|..g.x..g.g..x..g',hhc:'xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoxo',hho:'................|..............x.'}),
- fromSteps('pop','Pop con 4 en el piso','Pop',16,{kick:'x...x...x...x...|x...x...x...x...',snare:'....x.......x...|....x.......x...',hhc:'..x...x...x...x.|..x...x...x...x.',hho:'................|..............x.'}),
- fromSteps('metal','Metal doble bombo','Metal',16,{kick:'xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoxo',snare:'....x.......x...|....x.......x...',ride:'x...x...x...x...|x...x...x...x...',crash:'x...............|x...............'}),
- fromSteps('punk','Punk rápido','Rock',8,{kick:'x...x...|x...x.x.',snare:'..x...x.|..x...x.',hhc:'xxxxxxxx|xxxxxxxx',crash:'x.......|........'}),
- fromSteps('fill','Fill de toms','Fills',16,{snare:'x.o.............',tom1:'....x.o.........',tom2:'........x.o.....',tom3:'............x.o.',kick:'x...............'})
-];
+
+// Colección de ritmos predefinidos (vaciada para tocar libremente con el teclado o cargar MIDI):
+const GROOVES=[];
 
 // Humanizar: variación de fuerza (% de la fuerza) y de tiempo (± ms) con semilla fija para que se pueda repetir.
 function humanize(hits,{velocity=0,timing=0,bpm=120,seed=1}={}){
@@ -80,6 +72,29 @@ function arrange(groove,bars,enabled){
  return out;
 }
 
-const api={PIECES,GM,parseMidi,midiToGroove,fromSteps,GROOVES,humanize,arrange};
+// Mapa de teclas del teclado para tocar la batería en vivo:
+// H (hi-hat), K (bombo), L/J (caja), O (hat abierto), I (ride), U (tom 1), Y (crash), T (tom 2), E (caja rimshot), N/M (tom 3), B (bombo),
+// C (aplauso), V (cencerro), G (pandero).
+const KEY_MAP={
+ h:'hhc',    // Hi-hat cerrado
+ k:'kick',   // Bombo
+ l:'snare',  // Caja
+ o:'hho',    // Hi-hat abierto
+ i:'ride',   // Ride
+ u:'tom1',   // Tom 1
+ y:'crash',  // Crash
+ t:'tom2',   // Tom 2
+ e:'snare',  // Caja (rimshot/alt)
+ j:'snare',  // Caja alternativo
+ n:'tom3',   // Tom de piso (tom 3)
+ m:'tom3',   // Tom de piso alternativo
+ b:'kick',   // Bombo alternativo
+ c:'clap',   // Aplauso (clap de caja de ritmos)
+ v:'cowbell',// Cencerro
+ g:'tamb',   // Pandero
+ r:'ride'    // Ride alternativo
+};
+
+const api={PIECES,GM,KEY_MAP,parseMidi,midiToGroove,fromSteps,GROOVES,humanize,arrange};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.CapzuleGroove=api;
 })(typeof self!=='undefined'?self:globalThis);

@@ -1,0 +1,13 @@
+/* Tipografía común de la interfaz; fuentes locales, disponibles sin conexión. */
+@font-face{font-family:"Capzule Ubuntu";src:url("assets/fonts/ubuntu-light.ttf") format("truetype");font-style:normal;font-weight:300;font-display:swap}
+@font-face{font-family:"Capzule Ubuntu";src:url("assets/fonts/ubuntu-regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Capzule Ubuntu";src:url("assets/fonts/ubuntu-medium.ttf") format("truetype");font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:"Capzule Ubuntu";src:url("assets/fonts/ubuntu-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+
+/* La capa importante prevalece sobre las fuentes de los componentes antiguos. */
+@layer capzule-typography {
+ html, body, body *, body *::before, body *::after, select::picker(select) {
+  font-family: "Capzule Ubuntu", Ubuntu, sans-serif !important;
+ }
+}
+body { font-variant-numeric: tabular-nums; }

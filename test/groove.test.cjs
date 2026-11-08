@@ -13,15 +13,38 @@ test('reads a standard MIDI drum file and maps General MIDI notes to kit pieces'
  assert.ok(Math.abs(g.hits[0].vel-120/127)<0.01);
  assert.throws(()=>groove.parseMidi(new Uint8Array([1,2,3,4,0,0,0,6])),/MIDI/);
 });
-test('built-in grooves only use kit pieces, stay inside their length and backbeat on the snare',()=>{
+test('demo grooves are cleared ready for new user rhythms, and fromSteps builds valid grooves',()=>{
+ assert.equal(groove.GROOVES.length, 0, 'Demo grooves should be cleared');
+ const sample=groove.fromSteps('rock8','Rock','Rock',16,{kick:'x.......x.x.....|x.......x.......',snare:'....x.......x...|....x.......x..g',hhc:'x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.o.'});
  const ids=new Set(groove.PIECES.map(p=>p.id));
- for(const g of groove.GROOVES){assert.ok(g.hits.length,g.id);for(const h of g.hits){assert.ok(ids.has(h.piece),g.id);assert.ok(h.beat>=0&&h.beat<g.beats,g.id);assert.ok(h.vel>0&&h.vel<=1)}}
- const rock=groove.GROOVES.find(g=>g.id==='rock8');assert.deepEqual(rock.hits.filter(h=>h.piece==='snare'&&h.vel>0.5).map(h=>h.beat).slice(0,2),[1,3]);
- const shuffle=groove.GROOVES.find(g=>g.id==='shuffle');assert.ok(shuffle.hits.some(h=>Math.abs(h.beat%1-2/3)<1e-9),'shuffle uses triplets');
+ assert.ok(sample.hits.length);
+ for(const h of sample.hits){assert.ok(ids.has(h.piece));assert.ok(h.beat>=0&&h.beat<sample.beats);assert.ok(h.vel>0&&h.vel<=1)}
+ assert.deepEqual(sample.hits.filter(h=>h.piece==='snare'&&h.vel>0.5).map(h=>h.beat).slice(0,2),[1,3]);
 });
 test('humanize is repeatable, bounded and arrange repeats and filters pieces',()=>{
- const g=groove.GROOVES[0],a=groove.humanize(g.hits,{velocity:50,timing:10,bpm:120,seed:7}),b=groove.humanize(g.hits,{velocity:50,timing:10,bpm:120,seed:7});
+ const g=groove.fromSteps('sample','Sample','Rock',16,{kick:'x.......x.......|x.......x.......',snare:'....x.......x...|....x.......x...'});
+ const a=groove.humanize(g.hits,{velocity:50,timing:10,bpm:120,seed:7}),b=groove.humanize(g.hits,{velocity:50,timing:10,bpm:120,seed:7});
  assert.deepEqual(a,b);for(let i=0;i<a.length;i++){assert.ok(Math.abs(a[i].beat-g.hits[i].beat)<=10*120/60000+1e-9);assert.ok(a[i].vel<=1&&a[i].vel>=0.05)}
  assert.deepEqual(groove.humanize(g.hits,{}),g.hits.map(h=>({...h})));
  const four=groove.arrange(g,4,{crash:false});assert.equal(four.filter(h=>h.piece==='snare').length,g.hits.filter(h=>h.piece==='snare').length*2);assert.ok(!four.some(h=>h.piece==='crash'));assert.ok(four.every(h=>h.beat<16));
+});
+test('keyboard drum map contains all requested keys (h, k, o, i, l, u, y, t, e) and maps to valid pieces',()=>{
+ const pieceIds=new Set(groove.PIECES.map(p=>p.id));
+ const expectedKeys=['h','k','o','i','l','u','y','t','e'];
+ for(const key of expectedKeys){
+  assert.ok(groove.KEY_MAP[key],`Key '${key}' should be mapped`);
+  assert.ok(pieceIds.has(groove.KEY_MAP[key]),`Key '${key}' mapped to invalid piece '${groove.KEY_MAP[key]}'`);
+ }
+ assert.equal(groove.KEY_MAP.k,'kick');
+ assert.equal(groove.KEY_MAP.h,'hhc');
+ assert.equal(groove.KEY_MAP.o,'hho');
+ assert.equal(groove.KEY_MAP.l,'snare');
+ assert.equal(groove.KEY_MAP.i,'ride');
+ assert.equal(groove.KEY_MAP.u,'tom1');
+ assert.equal(groove.KEY_MAP.y,'crash');
+ assert.equal(groove.KEY_MAP.t,'tom2');
+ assert.equal(groove.KEY_MAP.e,'snare');
+ assert.equal(groove.KEY_MAP.c,'clap');
+ assert.equal(groove.KEY_MAP.v,'cowbell');
+ assert.equal(groove.KEY_MAP.g,'tamb');
 });

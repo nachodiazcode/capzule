@@ -23,7 +23,7 @@
 .fx-card:hover{transform:translateY(-2px);box-shadow:0 20px 36px #000d,0 0 32px color-mix(in srgb,var(--a) 16%,transparent),inset 0 1px #ffffff20}
 .fx-card.on:hover{box-shadow:0 20px 36px #000d,0 0 40px color-mix(in srgb,var(--a) 24%,transparent),inset 0 1px #ffffff22}
 .fx-card:not(.on) .fx-viz,.fx-card:not(.on) .fx-knobs{opacity:.42;filter:saturate(.35)}
-.fx-eq{--a:#8b7cff}.fx-comp{--a:#f7c948}.fx-drive{--a:#ff7a45}.fx-delay{--a:#3ddc97}.fx-verb{--a:#4cc9f0}
+.fx-eq{--a:#8b7cff}.fx-comp{--a:#f7c948}.fx-drive{--a:#ff7a45}.fx-chorus{--a:#5b8cff}.fx-delay{--a:#3ddc97}.fx-verb{--a:#4cc9f0}
 .fx-card header{display:flex;align-items:center;gap:9px}
 .fx-glyph{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 20%,#ffffff0a),color-mix(in srgb,var(--a) 8%,transparent));border:1px solid color-mix(in srgb,var(--a) 32%,#ffffff10);box-shadow:inset 0 1px #ffffff14,0 1px 2px #0006;transition:opacity .2s,filter .2s}
 .fx-glyph svg{width:17px;height:17px;fill:none;stroke:var(--a);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--a) 65%,transparent))}

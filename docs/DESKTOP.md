@@ -1,5 +1,7 @@
 # Capzule Desktop 0.8.4
 
+El mapa actual del repo, con ArtisanMusic, el separador y lo que todavía es esqueleto, está en [`ESTADO.md`](ESTADO.md). Este archivo sigue siendo el manual de la app de escritorio recuperada (audio, pedalera, partitura, línea de tiempo).
+
 Aplicación local para macOS Apple Silicon, basada en el frontend público recuperado de Capzule Web 0.7.0. El motor continúa siendo Web Audio dentro de Electron 45.1.0. No es el código nativo del desktop antiguo ni una reescritura en Swift.
 
 ## Abrir
@@ -35,17 +37,28 @@ Los cambios se reflejan en la misma cadena utilizada para exportar WAV 24 bits. 
 
 - Pedales: puerta de ruido (AudioWorklet), compresor, booster, overdrive verde, overdrive amarillo, distorsión, EQ gráfico de 7 bandas, chorus y eco. Racks: hall, plate y delay de estudio.
 - Amplificadores: limpio americano, crunch británico, británico 100W, californiano lead, naranja británico, británico Custom 100 y moderno. Previo con saturación asimétrica, tone stack, etapa de potencia y presence.
+- **Super-Sonic 22:** modelo en C++ compilado a WebAssembly, con canales Vintage y Burn, Normal/Fat y redes pasivas de tono calculadas con los valores del [esquema PR904](https://www.thetubestore.com/lib/thetubestore/schematics/Fender/Fender-Super-Sonic-22-Schematic.pdf). Las curvas de válvulas, la etapa de potencia y la calibración de niveles son aproximaciones; la reverb sigue siendo un impulso sintético y el gabinete se procesa aparte. No se ha comparado ni calibrado frente a un amplificador real. El sobremuestreo 2× añade 23 muestras de latencia (unos 0,48 ms a 48 kHz), sin compensación automática con pistas paralelas. Si el módulo no carga en vivo, se avisa y se conserva el modelo anterior; la exportación se cancela si no puede cargarlo.
 - Gabinetes por filtros (resonancia, presencia, micrófono centro↔borde, distancia y sala) o IR propio (.wav, hasta 1,5 s, normalizado por energía y guardado con la sesión).
-- Presets inspirados en recetas públicas de tono: balada 1991, grunge 1991, thrash 1988, crunch, limpio y moderno; también se guardan presets propios.
-- Diseño y nombres propios de Capzule. Es un modelado aproximado con Web Audio: no reproduce circuitos reales ni el sonido exacto de AmpliTube.
+- Presets de voz, bajo, piano y batería; la guitarra parte de «Personalizado». También se guardan presets propios.
+- Son modelos aproximados y no garantizan el sonido exacto de los equipos originales.
+
+El módulo WebAssembly ya generado se incluye en la aplicación; no hace falta un compilador para usarla o empaquetarla. Para regenerarlo tras editar el C++, instala el [WASI SDK](https://github.com/WebAssembly/wasi-sdk) y ejecuta:
+
+```bash
+WASI_SDK_PATH=/ruta/al/wasi-sdk npm run build:supersonic
+```
+
+También se pueden indicar `CAPZULE_WASM_CXX` y `CAPZULE_WASM_LD` con las rutas de `clang++` y `wasm-ld`. El comando actualiza el módulo en `src/models` y `ui`; las pruebas comprueban que coincida con el código fuente.
+
+`npm run test:supersonic` comprueba el sonido en vivo, la exportación y el manejo de errores dentro de Electron. Usa un perfil de prueba distinto del perfil de la aplicación y simula fallos de carga intencionalmente.
 
 
 ### Secciones por instrumento
 
-Arriba del panel hay cinco pestañas: **Voz · Guitarra · Bajo · Piano · Batería**. Cada una tiene su color, su cadena, su catálogo y sus presets. Todas incluyen el **EQ de estudio**. Cambiar de pestaña rearma la cadena de la pista; ⌘Z vuelve a la anterior. Una pista sin efectos abre en la sección que sugiere su nombre (por ejemplo, «Guitarra» o «Bajo»); si el nombre no lo indica, abre en Voz.
+Arriba del panel hay cinco pestañas: **Voz · Guitarra · Bajo · Piano · Batería**. Cada una tiene su color, su cadena, su catálogo y sus presets (la guitarra solo muestra los que guardes). Todas incluyen el **EQ de estudio**. Cambiar de pestaña rearma la cadena de la pista; ⌘Z vuelve a la anterior. Una pista sin efectos abre en la sección que sugiere su nombre (por ejemplo, «Guitarra» o «Bajo»); si el nombre no lo indica, abre en Voz.
 
 - **Guitarra:** pedales → amplificador → gabinete → rack.
-- **Bajo:** pedales (compresor, overdrive de bajo, EQ) → amplificadores de bajo (Válvulas 300W, Vintage de estudio, Moderno limpio, Bajo saturado) → gabinetes 8x10, 4x10 y 1x15. Los graves limpios se mezclan para que no pierda cuerpo.
+- **Bajo:** Vox Super Beatle Bass (Thomas Organ V1141, 1966) → gabinetes 8x10, 4x10 y 1x15. Modela el canal Bass con Volume, Bass, Treble, Reverb, trémolo y Master; los graves limpios se mezclan para que no pierda cuerpo.
 - **Voz:** procesadores de estudio (puerta, EQ, compresor de válvulas con vúmetro, de-esser, cinta) → placa, hall, sala o delay.
 - **Piano:** EQ, compresor, cinta y chorus (para honky-tonk) → reverbs.
 - **Compresor de estudio** (en todas las secciones): umbral, ratio, ataque, release, codo, compensación y mezcla. Un gráfico muestra la «línea roja» del umbral y un punto con el sonido en vivo; una barra indica cuánto baja el volumen. Debajo, una frase explica los ajustes en palabras. Trae estilos rápidos (Suave, Voz, Firme, Golpe de batería, Limitador) y compensación automática del volumen.
@@ -184,7 +197,7 @@ Frente propio de amplificación: revestimiento celeste en vista frontal, logo cr
 
 ## VOX para practicar
 
-Modelos propios aproximados «VOX AC30 · Normal» y «VOX AC30 · Top Boost», gabinete por filtros «VOX · 2x12 abierto» y presets Beat · limpio 60s / jangle brillante / crunch de Liverpool. Incluyen Tone Cut después de la etapa de saturación, trémolo (Hz y profundidad) y un control Contorno adicional de Capzule. No son modelos de circuito ni presets históricos de los Beatles. No se incorporó código de vox-amp-librarian: ese proyecto controla amplificadores físicos por MIDI/USB y no contiene el motor de audio.
+Modelos propios aproximados «VOX AC30 · Normal» y «VOX AC30 · Top Boost» y gabinete por filtros «VOX · 2x12 abierto». Incluyen Tone Cut después de la etapa de saturación, trémolo (Hz y profundidad) y un control Contorno adicional de Capzule. No son modelos de circuito ni presets históricos de los Beatles. No se incorporó código de vox-amp-librarian: ese proyecto controla amplificadores físicos por MIDI/USB y no contiene el motor de audio.
 
 ## Capturas aprendidas
 
