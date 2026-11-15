@@ -15,10 +15,28 @@
     { id: 'drums', label: 'Batería' },
     { id: 'other', label: 'Resto' }
   ];
-  const AUDIO = /\.(mp3|wav|aiff?|flac|m4a|mp4|ogg|opus|aac|caf)$/i;
+  const AUDIO = /\.(mp3|wav|aiff?|flac|m4a|mp4|m4v|mov|webm|ogg|opus|aac|caf)$/i;
+  const PROMPT_AUDIO = /\.(wav|mp3|aiff?|flac|m4a|ogg|opus|aac|caf)$/i;
+  const VIDEO_EXT = /\.(mp4|m4v|mov|mkv)$/i;
 
   function isAudioName(name) {
     return AUDIO.test(String(name || ''));
+  }
+
+  function isPromptAudioFile(file) {
+    if (!file) return false;
+    const name = String(file.name || '');
+    const type = String(file.type || '').toLowerCase();
+    if (type.startsWith('video/') || VIDEO_EXT.test(name)) return false;
+    if (/\.(mid|midi)$/i.test(name) || type.includes('midi')) return false;
+    if (PROMPT_AUDIO.test(name)) return true;
+    if (type.startsWith('audio/')) return true;
+    return false;
+  }
+
+  function shouldPromptAudioDrop(files) {
+    const list = [...(files || [])];
+    return list.length > 0 && list.some(isPromptAudioFile);
   }
 
   function songTitle(name) {
@@ -74,7 +92,7 @@
   }
 
   const api = {
-    MODEL_FILE, VOCAL_FILE, VOCAL_BYTES, MAX_SECONDS, STEMS, SHIFTS, OVERLAP, isAudioName, songTitle, trackName, humanProgress, splitArgs, vocalArgs, ffmpegArgs, orderStems
+    MODEL_FILE, VOCAL_FILE, VOCAL_BYTES, MAX_SECONDS, STEMS, SHIFTS, OVERLAP, isAudioName, isPromptAudioFile, shouldPromptAudioDrop, songTitle, trackName, humanProgress, splitArgs, vocalArgs, ffmpegArgs, orderStems
   };
   root.CapzuleStem = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

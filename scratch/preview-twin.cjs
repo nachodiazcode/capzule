@@ -1,0 +1,30 @@
+const {app,BrowserWindow}=require('electron');
+const path=require('node:path'),fs=require('node:fs');
+app.whenReady().then(async()=>{
+ const win=new BrowserWindow({width:1300,height:860,show:false,webPreferences:{contextIsolation:false,nodeIntegration:true}});
+ await win.loadFile(path.join(__dirname,'../ui/index.html'));
+ const result=await win.webContents.executeJavaScript(`(async()=>{
+ await new Promise(r=>setTimeout(r,800));
+ addTrack('Guitarra Twin');
+ selectedTrack().fx.rig=CapzuleRig.emptyRig('guitar');
+ openRig();
+ const select=document.querySelector('.amp-model-select');
+ if(!select)throw Error('No amp selector');
+ select.value='clean';select.dispatchEvent(new Event('change'));
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ await Promise.all([...document.querySelectorAll('.photo-amp-image')].map(i=>i.decode()));
+ const amp=document.querySelector('.fender-twin-photo');
+ if(!amp)throw Error('Missing Twin');
+ const sliders=amp.querySelectorAll('[role=slider]');
+ if(sliders.length!==13)throw Error('Expected 13 knobs');
+ const channel=document.querySelector('#photoAmpInspector [data-switch=channel]');channel.click();
+ if(document.querySelector('#photoAmpInspector [data-switch=channel]').getAttribute('aria-pressed')!=='true')throw Error('Channel switch failed');
+ document.querySelector('#photoAmpInspector [data-switch=channel]').click();
+ await document.querySelector('.fender-twin-photo img').decode();
+ await new Promise(r=>setTimeout(r,300));
+ return {knobs:sliders.length,image:amp.querySelector('img').naturalWidth,channelToggle:true};
+ })()`);
+ console.log(JSON.stringify(result));
+ fs.writeFileSync(path.join(__dirname,'preview-twin.png'),(await win.capturePage()).toPNG());
+ app.quit();
+}).catch(e=>{console.error(e);app.exit(1)});

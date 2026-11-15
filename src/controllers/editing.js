@@ -168,13 +168,15 @@ const editBaseCommit=commit;commit=function(label){editBaseCommit(label);renderH
 const editBaseUndoRedo=undoRedo;undoRedo=function(redo){editBaseUndoRedo(redo);renderHistory()};
 const editBaseResetHistory=resetHistory;resetHistory=function(){editBaseResetHistory();renderHistory()};
 
-// Paneles flotantes: arrastre desde el encabezado; recuerda la posición.
+// Paneles flotantes: arrastre desde el encabezado; recuerda la posición dentro de la ventana visible.
 function makeFloating(panel,handle,key){
- try{const p=JSON.parse(localStorage.getItem(key));if(p){panel.style.left=`${p.x}px`;panel.style.top=`${p.y}px`}}catch{}
+ const fit=()=>{if(!panel||panel.hidden)return;if(panel.style.left)panel.style.left=`${clamp(parseFloat(panel.style.left)||0,6,Math.max(6,innerWidth-120))}px`;if(panel.style.top)panel.style.top=`${clamp(parseFloat(panel.style.top)||0,6,Math.max(6,innerHeight-60))}px`};
+ try{const p=JSON.parse(localStorage.getItem(key));if(p){panel.style.left=`${clamp(p.x,6,Math.max(6,innerWidth-120))}px`;panel.style.top=`${clamp(p.y,6,Math.max(6,innerHeight-60))}px`}}catch{}
+ window.addEventListener('resize',fit);
  handle.addEventListener('pointerdown',event=>{
-  if(event.button!==0||event.target.closest('button'))return;
+  if(event.button!==0||event.target.closest('button,select,input,label'))return;
   const x0=event.clientX-panel.offsetLeft,y0=event.clientY-panel.offsetTop;handle.setPointerCapture(event.pointerId);
-  const move=e=>{panel.style.left=`${clamp(e.clientX-x0,0,innerWidth-80)}px`;panel.style.top=`${clamp(e.clientY-y0,0,innerHeight-40)}px`};
+  const move=e=>{panel.style.left=`${clamp(e.clientX-x0,4,Math.max(4,innerWidth-80))}px`;panel.style.top=`${clamp(e.clientY-y0,4,Math.max(4,innerHeight-44))}px`};
   const up=()=>{handle.removeEventListener('pointermove',move);try{localStorage.setItem(key,JSON.stringify({x:panel.offsetLeft,y:panel.offsetTop}))}catch{}};
   handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up,{once:true});
  });
@@ -203,12 +205,15 @@ function setupDockResize(){
 function trackHeaderMenu(event){
  const row=event.target.closest('#trackHeadersList .track-header-row');if(!row)return;
  event.preventDefault();const index=[...document.querySelectorAll('#trackHeadersList .track-header-row')].indexOf(row);
- if(index<0)return;if(ui.selTrack!==index){ui.selTrack=index;renderTracks();renderLanes();renderRack()}
+ if(index<0)return;if(ui.selTrack!==index){if(typeof selectTrack==='function')selectTrack(index);else{ui.selTrack=index;renderTracks();renderLanes();renderRack()}}
  showMenu(event.clientX,event.clientY,[
   {label:'Duplicar pista',keys:'⌘D',run:()=>duplicateTrack(index)},
   {label:'Quitar silencios de la pista',keys:'⇧⌘X',run:()=>{ui.sel=new Set();stripSilence()}},
   {label:'Separar respiros',keys:'⇧⌘B',run:()=>{ui.sel=new Set();separateBreaths()}},
   {label:'Efectos de la pista',keys:'⌘E',run:openRig},
+  '-',
+  {label:'Mezcla inteligente…',keys:'⇧⌘M',run:()=>{if(typeof runSmartMix==='function')runSmartMix()}},
+  {label:'Masterizar mezcla…',keys:'⌥⇧⌘M',run:()=>{if(typeof openMastering==='function')openMastering()}},
   '-',
   {label:'Borrar pista',danger:true,run:()=>deleteTrack(index)}
  ]);
@@ -259,7 +264,176 @@ document.addEventListener('keydown',event=>{
  else if(key==='t'&&event.shiftKey){event.preventDefault();event.stopImmediatePropagation();smartCut()}
  else if(key==='x'&&event.shiftKey){event.preventDefault();event.stopImmediatePropagation();stripSilence()}
  else if(key==='b'&&event.shiftKey){event.preventDefault();event.stopImmediatePropagation();separateBreaths()}
+ else if(key==='m'&&event.shiftKey&&event.altKey){event.preventDefault();event.stopImmediatePropagation();if(typeof openMastering==='function')openMastering()}
+ else if(key==='m'&&event.shiftKey&&!event.altKey){event.preventDefault();event.stopImmediatePropagation();if(typeof runSmartMix==='function')runSmartMix()}
  else if(key==='z'&&event.altKey){event.preventDefault();event.stopImmediatePropagation();toggleHistory()}
 },true);
 document.addEventListener('contextmenu',trackHeaderMenu);
 setupDockResize();
+
+// Navegación fluida de secciones: un solo panel acoplado inferior abierto a la vez y barra rápida de 1 toque en el pie.
+function initStudioSectionSwitcher(){
+ if(window.__capzuleStudioSwitcherReady)return;
+ window.__capzuleStudioSwitcherReady=true;
+ let dockSwitching=false;
+ const baseOpenGear=typeof openGear==='function'?openGear:null;
+ const baseTogglePedalboard=typeof togglePedalboard==='function'?togglePedalboard:null;
+ const baseToggleMixer=typeof toggleMixer==='function'?toggleMixer:null;
+ const baseScoreToggle=typeof ScoreView!=='undefined'&&ScoreView?.toggle?ScoreView.toggle.bind(ScoreView):null;
+
+ function syncStudioSectionBar(){
+  const setBtn=(id,on)=>{const b=$(id);if(!b)return;b.classList.toggle('active',!!on);b.setAttribute('aria-pressed',String(!!on))};
+  setBtn('pedalsDockToggle',!$('desktopPedalboard')?.hidden);
+  setBtn('soundDockToggle',!$('gearSection')?.classList.contains('is-closed'));
+  setBtn('mixerToggle',!!($('desktopMixer')&&!$('desktopMixer').hidden));
+  setBtn('scoreToggle',!!($('desktopScore')&&!$('desktopScore').hidden));
+  setBtn('peqDockToggle',typeof PeqUI!=='undefined'&&PeqUI.isOpen());
+  setBtn('rigDockToggle',!!$('rigDialog')?.open);
+  setBtn('drumsDockToggle',typeof DrumUI!=='undefined'&&DrumUI.isOpen());
+ }
+
+ function closeOtherDocks(keepId){
+  if(dockSwitching)return;
+  dockSwitching=true;
+  let changed=false;
+  try{
+   if(keepId!=='gearSection'&&$('gearSection')&&!$('gearSection').classList.contains('is-closed')){$('gearSection').classList.add('is-closed');changed=true}
+   if(keepId!=='desktopPedalboard'&&$('desktopPedalboard')&&!$('desktopPedalboard').hidden){
+    $('desktopPedalboard').hidden=true;changed=true;
+    try{localStorage.setItem('capzule.pedalsHidden','true')}catch{}
+   }
+   if(keepId!=='desktopMixer'&&$('desktopMixer')&&!$('desktopMixer').hidden&&baseToggleMixer){baseToggleMixer(false);changed=true}
+   if(keepId!=='desktopScore'&&$('desktopScore')&&!$('desktopScore').hidden&&baseScoreToggle){baseScoreToggle(false);changed=true}
+  }finally{
+   dockSwitching=false;
+   syncStudioSectionBar();
+   if(changed)window.dispatchEvent(new Event('resize'));
+  }
+ }
+
+ if(baseOpenGear){
+  openGear=function(tab,forceOpen){
+   const res=baseOpenGear(tab,forceOpen);
+   if(!$('gearSection')?.classList.contains('is-closed'))closeOtherDocks('gearSection');
+   else syncStudioSectionBar();
+   return res;
+  };
+ }
+ if(baseTogglePedalboard){
+  togglePedalboard=function(){
+   const res=baseTogglePedalboard();
+   if(!$('desktopPedalboard')?.hidden)closeOtherDocks('desktopPedalboard');
+   else syncStudioSectionBar();
+   return res;
+  };
+  if($('pedalHide'))$('pedalHide').onclick=()=>togglePedalboard();
+ }
+ if(baseToggleMixer){
+  toggleMixer=function(force){
+   const res=baseToggleMixer(force);
+   if(!$('desktopMixer')?.hidden)closeOtherDocks('desktopMixer');
+   else syncStudioSectionBar();
+   return res;
+  };
+  if($('mixerToggle'))$('mixerToggle').onclick=()=>toggleMixer();
+ }
+ if(baseScoreToggle){
+  ScoreView.toggle=function(force){
+   const res=baseScoreToggle(force);
+   if(!$('desktopScore')?.hidden)closeOtherDocks('desktopScore');
+   else syncStudioSectionBar();
+   return res;
+  };
+  toggleScore=function(){ScoreView.toggle()};
+  if($('scoreToggle'))$('scoreToggle').onclick=()=>ScoreView.toggle();
+ }
+ if(typeof PeqUI!=='undefined'&&PeqUI?.toggle){
+  const basePeqToggle=PeqUI.toggle.bind(PeqUI);
+  PeqUI.toggle=function(force){const res=basePeqToggle(force);syncStudioSectionBar();return res};
+ }
+ if(typeof DrumUI!=='undefined'&&DrumUI?.toggle){
+  const baseDrumToggle=DrumUI.toggle.bind(DrumUI);
+  DrumUI.toggle=function(force){const res=baseDrumToggle(force);syncStudioSectionBar();return res};
+ }
+
+ const right=document.querySelector('.console-footer .footer-right');
+ if(right&&!$('pedalsDockToggle')){
+  const mixerBtn=$('mixerToggle'),scoreBtn=$('scoreToggle');
+  if(mixerBtn)mixerBtn.classList.add('studio-sec-btn');
+  if(scoreBtn)scoreBtn.classList.add('studio-sec-btn');
+  const mk=(id,label,keys,title,cls,fn)=>{
+   const b=document.createElement('button');b.type='button';b.id=id;b.className=`studio-sec-btn${cls?' '+cls:''}`;
+   b.setAttribute('aria-pressed','false');b.title=title;
+   b.innerHTML=`<span>${label}</span>${keys?`<kbd>${keys}</kbd>`:''}`;
+   b.onclick=fn;return b;
+  };
+  const pedalsBtn=mk('pedalsDockToggle','Pedalera','⌘⇧P','Mostrar u ocultar la pedalera · ⌘⇧P','',()=>togglePedalboard());
+  const soundBtn=mk('soundDockToggle','Sonido','⌘⇧E','Canal, nivel y ecualizador de la pista · ⌘⇧E','',()=>{
+   const open=!$('gearSection')?.classList.contains('is-closed');
+   if(open){$('gearSection').classList.add('is-closed');syncStudioSectionBar();window.dispatchEvent(new Event('resize'))}
+   else openGear('tab-studio-fx',true);
+  });
+  const sep=document.createElement('span');sep.className='studio-sec-sep';sep.setAttribute('aria-hidden','true');
+  const peqBtn=mk('peqDockToggle','EQ Pro','⌘⇧Q','Abrir o cerrar EQ Capzule · ⌘⇧Q','studio-sec-win',()=>{if(typeof PeqUI!=='undefined')PeqUI.toggle()});
+  const rigBtn=mk('rigDockToggle','Efectos','⌘E','Amplificadores, compresores y pedales · ⌘E','studio-sec-win',()=>{if(typeof toggleRig==='function')toggleRig();syncStudioSectionBar()});
+  const drumsBtn=mk('drumsDockToggle','Batería','⌘B','Estudio de batería · ⌘B','studio-sec-win',()=>{if(typeof DrumUI!=='undefined')DrumUI.toggle()});
+  right.prepend(pedalsBtn,soundBtn);
+  if(mixerBtn&&scoreBtn)right.insertBefore(mixerBtn,scoreBtn);
+  right.append(sep,peqBtn,rigBtn,drumsBtn);
+ }
+
+ const obs=new MutationObserver(syncStudioSectionBar);
+ for(const id of ['gearSection','desktopPedalboard','desktopMixer','desktopScore','rigDialog']){
+  const el=$(id);if(el)obs.observe(el,{attributes:true,attributeFilter:['class','hidden','open']});
+ }
+
+ if(!$('gearSection')?.classList.contains('is-closed'))closeOtherDocks('gearSection');
+ else if($('desktopMixer')&&!$('desktopMixer').hidden)closeOtherDocks('desktopMixer');
+ else if($('desktopScore')&&!$('desktopScore').hidden)closeOtherDocks('desktopScore');
+ else if($('desktopPedalboard')&&!$('desktopPedalboard').hidden)closeOtherDocks('desktopPedalboard');
+ else syncStudioSectionBar();
+ setupDockResize();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initStudioSectionSwitcher,{once:true});
+else setTimeout(initStudioSectionSwitcher,0);
+
+/* NAV FIT: la barra superior nunca recorta ni pierde controles.
+   Si algo no cabe, aplica niveles .nf1….nf8 (clips.css) que compactan por prioridad:
+   versión → conmutador del reloj → Interfaz → Cover → logo compacto → transporte → master → MASTERIZAR. */
+function initNavFit(){
+ const hdr=document.querySelector('header.desktop-transport');
+ if(!hdr||hdr.__navFit)return;hdr.__navFit=true;
+ const MAX=8;
+ const logo=hdr.querySelector('.logo');
+ if(logo&&!logo.getAttribute('aria-label'))logo.setAttribute('aria-label',logo.title||'Capsule');
+ const modules=()=>[...hdr.children].filter(e=>e.id!=='transportOptions'&&e.offsetWidth>0);
+ const overflows=()=>{
+  if(hdr.scrollWidth>hdr.clientWidth+1)return true;
+  const hr=hdr.getBoundingClientRect();
+  const boxes=[];
+  for(const m of modules()){
+   const r=m.getBoundingClientRect();
+   if(r.left<hr.left-0.5||r.right>hr.right+0.5)return true;
+   if(m.scrollWidth>m.clientWidth+1)return true;
+   for(const b of boxes)if(r.left<b.right-1&&b.left<r.right-1&&r.top<b.bottom-1&&b.top<r.bottom-1)return true;
+   boxes.push(r);
+  }
+  const clock=document.getElementById('transportClock');
+  if(clock&&clock.offsetWidth>0&&clock.scrollWidth>clock.clientWidth+1)return true;
+  for(const b of hdr.querySelectorAll('.transport-utilities > button, .logo'))if(b.offsetWidth>0&&b.scrollWidth>b.clientWidth+1)return true;
+  return false;
+ };
+ const apply=n=>{for(let i=1;i<=MAX;i++)hdr.classList.toggle('nf'+i,i<=n);hdr.dataset.fit=String(n)};
+ const fit=()=>{let n=0;apply(0);while(n<MAX&&overflows()){n++;apply(n)}return n};
+ let timer=0;
+ const schedule=()=>{clearTimeout(timer);timer=setTimeout(fit,16)};
+ if(typeof ResizeObserver==='function'){let lastW=-1;new ResizeObserver(entries=>{const w=Math.round(entries[0].contentRect.width);if(w!==lastW){lastW=w;schedule()}}).observe(hdr)}
+ addEventListener('resize',schedule);
+ const clock=document.getElementById('transportClock');
+ if(clock)new MutationObserver(schedule).observe(clock,{attributes:true,attributeFilter:['data-mode']});
+ document.fonts?.ready?.then(schedule);
+ window.__navFit=fit;
+ fit();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initNavFit,{once:true});
+else setTimeout(initNavFit,0);

@@ -29,7 +29,7 @@
   .glow-left {
     position: absolute;
     left: 170px;
-    top: 215px;
+    top: 322px;
     transform: translate(-50%, -50%);
     width: 220px;
     height: 220px;
@@ -39,7 +39,7 @@
   .glow-right {
     position: absolute;
     left: 490px;
-    top: 215px;
+    top: 322px;
     transform: translate(-50%, -50%);
     width: 220px;
     height: 220px;
@@ -99,21 +99,22 @@
 
   .dock-label {
     position: absolute;
-    top: 298px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
+    top: 246px;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
     transform: translateX(-50%);
   }
-  .label-left { left: 170px; color: #ffab7a; }
-  .label-right { left: 490px; color: #9cd5ff; }
+  .label-left { left: 170px; }
+  .label-right { left: 490px; }
 
   /* Animated/Glowing Arrow in the center */
   .arrow-container {
     position: absolute;
     left: 330px;
-    top: 215px;
+    top: 196px;
     transform: translate(-50%, -50%);
     display: flex;
     flex-direction: column;
@@ -153,15 +154,15 @@
   <div class="glow-right"></div>
 
   <div class="header">
-    <div class="badge"><span class="badge-dot"></span> macOS Installer</div>
-    <h1 class="title">CAP<span>ZULE</span> DESKTOP</h1>
-    <p class="subtitle">Estudio de Grabación & Caja de Ritmos Vintage 80s</p>
+    <div class="badge"><span class="badge-dot"></span> V2.2.1</div>
+    <h1 class="title">CAP<span>SULE</span></h1>
+    <p class="subtitle">Estudio de Grabación, Mezcla Inteligente, Cover &amp; Masterización</p>
   </div>
 
   <!-- Subtle dock target guides behind icons -->
   <div class="dock dock-left"></div>
   <div class="dock dock-right"></div>
-  <div class="dock-label label-left">Capzule</div>
+  <div class="dock-label label-left">Capsule</div>
   <div class="dock-label label-right">Aplicaciones</div>
 
   <div class="arrow-container">
@@ -178,8 +179,6 @@
     <span class="arrow-text">Arrastra para instalar</span>
   </div>
 
-  <div class="footer">
-    Apple Silicon M1 / M2 / M3 / M4 · macOS 12+
-  </div>
+
 </body>
 </html>

@@ -11,7 +11,9 @@ test('every preset survives normalize unchanged and uses the chain of its instru
 test('each instrument has its own section and only guitar offers the DS-1',()=>{
  assert.equal(rig.PRESETS.filter(p=>(p.instrument||'guitar')==='guitar').length,0,'guitar presets are removed');
  for(const [key,inst] of Object.entries(rig.INSTRUMENTS)){
-  if(key!=='guitar')assert.ok(rig.PRESETS.filter(p=>(p.instrument||'guitar')===key).length>=3,key);assert.deepEqual(inst.stomps,key==='guitar'?['bossds1']:[],key);
+  if(key!=='guitar')assert.ok(rig.PRESETS.filter(p=>(p.instrument||'guitar')===key).length>=3,key);
+  const voiceStomps=['capture','gate','eq4','studiocomp','fet','opto','tubecomp','comp','deesser','tape','chorus','echo'];
+  assert.deepEqual(inst.stomps,key==='guitar'?['bossds1']:key==='voice'?voiceStomps:[],key);
   const empty=rig.emptyRig(key);assert.equal(empty.instrument,key);assert.equal(!!empty.amp,inst.amp);
  }
  assert.deepEqual(rig.gearFor(rig.AMPS,'bass'),['superbeatle']);
@@ -27,7 +29,7 @@ test('Super Beatle bass channel keeps its own controls',()=>{
 });
 test('normalize keeps gear inside its instrument',()=>{
  const voice=rig.normalize({instrument:'voice',stomps:[{kind:'od'},{kind:'tubecomp',p:{peak:20}}],amp:{kind:'brit100'},cab:{kind:'v412'},racks:[{kind:'room'}]});
- assert.equal(voice.stomps[0],null,'no distortion pedal in the voice section');assert.equal(voice.stomps[1],null);assert.equal(voice.amp,null);assert.equal(voice.cab,null);assert.equal(voice.racks[0].kind,'room');
+ assert.equal(voice.stomps[0],null,'no distortion pedal in the voice section');assert.equal(voice.stomps[1].kind,'tubecomp');assert.equal(voice.stomps[1].p.peak,10);assert.equal(voice.amp,null);assert.equal(voice.cab,null);assert.equal(voice.racks[0].kind,'room');
  const bass=rig.normalize({instrument:'bass',amp:{kind:'brit100'},cab:{kind:'v412'}});assert.equal(bass.amp.kind,'superbeatle');assert.equal(bass.cab.kind,'b810');
  assert.equal(rig.normalize({instrument:'kazoo'}).instrument,'guitar');
 });
@@ -64,7 +66,8 @@ test('compressor curve: untouched below threshold, 1/ratio above, smooth knee',(
  assert.ok(Math.abs(rig.compCurve(-12,-18,4,0)-(-16.5))<1e-9,'hard knee: 6 dB over threshold becomes 1.5 dB');
  let prev=-Infinity;for(let x=-60;x<=0;x+=0.25){const y=rig.compCurve(x,-24,6,12);assert.ok(y>=prev-1e-9&&y<=x+1e-9);prev=y}
  for(const st of rig.COMP_STYLES){const block=rig.makeBlock('stomp','studiocomp',st.p);for(const knob of rig.GEAR.studiocomp.knobs)assert.ok(block.p[knob.name]>=knob.min&&block.p[knob.name]<=knob.max,st.id+' '+knob.name)}
- for(const inst of Object.values(rig.INSTRUMENTS))assert.ok(!inst.stomps.includes('studiocomp')); 
+ assert.ok(rig.INSTRUMENTS.voice.stomps.includes('gate')&&rig.INSTRUMENTS.voice.stomps.includes('studiocomp')&&rig.INSTRUMENTS.voice.stomps.includes('fet')&&rig.INSTRUMENTS.voice.stomps.includes('opto'));
+ for(const [key,inst] of Object.entries(rig.INSTRUMENTS))if(key!=='voice')assert.ok(!inst.stomps.includes('studiocomp'),key); 
 });
 test('FET compressor maps its knobs like the classic hardware',()=>{
  assert.equal(rig.fetOutputDb(5),0);assert.equal(rig.fetInputDb(0),0);assert.ok(Math.abs(rig.fetAttack(1)-0.0008)<1e-12&&Math.abs(rig.fetAttack(7)-0.00002)<1e-12);
@@ -74,12 +77,13 @@ test('FET compressor maps its knobs like the classic hardware',()=>{
 test('optical leveler maps its front panel and keeps its hidden switches in range',()=>{
  assert.equal(rig.optoGainDb(40),0);assert.equal(rig.optoPeakDb(0),0);assert.equal(rig.OPTO_FINISHES.length,3);
  const b=rig.normalize({instrument:'voice',stomps:[{kind:'opto',p:{mode:3,meter:7,finish:-2,peak:150}}]}).stomps[0];
- assert.equal(b,null);
- assert.equal(rig.preset('vozoptica').stomps[1],null);
+ assert.equal(b.p.mode,1);assert.equal(b.p.meter,2);assert.equal(b.p.finish,0);assert.equal(b.p.peak,100);
+ assert.equal(rig.preset('vozoptica').stomps[1].kind,'opto');assert.equal(rig.preset('vozoptica').stomps[1].p.gain,40);assert.equal(rig.preset('vozoptica').stomps[1].p.peak,40);
+ assert.equal(rig.preset('vozrock').stomps[0].kind,'gate');assert.equal(rig.preset('vozhablada').stomps[2].kind,'comp');
 });
 
 test('VOX models retain tremolo controls and presets survive save normalization',()=>{
- for(const kind of ['voxac30','voxtb']){const b=rig.makeBlock('amp',kind,{tremDepth:150,tremSpeed:99});const r=rig.normalize({...rig.emptyRig('guitar'),amp:b});assert.equal(r.amp.p.tremDepth,100);assert.equal(r.amp.p.tremSpeed,10);assert.ok(rig.knobsOf(r.amp).some(k=>k.label==='Tone Cut'))}
+ for(const kind of ['voxac30','voxtb']){const b=rig.makeBlock('amp',kind,{tremDepth:150,tremSpeed:99,reverb:15,reverbTone:12});const r=rig.normalize({...rig.emptyRig('guitar'),amp:b});assert.equal(r.amp.p.tremDepth,100);assert.equal(r.amp.p.tremSpeed,10);assert.equal(r.amp.p.reverb,10);assert.equal(r.amp.p.reverbTone,10);assert.ok(rig.knobsOf(r.amp).some(k=>k.label==='Tone Cut'));assert.ok(rig.knobsOf(r.amp).some(k=>k.name==='reverbTone'))}
  for(const id of ['beatclean','beatjangle','beatcrunch'])assert.equal(rig.preset(id),null,id);
 });
 test('VOX Tone Cut decreases cutoff; Top Boost bass and treble interact',()=>{

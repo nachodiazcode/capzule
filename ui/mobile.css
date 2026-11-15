@@ -1,0 +1,1043 @@
+/* ==========================================================================
+   CAPSULE MOBILE STUDIO UI — Adaptación táctil responsive (≤ 640 px)
+   - Oculta la columna lateral de nombres/controles de pistas para dar el 100%
+     del ancho a la línea de tiempo y las formas de onda.
+   - Añade riel mínimo pegajoso (color + icono e indicadores LED sin texto).
+   - Menú interactivo flotante por encima al dejar presionada cualquier pista.
+   ========================================================================== */
+
+.mobile-track-rail,
+#mobileTimelineTools,
+#mobileAddTrackBtn,
+.mtm-session-mobile-row {
+  display: none;
+}
+
+/* Halo visual de pulsación larga (long-press) */
+.mobile-hold-ring {
+  position: fixed;
+  z-index: 10045;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  pointer-events: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  animation: mtmHoldPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mobile-hold-ring svg {
+  width: 56px;
+  height: 56px;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 8px var(--hold-color, #5bb8ff));
+}
+.mobile-hold-ring circle.ring-bg {
+  fill: rgba(12, 16, 23, 0.45);
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 2.5;
+}
+.mobile-hold-ring circle.ring-fg {
+  fill: none;
+  stroke: var(--hold-color, #5bb8ff);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-dasharray: 138;
+  stroke-dashoffset: 138;
+  animation: mtmHoldFill 0.29s linear forwards;
+}
+@keyframes mtmHoldPop {
+  from { opacity: 0; transform: scale(0.72); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes mtmHoldFill {
+  from { stroke-dashoffset: 138; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ==========================================================================
+   MENÚ INTERACTIVO FLOTANTE DE PISTA (#mobileTrackBackdrop + #mobileTrackMenu)
+   ========================================================================== */
+#mobileTrackBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(6, 9, 14, 0.58);
+  -webkit-backdrop-filter: blur(6px) saturate(1.2);
+  backdrop-filter: blur(6px) saturate(1.2);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+#mobileTrackBackdrop.is-open {
+  opacity: 1;
+}
+#mobileTrackBackdrop[hidden],
+#mobileTrackMenu[hidden] {
+  display: none !important;
+}
+
+#mobileTrackMenu {
+  --track-color: #4f8fd6;
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 10051;
+  left: 50%;
+  top: 84px;
+  width: min(372px, calc(100vw - 18px));
+  max-height: calc(100dvh - 22px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 18px;
+  background:
+    radial-gradient(130% 80% at 50% -10%, color-mix(in srgb, var(--track-color) 22%, transparent) 0%, transparent 62%),
+    linear-gradient(170deg, rgba(33, 40, 50, 0.97) 0%, rgba(21, 25, 33, 0.98) 65%, rgba(15, 18, 24, 0.99) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 26px 70px rgba(0, 0, 0, 0.78),
+    0 6px 20px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #ecf2f8;
+  font-family: "Capzule Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  transform: translateX(-50%) scale(0.94) translateY(8px);
+  opacity: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#mobileTrackMenu.is-open {
+  transform: translateX(-50%) scale(1) translateY(0);
+  opacity: 1;
+}
+#mobileTrackMenu::before {
+  content: "";
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 2%, var(--track-color) 25%, color-mix(in srgb, var(--track-color) 75%, #fff 25%) 50%, var(--track-color) 75%, transparent 98%);
+  box-shadow: 0 0 14px var(--track-color);
+}
+
+.mtm-inner {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* Cabecera: icono + número + nombre editable + cerrar */
+.mtm-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.mtm-icon-trigger {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 10px;
+  background: rgba(12, 16, 23, 0.75);
+  border: 1px solid color-mix(in srgb, var(--track-color) 50%, rgba(255, 255, 255, 0.14));
+  color: var(--track-color);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+.mtm-icon-trigger .track-waveform-icon {
+  width: 19px !important;
+  height: 17px !important;
+  display: block;
+}
+.mtm-icon-caret {
+  width: 8px;
+  height: 5px;
+  stroke: #8fa2b7;
+  stroke-width: 1.5;
+  fill: none;
+  transition: transform 0.15s ease;
+}
+.mtm-icon-trigger[aria-expanded="true"] .mtm-icon-caret {
+  transform: rotate(180deg);
+}
+
+.mtm-title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mtm-track-num {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font: 600 10.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
+  color: #9cb0c5;
+}
+.mtm-name-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  margin: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f3f7fc;
+  font: 650 15.5px/1.2 "Capzule Outfit", -apple-system, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.mtm-name-btn:hover,
+.mtm-name-btn:active {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.mtm-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mtm-edit-glyph {
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  opacity: 0.6;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+}
+.mtm-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--track-color) 70%, #ffffff40);
+  background: #0e131a;
+  color: #fff;
+  font: 600 14.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  outline: none;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
+.mtm-close-btn {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.06);
+  color: #b7c6d6;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.mtm-close-btn:active {
+  transform: scale(0.93);
+  background: rgba(255, 255, 255, 0.14);
+}
+.mtm-close-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* Cajón desplegable de color + icono de pista */
+.mtm-appearance-drawer {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(10, 13, 19, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mtm-appearance-drawer[hidden] {
+  display: none !important;
+}
+.mtm-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mtm-color-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.mtm-color-swatch.selected {
+  border-color: #fff;
+  transform: scale(1.14);
+  box-shadow: 0 0 10px currentColor;
+}
+.mtm-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.mtm-icon-choice {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b7c6d8;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.mtm-icon-choice.selected {
+  background: color-mix(in srgb, var(--track-color) 24%, #18202c);
+  border-color: color-mix(in srgb, var(--track-color) 75%, #fff 20%);
+  color: #fff;
+}
+
+/* Botonera táctil principal: M · S · R · E */
+.mtm-state-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.mtm-state-btn {
+  height: 48px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #27303d 0%, #1c232d 100%);
+  color: #d6e1ed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 4px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 5px rgba(0, 0, 0, 0.4);
+  transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.mtm-state-btn:active {
+  transform: scale(0.95);
+}
+.mtm-state-btn strong {
+  font: 750 13px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: 0.04em;
+}
+.mtm-state-btn span {
+  font: 500 10px/1 "Capzule Outfit", -apple-system, sans-serif;
+  color: #93a5b9;
+}
+.mtm-state-btn.is-mute.active {
+  background: linear-gradient(180deg, #1f8ca3 0%, #156678 100%);
+  border-color: #4bd2ee;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(31, 140, 163, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.mtm-state-btn.is-mute.active span { color: #dcf8ff; }
+
+.mtm-state-btn.is-solo.active {
+  background: linear-gradient(180deg, #ecc938 0%, #c9a21b 100%);
+  border-color: #fff099;
+  color: #191403;
+  box-shadow: 0 0 14px rgba(236, 201, 56, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.mtm-state-btn.is-solo.active span { color: #2b2205; font-weight: 600; }
+
+.mtm-state-btn.is-arm.active {
+  background: linear-gradient(180deg, #e53e3e 0%, #b32424 100%);
+  border-color: #ff8b8b;
+  color: #fff;
+  box-shadow: 0 0 16px rgba(229, 62, 62, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.mtm-state-btn.is-arm.active span { color: #ffe0e0; }
+
+.mtm-state-btn.is-mon.active {
+  background: linear-gradient(180deg, #e67e22 0%, #b85b11 100%);
+  border-color: #ffc085;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(230, 126, 34, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.mtm-state-btn.is-mon.active span { color: #ffebd6; }
+
+/* Sección de mezcla táctil: Volumen (con medidor vivo) + Panorama */
+.mtm-mix-box {
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: rgba(11, 14, 20, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.mtm-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mtm-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mtm-slider-head label {
+  font: 700 10px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: 0.1em;
+  color: #8fa2b7;
+  text-transform: uppercase;
+}
+.mtm-readout-pill {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #141922;
+  color: #e6eef7;
+  font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mtm-readout-pill:active {
+  background: #243041;
+}
+
+.mtm-fader-wrap {
+  position: relative;
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+.mtm-fader-groove {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  border-radius: 6px;
+  background: #0d1016;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  pointer-events: none;
+}
+.mtm-meter-fill {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  width: 0%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #3bd15b 0%, #3bd15b 68%, #f4c430 86%, #ef4444 100%);
+  opacity: 0.85;
+  transition: width 0.05s linear;
+}
+.mtm-range {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+.mtm-range::-webkit-slider-runnable-track {
+  height: 12px;
+  background: transparent;
+  border: none;
+}
+.mtm-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #f4f8fc 0%, #b8c5d4 58%, #7d8b9b 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.mtm-range:active::-webkit-slider-thumb {
+  transform: scale(1.09);
+  box-shadow: 0 0 12px var(--track-color), 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.mtm-pan-wrap {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mtm-pan-end {
+  font: 700 10px/1 "Capzule Outfit", -apple-system, sans-serif;
+  color: #798ca2;
+}
+.mtm-pan-track-box {
+  position: relative;
+  flex: 1;
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+.mtm-pan-groove {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, 0.45) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(90deg, #0d1016 var(--pl, 50%), var(--track-color) var(--pl, 50%) var(--pr, 50%), #0d1016 var(--pr, 50%));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+}
+
+/* Accesos de estudio y entrada de pista */
+.mtm-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.mtm-tool-btn {
+  height: 42px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #232b37 0%, #1a202a 100%);
+  color: #dce6f2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px/1.15 "Capzule Outfit", -apple-system, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.mtm-tool-btn:active {
+  transform: scale(0.97);
+  background: #2b3544;
+}
+.mtm-tool-btn svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  color: #9ec5ea;
+}
+.mtm-tool-btn.has-active {
+  border-color: rgba(91, 184, 255, 0.48);
+  background: linear-gradient(180deg, rgba(37, 74, 112, 0.65) 0%, rgba(24, 46, 71, 0.72) 100%);
+  color: #fff;
+}
+.mtm-tool-btn.has-active svg {
+  color: #6bc2ff;
+}
+.mtm-tool-dot {
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #52b7ff;
+  box-shadow: 0 0 7px #52b7ff;
+}
+
+.mtm-input-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgba(12, 16, 23, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mtm-input-row span {
+  font: 600 11.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  color: #a4b5c8;
+}
+.mtm-input-row select {
+  flex: 0 1 165px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid #3c4858;
+  background: #161c25;
+  color: #eef4fa;
+  font: 550 12px/1 "Capzule Outfit", -apple-system, sans-serif;
+}
+
+/* Sección contextual de toma seleccionada (cuando se presiona sobre un clip) */
+.mtm-clip-box {
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.025) 100%);
+  border: 1px solid color-mix(in srgb, var(--track-color) 40%, rgba(255, 255, 255, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.mtm-clip-box[hidden] {
+  display: none !important;
+}
+.mtm-clip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 650 10.5px/1.2 "Capzule Outfit", -apple-system, sans-serif;
+  color: #bfd0e2;
+}
+.mtm-clip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #eef4fb;
+}
+.mtm-clip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.mtm-chip-btn {
+  flex: 1 1 auto;
+  height: 33px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(16, 21, 29, 0.85);
+  color: #dce6f1;
+  font: 600 11px/1 "Capzule Outfit", -apple-system, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mtm-chip-btn:active {
+  transform: scale(0.96);
+  background: #273242;
+}
+.mtm-chip-btn.danger {
+  color: #ff948d;
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+/* Pie de gestión de pista */
+.mtm-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+  padding-top: 2px;
+}
+.mtm-foot-btn {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cfdbe8;
+  font: 600 11.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mtm-foot-btn:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.11);
+}
+.mtm-foot-btn.danger {
+  padding: 0 12px;
+  color: #ff8e86;
+  background: rgba(220, 53, 45, 0.12);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+.mtm-foot-btn.danger.confirming {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+  border-color: #fca5a5;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   VISTA MÓVIL RESPONSIVE (≤ 640 px):
+   100% línea de tiempo sin columna de nombres de pistas + controles táctiles
+   ========================================================================== */
+@media (max-width: 640px) {
+  body.theme-desktop .arranger-section {
+    position: relative !important;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Quitar la columna izquierda de nombres/controles de pistas en móvil */
+  body.theme-desktop .arrange-frame {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 42px minmax(0, 1fr) !important;
+  }
+  body.theme-desktop .header-corner,
+  body.theme-desktop .header-corner.desktop-sidebar-heading,
+  body.theme-desktop .track-headers-column {
+    display: none !important;
+  }
+  body.theme-desktop .ruler-scroll {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+  }
+  body.theme-desktop .timeline-scroll-area {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Bordes táctiles más cómodos para recortar clips en móvil */
+  body.theme-desktop .audio-clip .clip-edge {
+    width: 12px !important;
+  }
+  body.theme-desktop .audio-clip .clip-title-bar {
+    padding-left: 10px !important;
+  }
+
+  /* Riel izquierdo mínimo pegajoso en cada carril: color + icono e indicadores LED (sin nombre) */
+  .mobile-track-rail {
+    display: block;
+    position: sticky;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 100%;
+    overflow: visible;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .mobile-lane-accent {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--track-color, #4f8fd6);
+    box-shadow: 1px 0 8px color-mix(in srgb, var(--track-color, #4f8fd6) 48%, transparent);
+    transition: width 0.15s ease, box-shadow 0.15s ease;
+  }
+  body.theme-desktop .track-lane-row.selected .mobile-lane-accent {
+    width: 5px;
+    box-shadow: 1px 0 14px color-mix(in srgb, var(--track-color, #4f8fd6) 90%, #fff 20%);
+  }
+  body.theme-desktop .track-lane-row.is-armed .mobile-lane-accent {
+    background: #ef4444;
+    box-shadow: 1px 0 14px rgba(239, 68, 68, 0.9);
+  }
+  body.theme-desktop .track-lane-row.is-muted-lane {
+    opacity: 0.78;
+  }
+
+  .mobile-lane-badge {
+    position: absolute;
+    left: 9px;
+    bottom: 6px;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 25px;
+    padding: 0 7px;
+    margin: 0;
+    border-radius: 8px;
+    background: rgba(14, 18, 25, 0.82);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid color-mix(in srgb, var(--track-color, #4f8fd6) 45%, rgba(255, 255, 255, 0.14));
+    color: var(--track-color, #4f8fd6);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.14s ease;
+  }
+  .mobile-lane-badge:active {
+    transform: scale(0.93);
+  }
+  .mobile-lane-badge .track-waveform-icon {
+    width: 14px !important;
+    height: 13px !important;
+    display: block;
+    pointer-events: none;
+  }
+  .mobile-lane-pill {
+    padding: 1px 4px;
+    border-radius: 4px;
+    font: 750 8.5px/1.1 "Capzule Outfit", -apple-system, sans-serif;
+    letter-spacing: 0.03em;
+    pointer-events: none;
+  }
+  .mobile-lane-pill.m { background: #1b7386; color: #fff; }
+  .mobile-lane-pill.s { background: #e2c335; color: #171403; }
+  .mobile-lane-pill.r { background: #df3a3a; color: #fff; }
+  .mobile-lane-pill.e { background: #df7828; color: #fff; }
+  .mobile-lane-fx-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #55b6ff;
+    box-shadow: 0 0 5px #55b6ff;
+    pointer-events: none;
+  }
+
+  /* Controles flotantes compactos sobre regla (Zoom − / Regla / Zoom +) y botón + Pista */
+  #mobileTimelineTools {
+    position: absolute;
+    top: 16px;
+    right: 6px;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    height: 23px;
+    padding: 1px 2px;
+    border-radius: 7px;
+    background: rgba(18, 23, 31, 0.9);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+  #mobileTimelineTools button {
+    width: 24px;
+    height: 21px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #cad7e6;
+    font: 650 13px/1 "Capzule Outfit", -apple-system, sans-serif;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  #mobileTimelineTools button:active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  #mobileTimelineTools button svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  #mobileAddTrackBtn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px 0 11px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #273242 0%, #1a222e 100%);
+    border: 1px solid rgba(232, 188, 106, 0.42);
+    color: #f3f7fc;
+    font: 650 12px/1 "Capzule Outfit", -apple-system, sans-serif;
+    letter-spacing: 0.02em;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    cursor: pointer;
+  }
+  #mobileAddTrackBtn:active {
+    transform: scale(0.95);
+  }
+  #mobileAddTrackBtn svg {
+    width: 13px;
+    height: 13px;
+    stroke: #f3c878;
+    stroke-width: 2;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  /* Optimización de la barra superior y reloj táctil en móvil */
+  body.theme-desktop header.desktop-transport {
+    --transport-module-height: 38px !important;
+    --transport-control-height: 32px !important;
+    padding: 6px 8px !important;
+    gap: 5px !important;
+  }
+  body.theme-desktop .desktop-transport .clock-display {
+    cursor: pointer !important;
+  }
+  body.theme-desktop .desktop-transport .transport-main-controls .icon-btn {
+    width: 29px !important;
+  }
+  body.theme-desktop .desktop-transport .transport-secondary {
+    padding-left: 4px !important;
+  }
+
+  /* Hoja inferior móvil para Controles de sesión (•••) con Tempo y Master incluidos */
+  body.theme-desktop #transportOptions {
+    inset: auto 8px 8px 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: min(82dvh, 540px) !important;
+    padding: 16px !important;
+    border-radius: 18px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  }
+  body.theme-desktop #transportOptions::backdrop {
+    background: rgba(5, 8, 13, 0.55) !important;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .mtm-session-mobile-row {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 11px;
+    border-radius: 10px;
+    background: rgba(14, 19, 27, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .mtm-session-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mtm-session-field > span {
+    font: 650 10px/1 "Capzule Outfit", -apple-system, sans-serif;
+    letter-spacing: 0.08em;
+    color: #96a8bc;
+    text-transform: uppercase;
+  }
+  .mtm-bpm-stepper {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mtm-bpm-stepper button {
+    width: 28px;
+    height: 30px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid #414e5f;
+    background: #222a36;
+    color: #eaf1f8;
+    font: 700 14px/1 "Capzule Outfit", sans-serif;
+    cursor: pointer;
+  }
+  .mtm-bpm-stepper input {
+    width: 52px;
+    height: 30px;
+    padding: 0 4px;
+    border-radius: 7px;
+    border: 1px solid #414e5f;
+    background: #131820;
+    color: #fff;
+    text-align: center;
+    font: 700 13px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .mtm-master-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+  }
+  .mtm-master-inline input {
+    flex: 1;
+    min-width: 0;
+    accent-color: #77b7e4;
+  }
+  .mtm-master-inline output {
+    min-width: 46px;
+    text-align: right;
+    font: 600 11px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    color: #dbe7f3;
+  }
+
+  /* Mezclador y paneles acoplados inferiores adaptados para pulgar sin tapar toda la pantalla */
+  #desktopMixer {
+    flex: 0 0 var(--dock-h, clamp(232px, 42dvh, 292px)) !important;
+  }
+  #desktopMixer .mixer-toolbar {
+    padding: 0 10px !important;
+    height: 32px !important;
+  }
+  #mixerStrips {
+    padding: 4px 10px 10px !important;
+    gap: 6px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mixer-strip {
+    flex: 0 0 82px !important;
+  }
+  .mixer-master {
+    flex-basis: 84px !important;
+    margin-left: 4px !important;
+  }
+  .mixer-buttons button {
+    width: 32px !important;
+    height: 24px !important;
+  }
+  #desktopPedalboard {
+    flex: 0 0 var(--dock-h, clamp(220px, 40dvh, 260px)) !important;
+  }
+  #desktopPedalboard .pedalboard-toolbar {
+    padding: 0 8px !important;
+    gap: 6px !important;
+  }
+  #desktopPedalboard .pedalboard-toolbar > strong,
+  #desktopPedalboard .pedalboard-toolbar > label:has(#pedalInput) {
+    display: none !important;
+  }
+  #desktopPedalboard .pedalboard-toolbar > label {
+    font-size: 0 !important;
+  }
+  #desktopPedalboard .pedalboard-toolbar #pedalTrack {
+    max-width: 112px !important;
+    font-size: 11.5px !important;
+  }
+  #desktopPedalboard .pb-btn {
+    padding: 0 8px !important;
+    gap: 5px !important;
+    font-size: 10.5px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-hold-ring,
+  .mobile-hold-ring circle.ring-fg,
+  #mobileTrackMenu,
+  #mobileTrackBackdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

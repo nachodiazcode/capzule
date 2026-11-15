@@ -8,7 +8,7 @@
    - Estética oscura y estilizada integrada con Capzule. */
 const Capa=(()=>{
  const core=window.CapzuleCapa;
- const HOLD_MS=1000,TODO_HOLD_MS=2000,RESCUE_MS=8000,RING_SECONDS=600,MAX_FIRST=300;
+ const HOLD_MS=1000,TODO_HOLD_MS=2000,RESCUE_MS=8000,RING_SECONDS=150,MAX_FIRST=120;
  const TRACK_NAMES=['PERC / RITMO','BAJO / BASS','ARMONÍA','VOZ / LEAD'];
  const LABEL={empty:'VACÍA',armed:'ARMADO',waiting_trigger:'ESPERANDO NOTA',rec:'GRABANDO',saving:'AJUSTANDO',play:'SONANDO',mute:'MUTE',rescue:'RECUPERAR',overdub:'OVERDUB'};
  const S={ctx:null,node:null,bus:null,split:null,channel:-1,ring:null,grid:null,running:false,first:null,timer:0,connecting:null,armedForFirst:null};
@@ -20,7 +20,7 @@ const Capa=(()=>{
 
  // Opciones inteligentes
  const smart={
-  autoTrigger:true,
+  autoTrigger:false,
   countIn:false,
   fixedBars:0,       // 0 = libre; 1, 2, 4, 8 compases
   feedback:1.0,      // 0.60 a 1.0
@@ -79,6 +79,8 @@ const Capa=(()=>{
     S.bus=ctx.createGain();S.bus.connect(A.master);ringInit(ctx.sampleRate);S.split=null;
     clearInterval(S.timer);S.timer=setInterval(tick,25);
    }
+   if(!S.ring||S.ring.rate!==ctx.sampleRate)ringInit(ctx.sampleRate);
+   if(!S.timer)S.timer=setInterval(tick,25);
    const channel=selectedChannel();
    if(S.split!==A.inputSplit||S.channel!==channel){
     if(S.split)try{S.split.disconnect(S.node,S.channel,0)}catch{}
@@ -128,9 +130,18 @@ const Capa=(()=>{
   say(`Pista ${i+1} (${TRACK_NAMES[i]}) limpiada. Lista para grabar de nuevo.`);
  }
 
+ function releaseIdleRam(){
+  const dialog=el('capaDialog');
+  if(dialog?.open||recording()||layers.some(L=>L.state!=='empty'))return;
+  if(S.split&&S.node){try{S.split.disconnect(S.node,S.channel,0)}catch{}S.split=null}
+  S.ring=null;
+  if(S.timer){clearInterval(S.timer);S.timer=0}
+ }
+
  function releaseGridIfEmpty(){
   if(!S.first&&S.armedForFirst===null&&layers.every(L=>L.state==='empty')){
    S.grid=null;S.running=false;
+   releaseIdleRam();
   }
  }
  function nextBeat(){const beat=S.grid.bar/4,now=S.ctx.currentTime+0.01;return S.grid.t0+Math.ceil((now-S.grid.t0)/beat)*beat}
@@ -242,6 +253,7 @@ const Capa=(()=>{
  }
  function clearAll(){
   layers.forEach(clearLayer);S.first=null;S.armedForFirst=null;S.grid=null;S.running=false;
+  releaseIdleRam();
   say('Todas las pistas borradas. Toca cualquier pista para empezar una canción nueva.');
  }
 
@@ -589,7 +601,8 @@ const Capa=(()=>{
 
   setupDragging(dialog);
   setupMinimize(dialog);
-  setInterval(()=>{if(!S.timer)render()},100);
+  dialog.addEventListener('close',releaseIdleRam);
+  setInterval(()=>{if(!S.timer&&dialog.open)render()},250);
  }
 
  async function open(){
@@ -609,6 +622,7 @@ const Capa=(()=>{
  return {
   open,setup,
   clearTrack,
+  releaseIdleRam,
   state:()=>({
    grid:S.grid,running:S.running,
    layers:layers.map(L=>({state:L.state,lenBars:L.lenBars,seconds:L.buffer?.duration||0}))

@@ -86,44 +86,50 @@ drawEq=function(){
  if(canvas.width!==Math.round(cw*ratio)||canvas.height!==Math.round(ch*ratio)){canvas.width=Math.round(cw*ratio);canvas.height=Math.round(ch*ratio)}
  const pen=canvas.getContext('2d');pen.setTransform(ratio,0,0,ratio,0,0);
  const g=eqGeometry(canvas);
- const bg=pen.createLinearGradient(0,0,0,g.h);bg.addColorStop(0,'#141a20');bg.addColorStop(1,'#0c1014');pen.fillStyle=bg;pen.fillRect(0,0,g.w,g.h);
+ const bg=pen.createLinearGradient(0,0,0,g.h);bg.addColorStop(0,'#0d131b');bg.addColorStop(0.55,'#080c12');bg.addColorStop(1,'#06090e');pen.fillStyle=bg;pen.fillRect(0,0,g.w,g.h);
  pen.font='500 9.5px Capzule Ubuntu, sans-serif';pen.textBaseline='middle';
- for(const db of [-12,-6,0,6,12]){const y=Math.round(g.y(db))+0.5;pen.fillStyle=db===0?'#ffffff26':'#ffffff0d';pen.fillRect(g.left,y-0.5,g.pw,1);pen.fillStyle='#6f7d8a';pen.textAlign='right';pen.fillText(db>0?`+${db}`:String(db),g.left-7,y)}
+ for(const db of [-12,-6,0,6,12]){const y=Math.round(g.y(db))+0.5;pen.fillStyle=db===0?'#ffffff30':'#ffffff0d';pen.fillRect(g.left,y-0.5,g.pw,1);pen.fillStyle=db===0?'#a6b6c6':'#687786';pen.textAlign='right';pen.fillText(db>0?`+${db}`:String(db),g.left-7,y)}
  pen.textAlign='center';
- for(const f of [30,50,100,200,500,1000,2000,5000,10000,20000]){const x=Math.round(g.x(f))+0.5,major=[100,1000,10000].includes(f);pen.fillStyle=major?'#ffffff17':'#ffffff0a';pen.fillRect(x-0.5,g.top,1,g.ph);pen.fillStyle=major?'#8d9aa7':'#5d6873';pen.fillText(f>=1000?`${f/1000}k`:String(f),clamp(x,g.left+8,g.w-14),g.h-10)}
+ const freqMarks=g.pw<360?[50,100,500,1000,5000,10000,20000]:[30,50,100,200,500,1000,2000,5000,10000,20000];
+ for(const f of freqMarks){const x=Math.round(g.x(f))+0.5,major=[100,1000,10000].includes(f);pen.fillStyle=major?'#ffffff1a':'#ffffff0a';pen.fillRect(x-0.5,g.top,1,g.ph);pen.fillStyle=major?'#96a5b5':'#5d6875';pen.fillText(f>=1000?`${f/1000}k`:String(f),clamp(x,g.left+8,g.w-14),g.h-10)}
  const track=selectedTrack();eqSkin.nodes=[];if(!track)return;
  const fx=normalizedEq(track.fx),on=!!fx.eqOn,n=Math.max(64,Math.round(g.pw/2)),freqs=new Float32Array(n);
  for(let i=0;i<n;i++)freqs[i]=g.f(g.left+i/(n-1)*g.pw);
  const filters=previewFilters(track),mag=new Float32Array(n),phase=new Float32Array(n),total=new Float32Array(n).fill(on?(fx.eqOutput||0):0);
  filters.forEach((filter,k)=>{filter.getFrequencyResponse(freqs,mag,phase);for(let i=0;i<n;i++)total[i]+=gainToDb(mag[i]);
-  // Curva propia de la banda bajo el cursor.
-  const band=k-1;if(on&&band>=0&&(band===eqSkin.hover||band===eqSkin.drag)&&fx.eqEnabled[band]){pen.beginPath();for(let i=0;i<n;i++){const y=clamp(g.y(gainToDb(mag[i])),g.top,g.top+g.ph);i?pen.lineTo(g.x(freqs[i]),y):pen.moveTo(g.x(freqs[i]),y)}pen.lineTo(g.x(freqs[n-1]),g.y(0));pen.lineTo(g.x(freqs[0]),g.y(0));pen.closePath();pen.fillStyle=EQ_COLORS[band]+'33';pen.fill()}
+  const band=k-1,activeGain=band>=0&&Math.abs(fx.eq[band]||0)>0.15,hot=band===eqSkin.hover||band===eqSkin.drag;
+  if(on&&band>=0&&fx.eqEnabled[band]&&(hot||activeGain)){
+   pen.beginPath();for(let i=0;i<n;i++){const y=clamp(g.y(gainToDb(mag[i])),g.top,g.top+g.ph);i?pen.lineTo(g.x(freqs[i]),y):pen.moveTo(g.x(freqs[i]),y)}
+   if(hot){pen.strokeStyle=EQ_COLORS[band]+'aa';pen.lineWidth=1.2;pen.stroke()}
+   pen.lineTo(g.x(freqs[n-1]),g.y(0));pen.lineTo(g.x(freqs[0]),g.y(0));pen.closePath();pen.fillStyle=EQ_COLORS[band]+(hot?'38':'18');pen.fill();
+  }
  });
- const accent=on?'#4fb3ff':'#5a636d',zero=g.y(0);
+ const accent=on?'#5cc2ff':'#5a636d',zero=g.y(0);
  pen.beginPath();for(let i=0;i<n;i++){const y=clamp(g.y(total[i]),g.top,g.top+g.ph);i?pen.lineTo(g.x(freqs[i]),y):pen.moveTo(g.x(freqs[i]),y)}
  pen.save();pen.lineTo(g.x(freqs[n-1]),zero);pen.lineTo(g.x(freqs[0]),zero);pen.closePath();
- const fill=pen.createLinearGradient(0,g.top,0,g.top+g.ph);fill.addColorStop(0,on?'#4fb3ff55':'#5a636d33');fill.addColorStop(.5,on?'#4fb3ff10':'#5a636d0a');fill.addColorStop(1,on?'#4fb3ff55':'#5a636d33');pen.fillStyle=fill;pen.fill();pen.restore();
+ const fill=pen.createLinearGradient(0,g.top,0,g.top+g.ph);fill.addColorStop(0,on?'#5cc2ff52':'#5a636d30');fill.addColorStop(.5,on?'#5cc2ff10':'#5a636d0a');fill.addColorStop(1,on?'#5cc2ff52':'#5a636d30');pen.fillStyle=fill;pen.fill();pen.restore();
  pen.beginPath();for(let i=0;i<n;i++){const y=clamp(g.y(total[i]),g.top,g.top+g.ph);i?pen.lineTo(g.x(freqs[i]),y):pen.moveTo(g.x(freqs[i]),y)}
- pen.lineWidth=2;pen.strokeStyle=accent;pen.shadowColor=on?'#4fb3ff99':'transparent';pen.shadowBlur=on?8:0;pen.stroke();pen.shadowBlur=0;
+ pen.lineWidth=2.2;pen.strokeStyle=accent;pen.shadowColor=on?'#5cc2ff99':'transparent';pen.shadowBlur=on?9:0;pen.stroke();pen.shadowBlur=0;
  for(let band=0;band<7;band++){
   const x=g.x(fx.eqFreq[band]),y=g.y(clamp(fx.eq[band],-EQ_RANGE,EQ_RANGE)),enabled=fx.eqEnabled[band],hot=band===eqSkin.hover||band===eqSkin.drag;
   eqSkin.nodes.push({band,x,y,enabled});
-  pen.beginPath();pen.arc(x,y,hot?8:6,0,Math.PI*2);pen.fillStyle=enabled&&on?EQ_COLORS[band]:'#3a424b';pen.fill();
-  pen.lineWidth=hot?2:1.5;pen.strokeStyle=enabled&&on?'#0c1014':'#6b747e';pen.stroke();
-  pen.fillStyle=enabled&&on?'#0c1014':'#9aa3ab';pen.font='700 8.5px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText(String(band+1),x,y+0.5);
+  if(enabled&&on&&(hot||Math.abs(fx.eq[band]||0)>0.15)){pen.beginPath();pen.arc(x,y,hot?12:9.5,0,Math.PI*2);pen.fillStyle=EQ_COLORS[band]+(hot?'33':'1f');pen.fill()}
+  pen.beginPath();pen.arc(x,y,hot?8.5:6.8,0,Math.PI*2);pen.fillStyle=enabled&&on?EQ_COLORS[band]:'#3a424b';pen.fill();
+  pen.lineWidth=hot?2:1.5;pen.strokeStyle=enabled&&on?'#080c12':'#6b747e';pen.stroke();
+  pen.fillStyle=enabled&&on?'#080c12':'#9aa3ab';pen.font='700 8.5px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText(String(band+1),x,y+0.5);
   if(hot){
    const text=`${channelBandNames[band]} · ${hzText(fx.eqFreq[band])} · ${fmtDb(fx.eq[band])}${band>0&&band<6?` · Q ${fx.eqQ[band].toFixed(1)}`:''}`;
    pen.font='600 11px Capzule Ubuntu, sans-serif';const tw=pen.measureText(text).width+16,tx=clamp(x-tw/2,g.left,g.w-tw-4),ty=y>g.top+34?y-30:y+14;
-   pen.fillStyle='#000000cc';pen.beginPath();pen.roundRect(tx,ty,tw,20,5);pen.fill();pen.strokeStyle=EQ_COLORS[band];pen.lineWidth=1;pen.stroke();
+   pen.fillStyle='#080c12eb';pen.beginPath();pen.roundRect(tx,ty,tw,20,6);pen.fill();pen.strokeStyle=EQ_COLORS[band];pen.lineWidth=1;pen.stroke();
    pen.fillStyle='#eef3f8';pen.textAlign='left';pen.fillText(text,tx+8,ty+10.5);
   }
  }
- if(!on){pen.fillStyle='#ffffff8c';pen.font='600 12px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText('Ecualizador apagado',g.left+g.pw/2,g.top+18)}
+ if(!on){pen.fillStyle='#ffffff99';pen.font='600 12px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText('Ecualizador apagado',g.left+g.pw/2,g.top+18)}
 };
 
 function eqHit(event){
  const rect=event.currentTarget.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
- let best=-1,dist=15;for(const node of eqSkin.nodes){const d=Math.hypot(node.x-x,node.y-y);if(d<dist){dist=d;best=node.band}}
+ let best=-1,dist=event.pointerType==='touch'?26:18;for(const node of eqSkin.nodes){const d=Math.hypot(node.x-x,node.y-y);if(d<dist){dist=d;best=node.band}}
  return {band:best,x,y};
 }
 // Lleva el valor de la banda a los controles existentes para que sigan en sintonía.

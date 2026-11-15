@@ -15,8 +15,9 @@ const MODELS = {
 };
 
 // La cola va en inglés porque el modelo aprendió las descripciones así.
-// Una sola voz, seca y adelante, es lo que menos modula en este tamaño.
+// Para español: reforzamos dicción nativa, vocales puras y voz al frente para evitar balbuceos o acento gringo.
 const VOCAL = 'single dry lead vocal, close microphone, clear diction, steady pitch, light natural vibrato, no choir, no doubles, no reverb, vocal upfront';
+const VOCAL_ES = 'single dry lead vocal, authentic native Spanish singer, crystal clear Spanish diction, pure Spanish vowels, natural Spanish phrasing, close microphone, steady pitch, vocal upfront, no choir, no doubles, no reverb';
 
 function fallbackLyrics(language) {
   if (language === 'en') {
@@ -48,8 +49,8 @@ function buildRequest(input = {}) {
   const language = input.language === 'en' ? 'en' : 'es';
   const caption = [
     style || (voice ? 'modern song with a clear lead singer' : 'instrumental music'),
-    voice ? (language === 'en' ? 'lyrics in English' : 'lyrics in Spanish, canto en español') : '',
-    voice ? VOCAL : 'instrumental, no vocals, no singer'
+    voice ? (language === 'en' ? 'lyrics in English' : 'canto en español, authentic native Spanish vocals, singing clearly in Spanish with perfect Spanish diction') : '',
+    voice ? (language === 'es' ? VOCAL_ES : VOCAL) : 'instrumental, no vocals, no singer'
   ].filter(Boolean).join(', ');
   const bpm = Number(input.bpm);
   const seed = Number.isInteger(input.seed) && input.seed >= 0 ? input.seed : -1;

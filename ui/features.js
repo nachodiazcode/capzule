@@ -33,22 +33,45 @@ function tuneChorus(chorus,ctx,now,rateHz,depth,mix){
 function ensureChorus(strip){
  if(strip.chorus||!strip.fader)return;
  strip.chorus=createChorus(strip.fader.context);
- strip.chorus.output.connect(strip.fader);
 }
-function wireChorus(strip){
- ensureChorus(strip);if(!strip.chorus||strip.chorusSeries)return;
- try{strip.driveOut.disconnect(strip.fader)}catch{}
- strip.driveOut.connect(strip.chorus.input);strip.chorusSeries=true;
+function teardownChorus(strip){
+ if(!strip?.chorus)return;
+ stopChorus(strip);
+ for(const n of strip.chorus.nodes||[]){try{n.disconnect()}catch{}}
+ strip.chorus=null;strip.chorusSeries=false;
 }
 function applyChorus(e,s,track){
  if(!s.chorus)return;const fx=track.fx,on=!!fx.chorusOn;
  tuneChorus(s.chorus,e.ctx,!e.live,fx.chorusRate??0.48,on?(fx.chorusDepth??0.72):0,on?(fx.chorusMix??0.46):0);
 }
 function stopChorus(strip){for(const item of strip?.chorus?.lfos||[]){try{item.lfo.stop()}catch{}}}
+function rewireStripChain(e,strip,track){
+ if(!strip||!strip.trim||!strip.eqOut||!strip.fader)return;
+ const fx=track.fx||{};
+ const useHpf=(fx.hpf||0)>12;
+ const useEq=!!fx.eqOn&&(Math.abs(fx.eqOutput||0)>0.01||(fx.eq||[]).some((g,i)=>(fx.eqEnabled?.[i]!==false)&&Math.abs(g)>0.01));
+ const useComp=!!fx.compOn;
+ const useDrive=!!(fx.driveOn&&roleOf(track)!=='voz');
+ const useChorus=!!fx.chorusOn;
+ const activeInline=fxOrderOf(fx).filter(k=>k==='eq'?useEq:k==='comp'?useComp:useDrive);
+ const key=`${useHpf?1:0}|${activeInline.join('>')}|${useChorus?1:0}`;
+ if(strip.fxOrderKey===key)return;
+ [strip.trim,strip.hpf,strip.eqOut,strip.comp,strip.driveOut].forEach(n=>{try{n.disconnect()}catch{}});
+ if(strip.chorus){try{strip.chorus.output.disconnect()}catch{}}
+ if(!useChorus)teardownChorus(strip);
+ const blocks=fxBlocks(strip);
+ let prev=strip.trim;
+ if(useHpf){prev.connect(strip.hpf);prev=strip.hpf}
+ for(const kind of activeInline){prev.connect(blocks[kind].head);prev=blocks[kind].tail}
+ if(useChorus){ensureChorus(strip);prev.connect(strip.chorus.input);prev=strip.chorus.output;strip.chorusSeries=true}
+ prev.connect(strip.fader);
+ strip.fxOrderKey=key;
+ if(strip.fxMeters)attachFxMeters(strip,track);
+}
 function hookChorus(){
  if(applyStrip.chorusHook)return;const core=applyStrip;
- applyStrip=function(e,s,track){wireChorus(s);core(e,s,track);applyChorus(e,s,track)};applyStrip.chorusHook=true;
- const syncCore=syncEngine;syncEngine=function(e){for(const [id,strip] of e.strips)if(!project.tracks.some(t=>t.id===id))stopChorus(strip);return syncCore(e)};
+ applyStrip=function(e,s,track){core(e,s,track);rewireStripChain(e,s,track);if(s.chorus)applyChorus(e,s,track)};applyStrip.chorusHook=true;
+ const syncCore=syncEngine;syncEngine=function(e){for(const [id,strip] of e.strips)if(!project.tracks.some(t=>t.id===id)){teardownChorus(strip);teardownFxMeters(strip)}return syncCore(e)};
 }
 async function chorusCheck(){
  const ctx=new OfflineAudioContext(2,24000,48000),track=makeTrack('Chorus');
@@ -88,18 +111,66 @@ function fxViz(kind,fx,sp){
 const FX_INLINE=['eq','comp','drive'];
 function fxOrderOf(fx){const order=(Array.isArray(fx.fxOrder)?fx.fxOrder:[]).filter(k=>FX_INLINE.includes(k));FX_INLINE.forEach(k=>{if(!order.includes(k))order.push(k)});return order}
 function fxBlocks(s){return{eq:{head:s.eq[0],tail:s.eqOut},comp:{head:s.comp,tail:s.comp},drive:{head:s.drivePre,tail:s.driveOut}}}
-function attachFxMeters(s){const m=s.fxMeters;if(!m)return;for(const [kind,node] of Object.entries({eq:s.eqOut,comp:s.comp,drive:s.driveOut,chorus:s.chorus?.wet,delay:s.delaySend,verb:s.reverbSend})){if(!node||!m[kind])continue;try{node.disconnect(m[kind])}catch{}node.connect(m[kind])}}
-function rewireFxChain(track){const strip=A?.strips?.get(track.id);if(!strip||!strip.eqOut)return;ensureChorus(strip);const key=fxOrderOf(track.fx).join('>');if(strip.fxOrderKey===key&&strip.chorusSeries)return;
- [strip.hpf,strip.eqOut,strip.comp,strip.driveOut].forEach(n=>{try{n.disconnect()}catch{}});
- const blocks=fxBlocks(strip);let prev=strip.hpf;for(const kind of fxOrderOf(track.fx)){prev.connect(blocks[kind].head);prev=blocks[kind].tail}prev.connect(strip.chorus.input);
- strip.chorusSeries=true;attachFxMeters(strip);strip.fxOrderKey=key}
-function ensureFxMeters(strip){if(strip.fxMeters||!strip.eqOut)return;const ctx=strip.eqOut.context,m={};for(const kind of ['eq','comp','drive','chorus','delay','verb']){m[kind]=ctx.createAnalyser();m[kind].fftSize=256;m[kind].smoothingTimeConstant=.55}strip.fxMeters=m;attachFxMeters(strip)}
-let fxMeterTick=false;
-function startFxMeters(){if(fxMeterTick)return;fxMeterTick=true;const data=new Uint8Array(256);
- const tick=()=>{const track=typeof selectedTrack==='function'?selectedTrack():null;const strip=track&&A?.strips?.get(track.id);
-  document.querySelectorAll('#pedalCards .fx-card').forEach(card=>{const bar=card.querySelector('.fx-meter i');if(!bar)return;const an=strip?.fxMeters?.[card.dataset.kind];let level=0;
-   if(an){an.getByteTimeDomainData(data);for(let i=0;i<data.length;i+=4){const v=Math.abs(data[i]-128)/128;if(v>level)level=v}level=Math.min(1,level*1.6)}
-   bar.style.transform=`scaleX(${level.toFixed(3)})`});
+function teardownFxMeters(s){
+ if(!s?.fxMeters)return;
+ for(const an of Object.values(s.fxMeters)){try{an.disconnect()}catch{}}
+ for(const n of [s.eqOut,s.comp,s.driveOut,s.chorus?.wet,s.delaySend,s.reverbSend]){if(!n)continue;for(const an of Object.values(s.fxMeters)){try{n.disconnect(an)}catch{}}}
+ s.fxMeters=null;
+}
+function attachFxMeters(s,track){
+ const m=s.fxMeters;if(!m)return;
+ const fx=track?.fx||{};
+ const useEq=!!fx.eqOn&&(Math.abs(fx.eqOutput||0)>0.01||(fx.eq||[]).some((g,i)=>(fx.eqEnabled?.[i]!==false)&&Math.abs(g)>0.01));
+ const useDrive=!!(fx.driveOn&&roleOf(track)!=='voz');
+ const map={eq:useEq?s.eqOut:null,comp:fx.compOn?s.comp:null,drive:useDrive?s.driveOut:null,chorus:fx.chorusOn?s.chorus?.wet:null,delay:(fx.delaySend||0)>0.001?s.delaySend:null,verb:(fx.reverbSend||0)>0.001?s.reverbSend:null};
+ for(const [kind,an] of Object.entries(m)){
+  for(const n of [s.eqOut,s.comp,s.driveOut,s.chorus?.wet,s.delaySend,s.reverbSend]){if(n)try{n.disconnect(an)}catch{}}
+  if(map[kind])try{map[kind].connect(an)}catch{}
+ }
+}
+function rewireFxChain(track){const strip=A?.strips?.get(track.id);if(!strip||!strip.eqOut)return;rewireStripChain(A,strip,track)}
+function ensureFxMeters(strip,track){
+ if(!strip||!strip.eqOut)return;
+ if(A?.strips){for(const [id,other] of A.strips){if(other!==strip&&other.fxMeters)teardownFxMeters(other)}}
+ if(!strip.fxMeters){
+  const ctx=strip.eqOut.context,m={};
+  for(const kind of ['eq','comp','drive','chorus','delay','verb']){m[kind]=ctx.createAnalyser();m[kind].fftSize=128;m[kind].smoothingTimeConstant=.5}
+  strip.fxMeters=m;
+ }
+ attachFxMeters(strip,track);
+}
+let fxMeterTick=false,fxMeterBars=[],fxLastTick=0;
+function refreshFxMeterBars(){
+ const cards=$('pedalCards');
+ fxMeterBars=cards?Array.from(cards.querySelectorAll('.fx-card')).map(card=>({kind:card.dataset.kind,bar:card.querySelector('.fx-meter i'),last:-1})).filter(x=>x.bar):[];
+}
+const fxMeterData=new Uint8Array(128);
+function startFxMeters(){
+ if(fxMeterTick)return;
+ const board=$('desktopPedalboard');
+ if(!board||board.hidden||!A||(!T.playing&&!T.recording&&!A.input))return;
+ fxMeterTick=true;
+ const tick=now=>{
+  const b=$('desktopPedalboard');
+  if(!b||b.hidden||!A||(!T.playing&&!T.recording&&!A.input)){
+   fxMeterTick=false;
+   for(const item of fxMeterBars){if(item.last!==0){item.last=0;item.bar.style.transform='scaleX(0)'}}
+   if(A?.strips){for(const s of A.strips.values())if(s.fxMeters)teardownFxMeters(s)}
+   return;
+  }
+  if(now-fxLastTick<42){requestAnimationFrame(tick);return}
+  fxLastTick=now;
+  const track=typeof selectedTrack==='function'?selectedTrack():null;
+  const strip=track&&A?.strips?.get(track.id);
+  if(strip&&!strip.fxMeters)ensureFxMeters(strip,track);
+  const fx=track?.fx||{};
+  for(const item of fxMeterBars){
+   const active=item.kind==='eq'?!!fx.eqOn:item.kind==='comp'?!!fx.compOn:item.kind==='drive'?!!(fx.driveOn&&roleOf(track)!=='voz'):item.kind==='chorus'?!!fx.chorusOn:item.kind==='delay'?(fx.delaySend||0)>0.001:(fx.reverbSend||0)>0.001;
+   const an=active?strip?.fxMeters?.[item.kind]:null;let level=0;
+   if(an){an.getByteTimeDomainData(fxMeterData);for(let i=0;i<fxMeterData.length;i+=2){const v=Math.abs(fxMeterData[i]-128)/128;if(v>level)level=v}level=Math.min(1,level*1.6)}
+   const rounded=Math.round(level*200)/200;
+   if(item.last!==rounded){item.last=rounded;item.bar.style.transform=`scaleX(${rounded.toFixed(3)})`}
+  }
   requestAnimationFrame(tick)};
  requestAnimationFrame(tick)}
 
@@ -126,7 +197,8 @@ const link='<span class="fx-link" aria-hidden="true"></span>';
   card('verb','Sala','REVERB · COMPARTIDA',fx.reverbSend>0,'reverbSend',vizBox('verb'),pedalKnob('Mezcla','reverbSend',0,1,.01,fx.reverbSend,pct)+pedalKnob('Tamaño','size',0,1,.01,sp.size,v=>v<.34?'Pequeña':v<.67?'Mediana':'Grande','space'))
  ];
  $('pedalCards').innerHTML=allCards.join(link);
- rewireFxChain(track);if(A?.strips?.get(track.id))ensureFxMeters(A.strips.get(track.id));
+ refreshFxMeterBars();
+ rewireFxChain(track);if(!board.hidden&&(T.playing||T.recording||A?.input)&&A?.strips?.get(track.id)){ensureFxMeters(A.strips.get(track.id),track);startFxMeters()}
  let dragKind=null;
  $('pedalCards').querySelectorAll('.fx-card').forEach(cardEl=>{if(!FX_INLINE.includes(cardEl.dataset.kind))return;cardEl.draggable=true;
   cardEl.ondragstart=ev=>{dragKind=cardEl.dataset.kind;cardEl.classList.add('dragging');ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',dragKind)};
@@ -153,13 +225,14 @@ const link='<span class="fx-link" aria-hidden="true"></span>';
 function togglePedalboard(){const hidden=$('desktopPedalboard').hidden;$('desktopPedalboard').hidden=!hidden;localStorage.setItem('capzule.pedalsHidden',String(!hidden));renderPedals()}
 function setupDesktopFeatures(){hookChorus();
  $('pedalTrack').onchange=()=>{ui.selTrack=Number($('pedalTrack').value);refreshAll()};$('pedalInput').onchange=()=>{const track=selectedTrack();if(track)setTrackInput(track,Number($('pedalInput').value))};$('pedalHide').onclick=togglePedalboard;$('desktopPedalboard').hidden=localStorage.getItem('capzule.pedalsHidden')==='true';
- $('desktopAudioRefresh').onclick=async()=>{if(T.recording||T.pendingRec){status('Termina la toma antes de actualizar dispositivos',true);return}await ensureInput();$('desktopAudioDialog').close();await openDesktopAudio();renderTracks()};
+ $('desktopAudioRefresh').onclick=async()=>{if(T.recording||T.pendingRec){status('Termina la toma antes de actualizar dispositivos',true);return}const wasActive=!!A?.input;await ensureInput();$('desktopAudioDialog').close();await openDesktopAudio();if(!wasActive&&A?.input)stopInput();renderTracks()};
  startFxMeters();renderPedals();
 }
 
 function desktopRouteInput(){
  if(!A?.input||!A.inputSplit)return;
- const track=project.tracks.find(t=>t.id===(T.rec?.trackId||T.pendingRec?.trackId))||project.tracks.find(t=>t.arm)||selectedTrack();const channel=selectedInputChannel(track);
+ const armed=project.tracks.filter(t=>t.arm);
+ const track=project.tracks.find(t=>t.id===(T.rec?.trackId||T.pendingRec?.trackId))||armed[0]||selectedTrack();const channel=selectedInputChannel(track);
  if(A.recordInputChannel!==channel){if(A.recordInputChannel!==undefined)try{A.inputSplit.disconnect(A.input,A.recordInputChannel,0)}catch{}if(channel<A.inputChannelCount)A.inputSplit.connect(A.input,channel);A.recordInputChannel=channel}
  if(!A.captureConnected){A.input.connect(A.inputMeter);if(A.recNode)A.input.connect(A.recNode);A.captureConnected=true}
  A.monitorRoutes ||=new Map();

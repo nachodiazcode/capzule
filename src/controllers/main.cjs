@@ -6,13 +6,180 @@ const ROOT = path.join(__dirname, '..', '..', 'ui');
 const ORIGIN = 'capzule://studio';
 const supersonicCheck = process.argv.includes('--supersonic-check');
 const smoke = process.argv.includes('--desktop-check') || supersonicCheck;
-if (smoke) app.setPath('userData',process.env.CAPZULE_DESKTOP_CHECK_DATA||path.join(app.getPath('temp'),'capzule-desktop-check'));
-app.setName('Capzule Desktop');
+app.setName('Capsule');
+app.setPath('userData',smoke?(process.env.CAPZULE_DESKTOP_CHECK_DATA||path.join(app.getPath('temp'),'capzule-desktop-check')):path.join(app.getPath('appData'),'Capzule Desktop'));
 protocol.registerSchemesAsPrivileged([{scheme:'capzule', privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 let win, quitting=false, pendingSave=null;
 require('./videolyrics-main.cjs')({ipcMain,dialog,getWindow:()=>win});
 require('./artisan-main.cjs')({ipcMain,getWindow:()=>win,app});
 require('./stems-main.cjs')({ipcMain,getWindow:()=>win,app,dialog});
+const coverCore=require('../models/cover-core.js');
+async function findFfmpeg(){
+ for(const dir of ['/opt/homebrew/bin','/usr/local/bin','/usr/bin']){try{const bin=path.join(dir,'ffmpeg');await fs.access(bin);return bin}catch{}}
+ throw Error('Para procesar este video hace falta FFmpeg (brew install ffmpeg)');
+}
+function runFfmpeg(ffmpeg,args){
+ const {spawn}=require('node:child_process');
+ return new Promise((resolve,reject)=>{
+  const child=spawn(ffmpeg,args);let text='';
+  child.stderr.on('data',d=>{if(text.length<16384)text+=d});
+  child.on('error',reject);
+  child.on('close',code=>resolve(code===0?'':text||`FFmpeg salió con ${code}`));
+ });
+}
+// Audio de un video o de un archivo de audio Apple (.m4a ALAC/Notas de Voz, .aiff, .caf…) que Chromium no decodifique directo.
+ipcMain.handle('capzule-media-audio',async(_event,filePath)=>{
+ const source=String(filePath||'');
+ if(!path.isAbsolute(source)||!/\.(mp4|m4v|mov|webm|mkv|m4a|aac|caf|aiff?|flac|mp3|wav|ogg|opus)$/i.test(source))throw Error('Ese archivo no es audio ni video compatible');
+ await fs.access(source);
+ const out=path.join(app.getPath('temp'),`capzule-media-${process.pid}-${Date.now()}.wav`);
+ try{
+  let ffmpeg='';
+  try{ffmpeg=await findFfmpeg()}catch{}
+  if(ffmpeg){
+   const errors=await runFfmpeg(ffmpeg,['-hide_banner','-loglevel','error','-y','-i',source,'-map','0:a:0','-vn','-ac','2','-c:a','pcm_s16le',out]);
+   if(errors){if(/matches no streams|does not contain any stream|Output file .* does not contain/i.test(errors))return {noAudio:true};throw Error(errors.trim().split('\n').pop())}
+  }else if(process.platform==='darwin'){
+   const afErrors=await runFfmpeg('/usr/bin/afconvert',['-f','WAVE','-d','LEI16',source,out]);
+   if(afErrors)throw Error(afErrors.trim().split('\n').pop());
+  }else{
+   throw Error('Para abrir este formato instala FFmpeg (brew install ffmpeg)');
+  }
+  return {audio:await fs.readFile(out)};
+ }finally{fs.unlink(out).catch(()=>{})}
+});
+// Convierte un video con códec no soportado por Chromium (.mov HEVC/ProRes, .mkv) a H.264 ligero para vista previa.
+ipcMain.handle('capzule-media-transcode',async(_event,filePath)=>{
+ const source=String(filePath||'');
+ if(!path.isAbsolute(source)||!/\.(mp4|m4v|mov|webm|mkv)$/i.test(source))throw Error('Ese archivo no es un video');
+ await fs.access(source);
+ const ffmpeg=await findFfmpeg();
+ const out=path.join(app.getPath('temp'),`capzule-preview-${process.pid}-${Date.now()}.mp4`);
+ const errors=await runFfmpeg(ffmpeg,['-hide_banner','-loglevel','error','-y','-i',source,'-map','0:v:0','-map','0:a?','-vf','scale=trunc(min(iw\\,1280)/2)*2:trunc(ow/a/2)*2,format=yuv420p','-c:v','libx264','-preset','ultrafast','-crf','23','-c:a','aac','-b:a','160k','-movflags','+faststart',out]);
+ try{
+  if(errors)throw Error(errors.trim().split('\n').pop());
+  return {video:await fs.readFile(out)};
+ }finally{fs.unlink(out).catch(()=>{})}
+});
+// Exporta el cover editado en MP4 uniendo los cortes de video de la línea de tiempo con la mezcla o el master final.
+ipcMain.handle('capzule-cover-video-export',async(_event,payload)=>{
+ const ffmpeg=await findFfmpeg();
+ const segments=Array.isArray(payload?.segments)?payload.segments.filter(s=>Number(s?.dur)>0.02):[];
+ if(!segments.some(s=>s.kind==='video'))throw Error('No hay tramos de video activos para exportar');
+ if(!payload?.audioWav?.byteLength)throw Error('Falta el audio mezclado para el cover');
+ let targetPath=typeof payload.targetPath==='string'&&path.isAbsolute(payload.targetPath)?payload.targetPath:'';
+ if(!targetPath){
+  const defName=videoName(payload.defaultName||'Capsule Cover.mp4').replace(/\.webm$/i,'.mp4');
+  const choice=await dialog.showSaveDialog(win,{title:'Exportar Video Cover MP4',defaultPath:path.join(app.getPath('videos'),defName),filters:[{name:'Video MP4 (H.264 + AAC)',extensions:['mp4']}]});
+  if(choice.canceled||!choice.filePath)return {canceled:true};
+  targetPath=choice.filePath.endsWith('.mp4')?choice.filePath:`${choice.filePath}.mp4`;
+ }
+ const sources=payload.sources||{};
+ for(const seg of segments){
+  if(seg.kind!=='video')continue;
+  const src=sources[seg.videoId];
+  if(!src)throw Error('Falta la fuente de uno de los clips de video');
+  if(src.sourcePath){
+   try{await fs.access(src.sourcePath)}catch{return {missingVideoId:seg.videoId,targetPath}}
+  }
+ }
+ const tempDir=await fs.mkdtemp(path.join(app.getPath('temp'),`capzule-cover-${process.pid}-`));
+ try{
+  const audioTmp=path.join(tempDir,'audio.wav');
+  await fs.writeFile(audioTmp,Buffer.from(payload.audioWav.buffer||payload.audioWav,payload.audioWav.byteOffset||0,payload.audioWav.byteLength));
+  const resolved={};
+  for(const [vid,src] of Object.entries(sources)){
+   if(src.sourcePath){resolved[vid]=src.sourcePath;continue}
+   if(src.bytes?.byteLength){
+    const ext=(path.extname(String(src.name||''))||'.mp4').replace(/[^.a-z0-9]/gi,'')||'.mp4';
+    const vTmp=path.join(tempDir,`src-${vid.replace(/[^a-z0-9_-]/gi,'')}${ext}`);
+    await fs.writeFile(vTmp,Buffer.from(src.bytes.buffer||src.bytes,src.bytes.byteOffset||0,src.bytes.byteLength));
+    resolved[vid]=vTmp;
+   }
+  }
+  const cs=coverCore.normalizeCoverSettings(payload.coverSettings||{});
+  const W=Math.max(16,Math.round((Number(payload.width)||1920)/2)*2);
+  const H=Math.max(16,Math.round((Number(payload.height)||1080)/2)*2);
+  const totalSec=Math.max(0.1,Number(payload.totalSeconds)||segments.reduce((s,x)=>s+Number(x.dur||0),0));
+  const args=['-hide_banner','-loglevel','error','-y'];
+  const chains=[],labels=[];
+  segments.forEach((seg,idx)=>{
+   const dur=Math.max(0.04,Number(seg.dur)).toFixed(4);
+   const outLbl=segments.length===1?'[vcat]':`[v${idx}]`;
+   if(seg.kind==='video'){
+    args.push('-ss',Math.max(0,Number(seg.sourceStart)||0).toFixed(4),'-t',dur,'-i',resolved[seg.videoId]);
+    chains.push(coverCore.buildSegmentVideoFilter(`[${idx}:v:0]`,outLbl,cs,30,{width:W,height:H}));
+   }else{
+    args.push('-f','lavfi','-t',dur,'-i',`color=c=black:s=${W}x${H}:r=30`);
+    chains.push(`[${idx}:v:0]setsar=1,fps=30,format=yuv420p,setpts=PTS-STARTPTS${outLbl}`);
+   }
+   labels.push(outLbl);
+  });
+  if(segments.length>1){
+   chains.push(`${labels.join('')}concat=n=${segments.length}:v=1:a=0[vcat]`);
+  }
+  let nextInputIdx=segments.length;
+  const audioIdx=nextInputIdx++;
+  args.push('-i',audioTmp);
+
+  let curLabel='[vcat]';
+  const lookExpr=coverCore.ffmpegLookFilter(cs);
+  if(lookExpr){
+   chains.push(`${curLabel}${lookExpr}[vgraded]`);
+   curLabel='[vgraded]';
+  }
+
+  const bundle=payload.overlayBundle;
+  if(bundle&&Array.isArray(bundle.frames)&&bundle.frames.length&&Array.isArray(bundle.sequence)&&bundle.sequence.length){
+   for(let i=0;i<bundle.frames.length;i++){
+    const fBytes=bundle.frames[i];
+    await fs.writeFile(path.join(tempDir,`ov-${i}.png`),Buffer.from(fBytes.buffer||fBytes,fBytes.byteOffset||0,fBytes.byteLength));
+   }
+   const ffLines=['ffconcat version 1.0'];
+   for(const item of bundle.sequence){
+    const fi=Math.max(0,Math.min(bundle.frames.length-1,Number(item.frameIndex)||0));
+    ffLines.push(`file ov-${fi}.png`,`duration ${Math.max(0.02,Number(item.dur)||0.1).toFixed(6)}`);
+   }
+   const lastFi=Math.max(0,Math.min(bundle.frames.length-1,Number(bundle.sequence.at(-1).frameIndex)||0));
+   ffLines.push(`file ov-${lastFi}.png`);
+   const ovListPath=path.join(tempDir,'overlays.txt');
+   await fs.writeFile(ovListPath,ffLines.join('\n'));
+   const ovIdx=nextInputIdx++;
+   args.push('-f','concat','-safe','1','-i',ovListPath);
+   chains.push(`[${ovIdx}:v:0]fps=30,format=rgba,setpts=PTS-STARTPTS[vov]`);
+   chains.push(`${curLabel}[vov]overlay=0:0:eof_action=pass[vcomp]`);
+   curLabel='[vcomp]';
+  }else if(payload.titleOverlayPng?.byteLength){
+   const titlePngPath=path.join(tempDir,'title.png');
+   await fs.writeFile(titlePngPath,Buffer.from(payload.titleOverlayPng.buffer||payload.titleOverlayPng,payload.titleOverlayPng.byteOffset||0,payload.titleOverlayPng.byteLength));
+   const ovIdx=nextInputIdx++;
+   args.push('-loop','1','-t',totalSec.toFixed(4),'-i',titlePngPath);
+   const endIntro=Math.min(6.2,totalSec*0.85).toFixed(3);
+   const enableExpr=cs.titleTiming==='always'?`between(t,0.15,${Math.max(0.2,totalSec-0.2).toFixed(3)})`:`between(t,0.2,${endIntro})`;
+   chains.push(`[${ovIdx}:v:0]format=rgba[vtov]`);
+   chains.push(`${curLabel}[vtov]overlay=0:0:enable='${enableExpr}'[vcomp]`);
+   curLabel='[vcomp]';
+  }
+
+  const fadeChain=[];
+  if(cs.fadeIn>0.02){
+   fadeChain.push(`fade=t=in:st=0:d=${Math.min(cs.fadeIn,totalSec*0.45).toFixed(3)}`);
+  }
+  if(cs.fadeOut>0.02&&totalSec>0.25){
+   const fd=Math.min(cs.fadeOut,totalSec*0.45);
+   fadeChain.push(`fade=t=out:st=${Math.max(0,totalSec-fd).toFixed(3)}:d=${fd.toFixed(3)}`);
+  }
+  fadeChain.push('format=yuv420p');
+  chains.push(`${curLabel}${fadeChain.join(',')}[vout]`);
+
+  args.push('-filter_complex',chains.join(';'),'-map','[vout]','-map',`${audioIdx}:a:0`,'-t',totalSec.toFixed(4),'-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','320k','-movflags','+faststart',targetPath);
+  const errors=await runFfmpeg(ffmpeg,args);
+  if(errors)throw Error(errors.trim().split('\n').pop());
+  return {canceled:false,path:targetPath,fileName:path.basename(targetPath)};
+ }finally{
+  await fs.rm(tempDir,{recursive:true,force:true}).catch(()=>{});
+ }
+});
 function videoName(name){
  const base=path.basename(String(name||'')).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80);
  const file=base||'Capzule Live Session.mp4';
@@ -54,7 +221,7 @@ async function serveKit(rel){
  if(!file.startsWith(dir+path.sep)||!/\.(flac|wav|ogg)$/i.test(file))return new Response('Not found',{status:404});
  try{return new Response(await fs.readFile(file),{headers:{'Content-Type':file.endsWith('.flac')?'audio/flac':file.endsWith('.wav')?'audio/wav':'audio/ogg'}})}catch{return new Response('Not found',{status:404})}
 }
-const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','supersonic-worklet.js','supersonic-dsp.wasm','ds1-worklet.js','ds1-dsp.wasm','capture-core.js','capture-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','sfz-core.js','videolyrics-core.js','videolyrics.js','videolyrics.css','capzule-ia.js','capzule-ia.css','live-core.js','live.js','live.css','assets/icon.png','assets/fonts/bebas-neue.woff2','assets/fonts/playfair-display.woff2','assets/fonts/oswald.woff2','assets/fonts/outfit.woff2','assets/fonts/ubuntu-bold.ttf','assets/fonts/ubuntu-regular.ttf','assets/fonts/ubuntu-medium.ttf','assets/fonts/ubuntu-light.ttf','breath-core.js','stem-core.js','stems.js','stems.css','typography.css']);
+const allowed = new Set(['index.html','app.js','styles.css','desktop.css','desktop-extra.css','channel.css','recorder-worklet.js','analysis-core.js','analysis-worker.js','features.js','sidebar.js','channel.js','capa.js','capa-core.js','capa-worklet.js','capa.css','mixer.js','mixer.css','score.js','score-core.js','score.css','rig-core.js','rig.js','rig-ui.js','rig-worklet.js','supersonic-worklet.js','supersonic-dsp.wasm','ds1-worklet.js','ds1-dsp.wasm','capture-core.js','capture-worklet.js','rig.css','pedalboard.css','clips.js','clips.css','timeline.js','channel-skin.js','channel-skin.css','editing.js','editing.css','peq-core.js','peq.js','peq.css','groove-core.js','drumkit.js','drumkit.css','sfz-core.js','videolyrics-core.js','videolyrics.js','videolyrics.css','capzule-ia.js','capzule-ia.css','live-core.js','live.js','live.css','assets/icon.png','assets/fonts/bebas-neue.woff2','assets/fonts/playfair-display.woff2','assets/fonts/oswald.woff2','assets/fonts/outfit.woff2','assets/fonts/ubuntu-bold.ttf','assets/fonts/ubuntu-regular.ttf','assets/fonts/ubuntu-medium.ttf','assets/fonts/ubuntu-light.ttf','breath-core.js','stem-core.js','stems.js','stems.css','media-core.js','media.js','media.css','smart-mix-core.js','smart-mix.js','smart-mix.css','mastering-core.js','mastering.js','mastering.css','cover-core.js','cover.js','cover.css','mobile-ui.js','mobile.css','typography.css']);
 function contentType(file){
  if(file.endsWith('.js'))return 'text/javascript';
  if(file.endsWith('.wasm'))return 'application/wasm';
@@ -103,18 +270,23 @@ app.whenReady().then(async()=>{
  ses.on('will-download',(_event,item)=>item.setSaveDialogOptions({title:'Guardar exportación de Capzule',defaultPath:path.join(app.getPath('documents'),item.getFilename())}));
  ses.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!details.url.startsWith(ORIGIN+'/') && !details.url.startsWith('blob:capzule://studio/') && !details.url.startsWith('devtools:')}));
  const invoke=code=>win?.webContents.executeJavaScript(code,true).catch(e=>dialog.showErrorBox('Capzule',e.message));
+ const fsSync=require('node:fs');
+ const hdIcon=path.join(__dirname,'..','..','assets','Capzule.iconset','icon_512x512@2x.png');
+ const appIconPath=fsSync.existsSync(hdIcon)?hdIcon:path.join(ROOT,'assets','icon.png');
+ try{app.setAboutPanelOptions({applicationName:'Capsule',applicationVersion:'V2.2.1',version:'Studio Mastering & Cover Suite',copyright:'Capsule V2.2.1 — Estudio local de grabación, mezcla inteligente, cover y masterización',iconPath:appIconPath})}catch{}
+ if(process.platform==='darwin'&&!smoke&&app.dock){try{app.dock.setIcon(appIconPath)}catch{}}
  Menu.setApplicationMenu(Menu.buildFromTemplate([
-  {label:'Capzule',submenu:[{role:'about',label:'Acerca de Capzule Desktop'},{type:'separator'},{role:'hide',label:'Ocultar Capzule'},{role:'hideOthers',label:'Ocultar otras'},{type:'separator'},{role:'quit',label:'Salir de Capzule',accelerator:'CmdOrCtrl+Q'}]},
-  {label:'Archivo',submenu:[{label:'Nueva sesión',accelerator:'CmdOrCtrl+N',click:()=>invoke('newProject()')},{label:'Guardar sesión local',accelerator:'CmdOrCtrl+S',click:()=>invoke('saveNow().then(()=>status("Sesión guardada en este Mac"))')},{label:'Importar audio…',accelerator:'CmdOrCtrl+I',click:()=>invoke('document.getElementById("btnImport").click()')},{label:'Separar canción en pistas…',accelerator:'CmdOrCtrl+Shift+S',click:()=>invoke('separateSong()')},{label:'Exportar mezcla WAV…',accelerator:'CmdOrCtrl+Alt+E',click:()=>invoke('exportMix()')}]},
-  {label:'Edición',submenu:[{label:'Deshacer',accelerator:'CmdOrCtrl+Z',click:()=>invoke('undoRedo(false)')},{label:'Rehacer',accelerator:'CmdOrCtrl+Shift+Z',click:()=>invoke('undoRedo(true)')},{label:'Historial',accelerator:'CmdOrCtrl+Alt+Z',click:()=>invoke('toggleHistory()')},{type:'separator'},{label:'Duplicar pista',accelerator:'CmdOrCtrl+D',click:()=>invoke('duplicateTrack()')},{label:'Corte inteligente',accelerator:'CmdOrCtrl+Shift+T',click:()=>invoke('smartCut()')},{label:'Quitar silencios',accelerator:'CmdOrCtrl+Shift+X',click:()=>invoke('stripSilence()')},{label:'Separar respiros',accelerator:'CmdOrCtrl+Shift+B',click:()=>invoke('separateBreaths()')},{type:'separator'},{role:'cut',label:'Cortar'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>win?.webContents.executeJavaScript('capzuleCopyOrCompressor()',true).then(r=>{if(r==='native')win.webContents.copy()}).catch(()=>win?.webContents.copy())},{role:'paste',label:'Pegar'},{label:'Seleccionar todo / Amplificadores',accelerator:'CmdOrCtrl+A',click:()=>win?.webContents.executeJavaScript('capzuleSelectAllOrAmps()',true).then(r=>{if(r==='native')win?.webContents.selectAll()}).catch(e=>dialog.showErrorBox('Capzule',e.message))}]},
-  {label:'Ver',submenu:[{label:'Live Session',accelerator:'CmdOrCtrl+Shift+L',click:()=>invoke('LiveSession.toggle()')},{label:'Amplificadores',accelerator:'CmdOrCtrl+A',registerAccelerator:false,click:()=>invoke('RigUI.openAmps()')},{label:'Compresor de la pista',accelerator:'CmdOrCtrl+C',registerAccelerator:false,click:()=>invoke('toggleCompressor()')},{label:'EQ Capzule de la pista',accelerator:'CmdOrCtrl+Shift+Q',click:()=>invoke('toggleEqualizer()')},{label:'Batería',accelerator:'CmdOrCtrl+B',click:()=>invoke('toggleDrums()')},{type:'separator'},{label:'Pedalera',accelerator:'CmdOrCtrl+Shift+P',click:()=>invoke('togglePedalboard()')},{label:'Capa · looper de capas',accelerator:'CmdOrCtrl+L',click:()=>invoke('Capa.open()')},{label:'Mezclador',accelerator:'CmdOrCtrl+M',click:()=>invoke('toggleMixer()')},{label:'Partitura',accelerator:'CmdOrCtrl+P',click:()=>invoke('toggleScore()')},{label:'Efectos',accelerator:'CmdOrCtrl+E',click:()=>invoke('toggleRig()')},{label:'Canal y ecualizador',accelerator:'CmdOrCtrl+Shift+E',click:()=>invoke("openGear('tab-studio-fx',true)")},{label:'Batería',click:()=>invoke("openGear('tab-drums',true)")},{type:'separator'},{label:'Acercar arreglo',click:()=>invoke('zoom(1.25)')},{label:'Alejar arreglo',click:()=>invoke('zoom(0.8)')}]},
+  {label:'Capsule',submenu:[{role:'about',label:'Acerca de Capsule V2.2.1'},{type:'separator'},{role:'hide',label:'Ocultar Capsule'},{role:'hideOthers',label:'Ocultar otras'},{type:'separator'},{role:'quit',label:'Salir de Capsule',accelerator:'CmdOrCtrl+Q'}]},
+  {label:'Archivo',submenu:[{label:'Nueva sesión',accelerator:'CmdOrCtrl+N',click:()=>invoke('newProject()')},{label:'Guardar sesión local',accelerator:'CmdOrCtrl+S',click:()=>invoke('saveNow().then(()=>status("Sesión guardada en este Mac"))')},{label:'Importar audio, MIDI o video…',accelerator:'CmdOrCtrl+I',click:()=>invoke('document.getElementById("btnImport").click()')},{label:'Separar canción en pistas…',accelerator:'CmdOrCtrl+Shift+S',click:()=>invoke('separateSong()')},{type:'separator'},{label:'Capzule Cover · Editor de Video…',accelerator:'CmdOrCtrl+Alt+Shift+C',click:()=>invoke('openCapzuleCover()')},{label:'Masterizar mezcla (Apple Music / Vinilo / CD)…',accelerator:'CmdOrCtrl+Alt+Shift+M',click:()=>invoke('openMastering()')},{label:'Exportar video cover MP4…',click:()=>invoke('exportCoverVideo()')},{label:'Exportar mezcla WAV…',accelerator:'CmdOrCtrl+Alt+E',click:()=>invoke('exportMix()')}]},
+  {label:'Edición',submenu:[{label:'Deshacer',accelerator:'CmdOrCtrl+Z',click:()=>invoke('undoRedo(false)')},{label:'Rehacer',accelerator:'CmdOrCtrl+Shift+Z',click:()=>invoke('undoRedo(true)')},{label:'Historial',accelerator:'CmdOrCtrl+Alt+Z',click:()=>invoke('toggleHistory()')},{type:'separator'},{label:'Mezcla Inteligente',accelerator:'CmdOrCtrl+Shift+M',click:()=>invoke('runSmartMix()')},{label:'Masterizar mezcla…',click:()=>invoke('openMastering()')},{label:'Capzule Cover · Editor de Video…',click:()=>invoke('openCapzuleCover()')},{type:'separator'},{label:'Duplicar pista',accelerator:'CmdOrCtrl+D',click:()=>invoke('duplicateTrack()')},{label:'Corte inteligente',accelerator:'CmdOrCtrl+Shift+T',click:()=>invoke('smartCut()')},{label:'Quitar silencios',accelerator:'CmdOrCtrl+Shift+X',click:()=>invoke('stripSilence()')},{label:'Separar respiros',accelerator:'CmdOrCtrl+Shift+B',click:()=>invoke('separateBreaths()')},{type:'separator'},{label:'Optimizar memoria RAM',click:()=>invoke('optimizeSessionMemory()')},{type:'separator'},{role:'cut',label:'Cortar'},{label:'Copiar',accelerator:'CmdOrCtrl+C',click:()=>win?.webContents.executeJavaScript('capzuleCopyOrCompressor()',true).then(r=>{if(r==='native')win.webContents.copy()}).catch(()=>win?.webContents.copy())},{role:'paste',label:'Pegar'},{label:'Seleccionar todo / Amplificadores',accelerator:'CmdOrCtrl+A',click:()=>win?.webContents.executeJavaScript('capzuleSelectAllOrAmps()',true).then(r=>{if(r==='native')win?.webContents.selectAll()}).catch(e=>dialog.showErrorBox('Capsule',e.message))}]},
+  {label:'Ver',submenu:[{label:'Live Session',accelerator:'CmdOrCtrl+Shift+L',click:()=>invoke('LiveSession.toggle()')},{label:'Capzule Cover · Editor de Video',accelerator:'CmdOrCtrl+Alt+Shift+C',registerAccelerator:false,click:()=>invoke('openCapzuleCover()')},{label:'Amplificadores',accelerator:'CmdOrCtrl+A',registerAccelerator:false,click:()=>invoke('RigUI.openAmps()')},{label:'Compresor de la pista',accelerator:'CmdOrCtrl+C',registerAccelerator:false,click:()=>invoke('toggleCompressor()')},{label:'EQ Capzule de la pista',accelerator:'CmdOrCtrl+Shift+Q',click:()=>invoke('toggleEqualizer()')},{label:'Batería',accelerator:'CmdOrCtrl+B',click:()=>invoke('toggleDrums()')},{type:'separator'},{label:'Pedalera',accelerator:'CmdOrCtrl+Shift+P',click:()=>invoke('togglePedalboard()')},{label:'Capa · looper de capas',accelerator:'CmdOrCtrl+L',click:()=>invoke('Capa.open()')},{label:'Mezclador',accelerator:'CmdOrCtrl+M',click:()=>invoke('toggleMixer()')},{label:'Partitura',accelerator:'CmdOrCtrl+P',click:()=>invoke('toggleScore()')},{label:'Vista previa del video',accelerator:'CmdOrCtrl+Alt+V',click:()=>invoke('toggleVideoPreview()')},{label:'Efectos',accelerator:'CmdOrCtrl+E',click:()=>invoke('toggleRig()')},{label:'Canal y ecualizador',accelerator:'CmdOrCtrl+Shift+E',click:()=>invoke("openGear('tab-studio-fx',true)")},{label:'Batería',click:()=>invoke("openGear('tab-drums',true)")},{type:'separator'},{label:'Acercar arreglo',click:()=>invoke('zoom(1.25)')},{label:'Alejar arreglo',click:()=>invoke('zoom(0.8)')}]},
   {label:'Audio',submenu:[{label:'Interfaz y entradas…',click:()=>invoke('openDesktopAudio()')}]},
   {label:'ArtisanMusic',submenu:[{label:'Videolyrics…',accelerator:'CmdOrCtrl+Shift+V',click:()=>invoke('CapzuleVideo.toggle()')},{label:'ArtisanMusic…',accelerator:'CmdOrCtrl+Shift+I',click:()=>invoke('CapzuleIA.toggle()')},{label:'Separar canción en pistas…',click:()=>invoke('separateSong()')}]},
-  {label:'Ayuda',submenu:[{label:'Atajos y uso',click:()=>invoke("document.getElementById('btnHelp').click()")},{label:'Cargar demo',click:()=>invoke('loadDemo()')}]},
-  {label:'Ventana',submenu:[{label:'Minimizar',click:()=>win?.minimize()},{role:'togglefullscreen',label:'Pantalla completa'},{role:'zoom',label:'Ampliar ventana'}]}
+  {label:'Ventana',submenu:[{label:'Minimizar',click:()=>win?.minimize()},{role:'togglefullscreen',label:'Pantalla completa'},{role:'zoom',label:'Ampliar ventana'}]},
+  {label:'Ayuda',submenu:[{label:'Atajos y uso',click:()=>invoke("document.getElementById('btnHelp').click()")},{label:'Cargar demo',click:()=>invoke('loadDemo()')}]}
  ]));
  const create=()=>{
-  win=new BrowserWindow({width:Math.min(1360,screen.getPrimaryDisplay().workAreaSize.width-32),height:Math.min(880,screen.getPrimaryDisplay().workAreaSize.height-32),minWidth:1000,minHeight:680,title:'Capzule Desktop',backgroundColor:'#1b1d20',show:!smoke,webPreferences:{preload:path.join(__dirname,'videolyrics-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false}});
+  win=new BrowserWindow({width:Math.min(1360,screen.getPrimaryDisplay().workAreaSize.width-32),height:Math.min(880,screen.getPrimaryDisplay().workAreaSize.height-32),minWidth:360,minHeight:480,title:'Capsule V2.2.1',icon:appIconPath,backgroundColor:'#1b1d20',show:!smoke,webPreferences:{preload:path.join(__dirname,'videolyrics-preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false}});
   win.webContents.setWindowOpenHandler(({url})=>{if(url==='https://suno.com/create')shell.openExternal(url).catch(e=>dialog.showErrorBox('Capzule IA',e.message));return {action:'deny'}});win.webContents.on('will-navigate',(event,url)=>{if(url!==ORIGIN+'/')event.preventDefault()});
   win.webContents.on('console-message', (_e, level, message, line, sourceId) => {
     console.log(`[renderer:${level}] ${message} (${sourceId}:${line})`);
@@ -245,13 +417,14 @@ async function runChecks(window){
     const editCheck={shortcuts:true,silenceParts:parts.length,smartCutSec:+((cutAt-40)*spb()).toFixed(3),duplicated:true,history:rows.length};
     // Rig: audio real por amplificador, gabinete y gate; un IR propio; y la ventana aplicando un preset.
     const rigRender=async(rigData,withNoise)=>{const c=new OfflineAudioContext(2,48000,48000);await rigPrepare(c);const t=makeTrack('Rig');t.fx.rig=rigData;const st=buildStrip({ctx:c,live:false,master:c.destination,delayIn:c.createGain(),verbIn:c.createGain()},t);const b=c.createBuffer(1,48000,48000),d=b.getChannelData(0);let seed=3;for(let i=0;i<48000;i++){seed=(seed*16807)%2147483647;d[i]=i<19200?Math.sin(i*2*Math.PI*196/48000)*0.3*Math.exp(-i/16000):withNoise?(seed/2147483647-0.5)*2e-4:0}const src=c.createBufferSource();src.buffer=b;src.connect(st.input);src.start();const out=(await c.startRendering()).getChannelData(0);const rms=(a,z)=>Math.sqrt(out.slice(a,z).reduce((x,v)=>x+v*v,0)/(z-a));return {peak:out.reduce((m,v)=>Math.max(m,Math.abs(v)),0),tail:rms(38400,48000),finite:out.every(Number.isFinite)}};
-    const noGate=CapzuleRig.emptyRig('guitar');noGate.racks=[null,null];noGate.cab.p.room=0;const withGate=CapzuleRig.emptyRig('guitar');withGate.racks=[null,null];withGate.cab.p.room=0;withGate.stomps[0]=CapzuleRig.makeBlock('stomp','gate');
+    const noGate=CapzuleRig.emptyRig('voice');noGate.racks=[null,null];const withGate=CapzuleRig.emptyRig('voice');withGate.racks=[null,null];withGate.stomps[0]=CapzuleRig.makeBlock('stomp','gate');
     const loud=await rigRender(noGate,true),gated=await rigRender(withGate,true),ballad=await rigRender(CapzuleRig.preset('bajorock'),false);
     if(!loud.finite||!gated.finite||!ballad.finite||ballad.peak<0.05||ballad.peak>1||loud.peak>1)throw Error('Rig: salida fuera de rango '+JSON.stringify({loud,ballad}));
     if(!(gated.tail<loud.tail/10))throw Error('Rig: la puerta de ruido no cierra '+JSON.stringify({loud:loud.tail,gated:gated.tail}));
     const irBuffer=new AudioBuffer({length:2400,numberOfChannels:1,sampleRate:48000});irBuffer.getChannelData(0)[0]=1;irBuffer.getChannelData(0)[300]=-0.4;buffers.set('b-rig-check',irBuffer);
     const irRig=CapzuleRig.emptyRig('guitar');irRig.cab={...irRig.cab,kind:'ir',ir:{bufferId:'b-rig-check',name:'check'}};const irOut=await rigRender(irRig,false);buffers.delete('b-rig-check');if(!(irOut.peak>0.05)||!irOut.finite)throw Error('Rig: el IR no suena');
-    delete selectedTrack().fx.rig;openRig();if(document.querySelector('#rigInstruments button.active')?.dataset.instrument!=='voice')throw Error('Efectos no parte en Voz');document.querySelector('#rigInstruments [data-instrument=guitar]').click();const presetSelect=document.getElementById('rigPreset'),ampSelect=document.querySelector('#rigStage .amp-model-select');ampSelect.value='cali';ampSelect.dispatchEvent(new Event('change'));
+    const savedRigTrackName=selectedTrack().name;selectedTrack().name='Pista 1';
+    delete selectedTrack().fx.rig;openRig();if(document.querySelector('#rigInstruments button.active')?.dataset.instrument!=='voice')throw Error('Efectos no parte en Voz');document.querySelector('#rigInstruments [data-instrument=guitar]').click();const presetSelect=document.getElementById('rigPreset'),ampSelect=document.querySelector('#rigDialog .amp-model-select');ampSelect.value='cali';ampSelect.dispatchEvent(new Event('change'));
     if(selectedTrack().fx.rig?.amp.kind!=='cali'||document.querySelectorAll('#rigChain .rig-node').length!==8||!document.querySelector('#rigStage .rig-knob'))throw Error('Ventana del Rig no aplicó el preset');
     // Secciones por instrumento: la pestaña Voz rearma la cadena sin amplificador, su preset suena y ⌘Z vuelve a la guitarra.
     document.querySelector('#rigInstruments [data-instrument=voice]').click();
@@ -270,7 +443,7 @@ async function runChecks(window){
     const dryOut=await rigRender(dryVoice,false),compOut=await rigRender(compVoice,false);if(!compOut.finite||!(compOut.peak<dryOut.peak*0.6)||compOut.peak<0.01)throw Error('El compresor no comprime: '+JSON.stringify({dry:dryOut.peak,comp:compOut.peak}));
     const fetBass=CapzuleRig.emptyRig('voice');fetBass.stomps[0]=CapzuleRig.makeBlock('stomp','fet',{input:8,output:5,ratio:4});const fetOut=await rigRender(fetBass,false);if(!fetOut.finite||fetOut.peak>1||fetOut.peak<0.01)throw Error('Compresor FET fuera de rango: '+JSON.stringify(fetOut));
     const instrumentPeaks={};for(const p of CapzuleRig.PRESETS.filter(p=>p.instrument)){const r=await rigRender(CapzuleRig.preset(p.id),false);if(!r.finite||r.peak<0.02||r.peak>1)throw Error('Efectos '+p.id+' fuera de rango: '+JSON.stringify(r));instrumentPeaks[p.id]=+r.peak.toFixed(3)}
-    document.getElementById('rigDialog').close();delete selectedTrack().fx.rig;refreshAll();
+    selectedTrack().name=savedRigTrackName;document.getElementById('rigDialog').close();delete selectedTrack().fx.rig;refreshAll();
     // Clips: degradado del color de la pista y onda en tono profundo dibujada sobre un audio real.
     const waveBuffer=new AudioBuffer({length:96000,numberOfChannels:1,sampleRate:48000});waveBuffer.getChannelData(0).forEach((_,i,a)=>a[i]=Math.sin(i/9)*0.6*Math.exp(-(i%24000)/9000));buffers.set('b-wave-check',waveBuffer);
     project.tracks[0].clips.push({id:'c-wave-check',kind:'audio',bufferId:'b-wave-check',start:0,offset:0,dur:2,gainDb:0,muted:false,name:'Onda',take:null});refreshAll();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -294,17 +467,36 @@ async function runChecks(window){
     viewArea.dispatchEvent(new WheelEvent('wheel',{deltaY:40,ctrlKey:true,clientX:viewArea.getBoundingClientRect().left+100,bubbles:true,cancelable:true}));await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const zoomed=ui.pxPerBeat<pxBefore;ui.pxPerBeat=pxBefore;renderLanes();drawRuler();
     if(!fills||!zoomed||rulerTime(75,15)!=='1:15'||rulerTime(3725,5)!=='1:02:05'||rulerTime(1.5,0.5)!=='0:01.5')throw Error('Regla: '+JSON.stringify({fills,zoomed,t:rulerTime(75,15)}));
+    // Capsule Mastering 2.1.4: diálogo de audio (.wav/.mp3), Mezcla Inteligente (con ⌘Z) y Masterización (Apple Music / Vinilo / CD).
+    if(typeof handleDroppedFiles!=='function'||ensureAudioDropDialog()?.id!=='audioDropChoiceDialog'||!document.getElementById('btnOpenMastering')||typeof runSmartMix!=='function'||typeof openMastering!=='function'||!window.CapzuleSmartMix||!window.CapzuleMastering||typeof CapzuleMedia?.videoSegments!=='function')throw Error('Faltan módulos de Capsule Mastering 2.1.4');
+    resetHistory();const smBuf=new AudioBuffer({length:48000,numberOfChannels:1,sampleRate:48000});smBuf.getChannelData(0).forEach((_,i,a)=>{a[i]=Math.sin(i*2*Math.PI*220/48000)*0.18});buffers.set('b-sm-check',smBuf);
+    const smTrack=makeTrack('Voz principal');smTrack.clips.push({id:'c-sm-check',kind:'audio',bufferId:'b-sm-check',start:0,offset:0,dur:1,gainDb:0,muted:false,name:'Toma',take:null});project.tracks.push(smTrack);commit('pista prueba mezcla');
+    await runSmartMix();if(!document.getElementById('smartMixDialog')?.open||smTrack.fx.driveOn||smTrack.fx.drive!==0||!(smTrack.fx.hpf>=70))throw Error('Mezcla Inteligente falló');document.getElementById('smartMixDialog').close();
+    await openMastering();if(!document.getElementById('masteringDialog')?.open)throw Error('Consola de Masterización no abrió');document.getElementById('masteringDialog').close();
+    if(typeof openCapzuleCover!=='function'||!window.CapzuleCover||typeof CapzuleMedia?.parseMidiSession!=='function'||typeof CapzuleScore?.parseMidi!=='function')throw Error('Faltan Capzule Cover o MIDI');
+    openCapzuleCover();if(!document.getElementById('coverDialog')?.open)throw Error('Capzule Cover no abrió');document.getElementById('coverDialog').close();
+    undoRedo(false);undoRedo(false);buffers.delete('b-sm-check');peaksCache.delete('b-sm-check');refreshAll();
     const measured=strip.eq[3].frequency.value;
-    return {localLogin:true,secureContext:isSecureContext,audioWorklet:true,offlineWavBytes:wav.size,analysisWorker:true,staleProposalRejected:true,proposalUndo:true,monoRouting:true,sidebarControls:true,channelNavigation:true,channelControlUndo:true,capaCapture:capaFrames,capa:capaResult,mixer:{strips:project.tracks.length+1,height:mixerHeight},score:{frets,scheduledNotes:practice.sources},clips:{wavePixels:wavePixelCount},recording:recLive,ruler:{fills,zoomed},editing:editCheck,eq:eqCheck,drums:drumCheck,rig:{balladPeak:+ballad.peak.toFixed(3),noiseTailDb:+(20*Math.log10(loud.tail)).toFixed(1),gatedTailDb:+(20*Math.log10(gated.tail+1e-12)).toFixed(1),irPeak:+irOut.peak.toFixed(3),instruments:instrumentPeaks,compressor:{dry:+dryOut.peak.toFixed(3),compressed:+compOut.peak.toFixed(3),fetAll:+fetOut.peak.toFixed(3)}},pedals:5,persistence:restored,parametricFrequency:measured,tracks:project.tracks.length};
+    return {version:'2.2.1',localLogin:true,secureContext:isSecureContext,audioWorklet:true,offlineWavBytes:wav.size,analysisWorker:true,staleProposalRejected:true,proposalUndo:true,monoRouting:true,sidebarControls:true,channelNavigation:true,channelControlUndo:true,capaCapture:capaFrames,capa:capaResult,mixer:{strips:project.tracks.length+1,height:mixerHeight},score:{frets,scheduledNotes:practice.sources},clips:{wavePixels:wavePixelCount},recording:recLive,ruler:{fills,zoomed},editing:editCheck,eq:eqCheck,drums:drumCheck,smartMix:true,mastering:true,rig:{balladPeak:+ballad.peak.toFixed(3),noiseTailDb:+(20*Math.log10(loud.tail)).toFixed(1),gatedTailDb:+(20*Math.log10(gated.tail+1e-12)).toFixed(1),irPeak:+irOut.peak.toFixed(3),instruments:instrumentPeaks,compressor:{dry:+dryOut.peak.toFixed(3),compressed:+compOut.peak.toFixed(3),fetAll:+fetOut.peak.toFixed(3)}},pedals:5,persistence:restored,parametricFrequency:measured,tracks:project.tracks.length};
   })()`,true);
   const widths=[];window.showInactive();
   for(const width of [1000,1280,1440]){
     window.setContentSize(width,760);await new Promise(resolve=>setTimeout(resolve,180));
-    const layout=await window.webContents.executeJavaScript(`new Promise(resolve=>setTimeout(()=>{const header=document.querySelector('header.desktop-transport'),r=header.getBoundingClientRect();const ids=['btnRewind','btnStop','btnPlay','btnRecord','btnLoop','btnMetronome','bpmInput','desktopAudio','btnLiveMic','transportMore','masterVolume'];const outside=ids.filter(id=>{const b=document.getElementById(id).getBoundingClientRect();return b.left<r.left||b.right>r.right||b.top<r.top||b.bottom>r.bottom});const row=document.querySelector('.track-header-row'),body=row.querySelector('.track-body'),rowBox=row.getBoundingClientRect();const clipped=[...row.querySelectorAll('button,input,select')].some(e=>{const b=e.getBoundingClientRect();return b.left<rowBox.left||b.right>rowBox.right||b.top<rowBox.top||b.bottom>rowBox.bottom});resolve({width:innerWidth,height:r.height,overflow:header.scrollWidth>header.clientWidth,outside,sidebarClipped:clipped})},50))`);
-    if(layout.width!==width||layout.height!==68||layout.overflow||layout.outside.length||layout.sidebarClipped)throw Error('Transporte fuera de límites: '+JSON.stringify(layout));widths.push(layout.width);
+    const layout=await window.webContents.executeJavaScript(`new Promise(resolve=>setTimeout(()=>{const pb=document.getElementById('desktopPedalboard');if(pb&&pb.hidden)togglePedalboard();const header=document.querySelector('header.desktop-transport'),r=header.getBoundingClientRect();const ids=['btnRewind','btnStop','btnPlay','btnRecord','btnLoop','btnMetronome','bpmInput','desktopAudio','btnLiveMic','transportMore','masterVolume','btnOpenMastering','btnOpenCoverBar'].filter(id=>{const el=document.getElementById(id);return el&&el.offsetWidth>0});const outside=ids.filter(id=>{const b=document.getElementById(id).getBoundingClientRect();return b.left<r.left||b.right>r.right||b.top<r.top||b.bottom>r.bottom});const logo=header.querySelector('.logo'),brand=header.querySelector('.brand-mark'),logoBox=logo.getBoundingClientRect(),brandBox=brand.getBoundingClientRect();const logoClipped=logoBox.left<r.left||logoBox.right>r.right||logo.scrollWidth>logo.clientWidth+1||brandBox.left<logoBox.left;const pc=document.getElementById('pedalCards');const pedalOverflow=innerWidth>=1280&&Boolean(pc&&pc.offsetWidth>0&&pc.scrollWidth>pc.clientWidth+1);const pedalSubtitleTruncated=[...document.querySelectorAll('#pedalCards .fx-title small')].some(e=>e.offsetWidth>0&&e.scrollWidth>e.clientWidth+1);const row=document.querySelector('.track-header-row'),rowBox=row.getBoundingClientRect();const clipped=[...row.querySelectorAll('button,input,select')].some(e=>{const b=e.getBoundingClientRect();return b.left<rowBox.left||b.right>rowBox.right||b.top<rowBox.top||b.bottom>rowBox.bottom});resolve({width:innerWidth,height:r.height,overflow:header.scrollWidth>header.clientWidth,outside,logoClipped,pedalOverflow,pedalSubtitleTruncated,sidebarClipped:clipped})},60))`);
+    if(layout.width!==width||layout.height!==68||layout.overflow||layout.outside.length||layout.logoClipped||layout.pedalOverflow||layout.pedalSubtitleTruncated||layout.sidebarClipped)throw Error('Transporte o pedalera fuera de límites: '+JSON.stringify(layout));widths.push(layout.width);
     const channelLayout=await window.webContents.executeJavaScript(`(()=>{openGear('tab-studio-fx',true);const viewport=document.querySelector('.gear-viewport'),checks=[];for(const key of ['level','eq','drive','space','assistant']){selectChannelPage(key);const page=document.getElementById('channel-'+key);const bounds=viewport.getBoundingClientRect();checks.push({key,overflow:viewport.scrollWidth>viewport.clientWidth+1,outside:[...page.querySelectorAll('input,button,textarea,select')].filter(e=>e.offsetWidth>0).some(e=>{const r=e.getBoundingClientRect();return r.left<bounds.left||r.right>bounds.right})})}selectChannelPage('eq');document.getElementById('gearSection').classList.add('is-closed');return checks})()`);
     if(channelLayout.some(check=>check.overflow||check.outside))throw Error('Panel de sonido fuera de límites: '+JSON.stringify(channelLayout));
   }
+  // Verificación de ventanas modales centradas y diseño responsive Tablet (768 px) y Móvil (390 px).
+  window.setContentSize(1280,760);await new Promise(resolve=>setTimeout(resolve,140));
+  const modalCheck=await window.webContents.executeJavaScript(`(async()=>{openCapzuleCover();const cr=document.getElementById('coverDialog').getBoundingClientRect();const cOk=cr.width>=880&&Math.abs((cr.left+cr.right)/2-innerWidth/2)<20&&Math.abs((cr.top+cr.bottom)/2-innerHeight/2)<20;document.getElementById('coverDialog').close();await openMastering();const mr=document.getElementById('masteringDialog').getBoundingClientRect();const mOk=mr.width>=820&&Math.abs((mr.left+mr.right)/2-innerWidth/2)<20&&Math.abs((mr.top+mr.bottom)/2-innerHeight/2)<20;document.getElementById('masteringDialog').close();return {cOk,mOk,coverWidth:Math.round(cr.width),masterWidth:Math.round(mr.width)}})()`);
+  if(!modalCheck.cOk||!modalCheck.mOk)throw Error('Diálogos descentrados o estrechos: '+JSON.stringify(modalCheck));
+  for(const rWidth of [768,390]){
+    window.setContentSize(rWidth,760);await new Promise(resolve=>setTimeout(resolve,160));
+    const resp=await window.webContents.executeJavaScript(`new Promise(resolve=>setTimeout(()=>{openGear('tab-studio-fx',true);selectChannelPage('eq');const h=document.querySelector('header.desktop-transport'),af=document.querySelector('.arrange-frame'),pb=document.getElementById('desktopPedalboard');const sliced=h.scrollHeight>h.clientHeight+3||h.scrollWidth>h.clientWidth+2;const crushed=af.getBoundingClientRect().height<120;const bothDocks=!pb.hidden&&!document.getElementById('gearSection').classList.contains('is-closed');document.getElementById('gearSection').classList.add('is-closed');togglePedalboard();resolve({width:innerWidth,sliced,crushed,bothDocks,switcher:!!document.getElementById('pedalsDockToggle')})},60))`);
+    if(resp.width!==rWidth||resp.sliced||resp.crushed||resp.bothDocks||!resp.switcher)throw Error('Fallo responsive en '+rWidth+'px: '+JSON.stringify(resp));
+  }
+  result.responsiveWidths=[768,390];result.modalCheck=modalCheck;
   result.transportWidths=widths;console.log('CAPZULE_DESKTOP_CHECK',JSON.stringify(result));app.exit(0);
  }catch(error){console.error('CAPZULE_DESKTOP_CHECK_FAILED',error);app.exit(1)}
 }

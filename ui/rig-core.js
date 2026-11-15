@@ -41,9 +41,9 @@ const GEAR={
  tape:{slot:'stomp',type:'Saturación',name:'Cinta',studio:true,color:'#33291f',ink:'#ffb067',knobs:[KNOB10('drive','Saturación',3),KNOB10('warmth','Calidez',4),k('level','Nivel',-12,12,0,'dB',0.1)]},
  bassdrive:{slot:'stomp',type:'Ganancia',name:'Overdrive de bajo',color:'#5a3a8c',ink:'#f1ecf8',knobs:[KNOB10('drive','Drive',5),KNOB10('blend','Mezcla',5),KNOB10('level','Nivel',5)]},
 };
-// Catálogo por instrumento: amplificadores, gabinetes y racks; sin pedales ni compresores.
+// Voz: puerta, compresores y el resto de procesadores de estudio. Guitarra: solo el DS-1.
 const INSTRUMENTS={
- voice:{name:'Voz',accent:'#5fb4ff',amp:false,stomps:[],racks:['plate','hall','room','studiodelay']},
+ voice:{name:'Voz',accent:'#5fb4ff',amp:false,stomps:['capture','gate','eq4','studiocomp','fet','opto','tubecomp','comp','deesser','tape','chorus','echo'],racks:['plate','hall','room','studiodelay']},
  guitar:{name:'Guitarra',accent:'#e8a33d',amp:true,stomps:['bossds1'],racks:['hall','plate','room','studiodelay'],defaults:['crunch','v412']},
  bass:{name:'Bajo',accent:'#57d38c',amp:true,stomps:[],racks:['room','plate','studiodelay'],defaults:['superbeatle','b810']},
  piano:{name:'Piano',accent:'#efe4c8',amp:false,stomps:[],racks:['hall','plate','room','studiodelay']},
@@ -52,8 +52,8 @@ const INSTRUMENTS={
 const instrumentOf=rig=>INSTRUMENTS[rig?.instrument]?rig.instrument:'guitar';
 // Amplificadores: rango de ganancia del previo, dureza del recorte y voz del ecualizador.
 const AMPS={
- voxac30:{name:'Vox · AC30 Normal',voice:'vox',channel:'normal',panel:'#9b7652',tolex:'#25201a',gain:[-10,22],hard:0.75,mid:[850,0.65],treble:2800,power:0.28,out:-6,desc:'Clásico británico VOX AC30: ataque redondo, tono chime cristalino y compresión de válvulas EL84.'},
- voxtb:{name:'Vox · AC30 Top Boost',voice:'vox',channel:'topboost',panel:'#9b7652',tolex:'#25201a',gain:[-8,25],hard:0.9,mid:[1100,0.7],treble:2400,power:0.32,out:-7,desc:'El legendario circuito Top Boost: agudos brillantes y cortantes, Tone Cut interactivo y trémolo.'},
+ voxac30:{name:'Vox · AC30 Normal',voice:'vox',channel:'normal',panel:'#9b7652',tolex:'#25201a',gain:[-10,22],hard:0.72,mid:[850,0.65],treble:2800,power:0.28,out:-6,desc:'Clásico británico VOX AC30: canal Normal cálido y redondo, compresión de válvulas EL84, trémolo y spring reverb.'},
+ voxtb:{name:'Vox · AC30 Top Boost',voice:'vox',channel:'topboost',panel:'#9b7652',tolex:'#25201a',gain:[-8,25],hard:0.88,mid:[1100,0.7],treble:2400,power:0.32,out:-7,desc:'Circuito Top Boost legendario: agudos chime cristalinos, EQ interactivo, Tone Cut pasivo, compresión EL84, trémolo y spring reverb.'},
  supersonic:{name:'Fender · Super-Sonic 22',voice:'supersonic',panel:'#191818',tolex:'#e4ddbe',gain:[-6,30],hard:1.2,mid:[650,0.7],treble:2800,power:0.22,out:-8,desc:'Canales Vintage y Burn, voz Normal/Fat, dos ganancias en cascada y reverb.'},
  clean:{name:'Fender · Twin Reverb',voice:'twin',panel:'#c7ccd1',tolex:'#1b1c1e',gain:[0,24],hard:0.6,mid:[500,0.6],treble:2600,power:0.15,out:-2,desc:'Limpio americano clásico con enorme techo limpio, agudos abiertos y dinámica suave.'},
  crunch:{name:'Marshall · 1959 Dookie BJA',panel:'#d9c7a0',tolex:'#8fc0d6',gain:[8,34],hard:1.1,mid:[700,0.7],treble:2800,power:0.35,out:-5,desc:'Marshall Super Lead 100W modificado por Bob Bradshaw / Billie Joe: medios ardientes y mordida punk rock.'},
@@ -78,7 +78,7 @@ const CABS={
 };
 // Amplificadores y gabinetes disponibles para cada instrumento (el IR propio sirve para ambos).
 const gearFor=(table,instrument)=>Object.keys(table).filter(kind=>kind==='ir'||(table[kind].for||'guitar')===instrument);
-const VOX_KNOBS=[...AMP_KNOBS.map(x=>x.name==='presence'?{...x,label:'Tone Cut',def:3}:x.name==='middle'?{...x,label:'Contorno'}:x),k('tremSpeed','Trémolo Hz',1,10,4,'Hz',0.1),k('tremDepth','Trémolo',0,100,0,'%',1)];
+const VOX_KNOBS=[...AMP_KNOBS.map(x=>x.name==='presence'?{...x,label:'Tone Cut',def:3}:x.name==='middle'?{...x,label:'Contorno'}:x),KNOB10('reverbTone','Reverb Tone',5),KNOB10('reverb','Reverb Level',2),k('tremSpeed','Trémolo Hz',1,10,4,'Hz',0.1),k('tremDepth','Trémolo',0,100,0,'%',1)];
 const SUPERBEATLE_KNOBS=[KNOB10('gain','Volume',5),KNOB10('bass','Bass',5),KNOB10('treble','Treble',5),KNOB10('reverb','Reverb',2),k('tremSpeed','Trémolo Hz',1,10,4,'Hz',0.1),k('tremDepth','Trémolo',0,100,0,'%',1),KNOB10('master','Master',5)];
 const SUPERSONIC_KNOBS=[
  KNOB10('vintageVolume','Vintage · Volume',5),KNOB10('vintageTreble','Vintage · Treble',5),KNOB10('vintageBass','Vintage · Bass',5),
@@ -202,14 +202,14 @@ const st=(kind,p)=>makeBlock('stomp',kind,p),rk=(kind,p)=>makeBlock('rack',kind,
 // Presets inspirados en sonidos conocidos; los valores vienen de recetas públicas de tono, como punto de partida.
 const PRESETS=[
  // Voz
- {id:'vozrock',instrument:'voice',name:'Voz rock',note:'Amplificación y efectos de rack.',
-  rig:{on:true,instrument:'voice',out:0,stomps:[null,null,null,null],amp:null,cab:null,racks:[rk('plate',{decay:1300,predelay:20,tone:6,mix:12}),rk('studiodelay',{time:300,feedback:2,tone:4000,mix:8})]}},
- {id:'vozbalada',instrument:'voice',name:'Voz balada',note:'Amplificación y efectos de rack.',
-  rig:{on:true,instrument:'voice',out:0,stomps:[null,null,null,null],amp:null,cab:null,racks:[rk('hall',{size:22,decay:3200,predelay:40,hpf:250,mix:16}),rk('studiodelay',{time:450,feedback:3,tone:3500,mix:10})]}},
- {id:'vozhablada',instrument:'voice',name:'Voz hablada',note:'Amplificación y efectos de rack.',
-  rig:{on:true,instrument:'voice',out:0,stomps:[null,null,null,null],amp:null,cab:null,racks:[null,null]}},
- {id:'vozoptica',instrument:'voice',name:'Voz con óptico',note:'Amplificación y efectos de rack.',
-  rig:{on:true,instrument:'voice',out:0,stomps:[null,null,null,null],amp:null,cab:null,racks:[rk('plate',{decay:1400,predelay:20,tone:6,mix:12}),null]}},
+ {id:'vozrock',instrument:'voice',name:'Voz rock',note:'Puerta suave, EQ, compresor de válvulas, de-esser y placa corta.',
+  rig:{on:true,instrument:'voice',out:0,stomps:[st('gate',{threshold:-58,release:0.2,depth:-20}),st('eq4',{hpf:100,low:-1.5,mid:2.5,midf:3000,high:2,level:0}),st('tubecomp',{peak:5.5,gain:5.5,mix:100}),st('deesser',{freq:6500,amount:4.5})],amp:null,cab:null,racks:[rk('plate',{decay:1300,predelay:20,tone:6,mix:12}),rk('studiodelay',{time:300,feedback:2,tone:4000,mix:8})]}},
+ {id:'vozbalada',instrument:'voice',name:'Voz balada',note:'Compresión suave y aire arriba; hall largo y delay.',
+  rig:{on:true,instrument:'voice',out:0,stomps:[st('eq4',{hpf:90,low:0,mid:-1.5,midf:400,high:3,level:0}),st('tubecomp',{peak:4,gain:5,mix:100}),st('deesser',{freq:7000,amount:3.5}),null],amp:null,cab:null,racks:[rk('hall',{size:22,decay:3200,predelay:40,hpf:250,mix:16}),rk('studiodelay',{time:450,feedback:3,tone:3500,mix:10})]}},
+ {id:'vozhablada',instrument:'voice',name:'Voz hablada',note:'Puerta, EQ claro, compresor firme y sin ambiente.',
+  rig:{on:true,instrument:'voice',out:0,stomps:[st('gate',{threshold:-55,release:0.15,depth:-30}),st('eq4',{hpf:80,low:-1,mid:2,midf:2500,high:1,level:0}),st('comp',{threshold:-22,ratio:3,level:5}),st('deesser',{freq:6000,amount:4})],amp:null,cab:null,racks:[null,null]}},
+ {id:'vozoptica',instrument:'voice',name:'Voz con óptico',note:'Nivelador óptico en Comp, reducción de picos media y una placa suave.',
+  rig:{on:true,instrument:'voice',out:0,stomps:[st('eq4',{hpf:90,low:-1,mid:1.5,midf:2800,high:2,level:0}),st('opto',{gain:40,peak:40,emphasis:0,mode:0,meter:0,finish:0}),null,null],amp:null,cab:null,racks:[rk('plate',{decay:1400,predelay:20,tone:6,mix:12}),null]}},
  // Bajo
  {id:'bajorock',instrument:'bass',name:'Bajo rock',note:'Amplificación y efectos de rack.',
   rig:{on:true,instrument:'bass',out:0,stomps:[null,null,null,null],amp:makeBlock('amp','superbeatle',{gain:5,bass:6,treble:5,reverb:1,tremSpeed:4,tremDepth:0,master:5}),cab:makeBlock('cab','b810',{mic:0.3,distance:0.2,room:0.05}),racks:[null,null]}},

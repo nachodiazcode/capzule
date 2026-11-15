@@ -1,18 +1,20 @@
 /* Clips: degradado especial Capzule Cool Aura (solo cuando hay clips/audio grabado en la pista). */
-body.theme-desktop .audio-clip{top:2px!important;bottom:3px!important;border:1px solid var(--clip-edge,#0008)!important;border-radius:5px!important;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -1px 0 #0000004d,0 2px 10px var(--clip-aura,#0006)!important;overflow:hidden;backdrop-filter:saturate(1.15)}
+body.theme-desktop .audio-clip{top:2px!important;bottom:3px!important;border:1px solid var(--clip-edge,#0008)!important;border-radius:5px!important;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -1px 0 #0000004d,0 2px 10px var(--clip-aura,#0006)!important;overflow:hidden;contain:layout paint}
+body.theme-desktop .playhead-line{left:0!important;will-change:transform;pointer-events:none}
 body.theme-desktop .audio-clip.selected{box-shadow:0 0 0 1.5px #fff,0 0 14px var(--clip-aura,#ffffff40),inset 0 1px 0 #ffffff80!important}
 body.theme-desktop .audio-clip .clip-title-bar{height:16px!important;line-height:16px!important;background:linear-gradient(180deg,#00000042 0%,#00000018 100%)!important;color:#fff!important;text-shadow:0 1px 2px #000a!important;font:600 10px/16px "Capzule Outfit",-apple-system,sans-serif!important;letter-spacing:.2px!important;padding:0 7px!important;border-bottom:1px solid #ffffff1a!important}
 body.theme-desktop .audio-clip.muted{opacity:.65;filter:saturate(0.25)}
 
 /* Pistas: arquitectura Logic Pro de 104 px con paleta Capzule Dark Obsidian, tipografía Outfit y alineación pixel-perfect */
 @font-face{font-family:"Capzule Outfit";src:url("assets/fonts/outfit.woff2") format("woff2");font-weight:100 900;font-display:swap}
-body.theme-desktop .arrange-frame{min-height:0!important;overflow:hidden!important}
+body.theme-desktop .arrange-frame{min-height:132px!important;overflow:hidden!important}
 body.theme-desktop .track-headers-column{min-height:0!important;height:100%!important;overflow-y:auto!important;overflow-x:hidden!important}
 body.theme-desktop .timeline-scroll-area{display:block!important;min-height:0!important;height:100%!important;overflow:auto!important}
 body.theme-desktop .timeline-grid{flex:none!important;height:auto!important;min-height:100%!important}
 body.theme-desktop .track-header-filler{flex:1 0 7px!important;min-height:7px!important}
 body.theme-desktop .track-headers-column::-webkit-scrollbar,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar{width:7px!important;height:7px!important}
 body.theme-desktop .track-headers-column::-webkit-scrollbar-track,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-track{background:#14181f!important}
+body.theme-desktop .track-headers-column::-webkit-scrollbar-corner,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-corner,body.theme-desktop *::-webkit-scrollbar-corner{background:#14181f!important}
 body.theme-desktop .track-headers-column::-webkit-scrollbar-thumb,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-thumb{background:#343e4d!important;border-radius:4px!important;border:1px solid #14181f!important}
 body.theme-desktop .track-headers-column::-webkit-scrollbar-thumb:hover,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-thumb:hover{background:#465366!important}
 body.theme-desktop .track-header-row{--track-color:#4f8fd6;flex:0 0 104px!important;height:104px!important;min-height:104px!important;background:#1e232b!important;border-bottom:1px solid #12151a!important;box-shadow:inset 0 1px 0 #ffffff0a!important;cursor:default;display:flex!important;flex-direction:row!important;align-items:center!important;padding:0!important;box-sizing:border-box!important;font-family:"Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important}
@@ -72,7 +74,7 @@ body.theme-desktop .track-header-row .track-rec-group .btn-track-action.arm.acti
 body.theme-desktop .track-header-row .track-rec-group .btn-track-action.mon.active{background:#df7828!important;color:#fff!important;border-color:#b25816!important;box-shadow:0 0 6px #df782880,inset 0 1px 0 #ffffff4d!important}
 body.theme-desktop .track-header-row .track-rec-group .btn-track-action.keep{color:#b7f0d2!important}
 body.theme-desktop .track-header-row .track-rec-group .btn-track-action.keep:hover{background:#1c4d38!important;color:#fff!important}
-.track-fader-unit{box-sizing:border-box!important;position:relative!important;flex:1!important;min-width:72px!important;height:20px!important;display:flex!important;align-items:center!important;margin:0!important;padding:0!important}
+.track-fader-unit{box-sizing:border-box!important;position:relative!important;flex:1!important;min-width:34px!important;height:20px!important;display:flex!important;align-items:center!important;margin:0!important;padding:0!important}
 .track-fader-track{box-sizing:border-box!important;position:relative!important;flex:1!important;height:10px!important;background:#13171d!important;border:1px solid #0e1116!important;border-radius:5px!important;box-shadow:inset 0 1px 2px #000e,0 1px 0 #ffffff0a!important;overflow:hidden!important;pointer-events:none!important}
 .track-fader-track .track-meter-bg{position:absolute!important;left:3px!important;right:3px!important;top:1px!important;height:6px!important;background:linear-gradient(90deg,#1a261f,#1a261f) top left / 100% 2px no-repeat,linear-gradient(90deg,#1a261f,#1a261f) bottom left / 100% 2px no-repeat!important;opacity:.75!important;border-radius:1px!important}
 body.theme-desktop .track-meter-fill,.track-fader-track .track-meter-fill{position:absolute!important;left:3px!important;right:auto!important;top:1px!important;bottom:auto!important;height:6px!important;width:0%;pointer-events:none!important;background:linear-gradient(90deg,#3cd458 0px,#3cd458 76px,#f5c538 92px,#eb4436 106px) top left / 106px 2px no-repeat,linear-gradient(90deg,#3cd458 0px,#3cd458 76px,#f5c538 92px,#eb4436 106px) bottom left / 106px 2px no-repeat!important;border-radius:1px!important;transition:width .04s ease-out!important}
@@ -168,8 +170,7 @@ body.theme-desktop .audio-clip.recording-live canvas{display:block}
   #desktopAudioDialog .audio-dialog-footer { padding: 16px 20px; }
 }
 
-/* Barra inferior: solo estado; los paneles se abren con ⌘P, ⌘M y ⌘E o desde el menú Ver. */
-body.theme-desktop .console-footer .footer-right{display:none!important}
+/* Barra inferior: muestra estado y el selector rápido de secciones (editing.css). */
 
 /* Cursores: mano para mover clips, mano cerrada al arrastrar; los bordes siguen recortando. */
 body.theme-desktop .audio-clip{cursor:grab}
@@ -225,11 +226,11 @@ body.theme-desktop header.desktop-transport {
   flex: 0 0 68px !important;
   height: 68px !important;
   min-height: 68px !important;
-  padding: 0 16px !important;
+  padding: 0 12px !important;
   display: grid !important;
-  grid-template-columns: 126px 232px minmax(140px, 1fr) 82px auto 126px !important;
+  grid-template-columns: auto 224px minmax(240px, 1fr) 82px auto 124px !important;
   align-items: center !important;
-  column-gap: 14px !important;
+  column-gap: 10px !important;
   background: linear-gradient(180deg, #1d222a 0%, #161a21 55%, #12151c 100%) !important;
   border-bottom: 1px solid #090c10 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 12px rgba(0, 0, 0, 0.55) !important;
@@ -237,10 +238,11 @@ body.theme-desktop header.desktop-transport {
   font-family: "Capzule Outfit", -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-@media (min-width: 1250px) {
+@media (min-width: 1360px) {
   body.theme-desktop header.desktop-transport {
-    column-gap: 20px !important;
-    grid-template-columns: 132px 232px minmax(160px, 1fr) 88px auto 132px !important;
+    padding: 0 16px !important;
+    column-gap: 16px !important;
+    grid-template-columns: auto 232px minmax(276px, 1fr) 86px auto 128px !important;
   }
 }
 
@@ -259,9 +261,10 @@ body.theme-desktop .desktop-transport .logo {
   align-items: center !important;
   justify-content: center !important;
   gap: 7px !important;
-  width: 100% !important;
+  width: auto !important;
+  min-width: max-content !important;
   height: var(--transport-module-height) !important;
-  padding: 0 8px !important;
+  padding: 0 11px !important;
   margin: 0 !important;
   border-radius: 9px !important;
   background: linear-gradient(180deg, #11141a 0%, #171b22 100%) !important;
@@ -274,9 +277,10 @@ body.theme-desktop .desktop-transport .brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 body.theme-desktop .desktop-transport .brand-mark svg {
   display: block;
@@ -439,7 +443,7 @@ body.theme-desktop .desktop-transport .metronome-light.flash {
 body.theme-desktop .desktop-transport .clock-display {
   margin: 0 !important;
   width: auto !important;
-  min-width: 284px !important;
+  min-width: 248px !important;
   height: var(--transport-module-height) !important;
   box-sizing: border-box !important;
   border-radius: 9px !important;
@@ -634,11 +638,11 @@ body.theme-desktop .desktop-transport .time-readout-sub {
   border-color: #2e3e54 !important;
 }
 .clock-mode-opt {
-  font: 700 6.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
-  letter-spacing: 0.6px !important;
-  padding: 2px 4px !important;
+  font: 700 7px/1 "Capzule Outfit", -apple-system, sans-serif !important;
+  letter-spacing: 0.55px !important;
+  padding: 2.5px 5px !important;
   border-radius: 3px !important;
-  color: #556b82 !important;
+  color: #6b8299 !important;
   background: transparent !important;
   transition: all 0.12s ease !important;
 }
@@ -703,17 +707,26 @@ body.theme-desktop .desktop-transport .tempo-stat {
 }
 body.theme-desktop .desktop-transport #desktopAudio {
   box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
   height: var(--transport-control-height) !important;
-  padding: 0 11px !important;
+  padding: 0 10px !important;
   border-radius: 7px !important;
   background: linear-gradient(180deg, #2b3340 0%, #202631 100%) !important;
   border: 1px solid #141820 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.5) !important;
   font: 600 10.5px/1 "Capzule Outfit", -apple-system, sans-serif !important;
-  letter-spacing: 0.3px !important;
+  letter-spacing: 0.25px !important;
   color: #d0dce8 !important;
+  white-space: nowrap !important;
   cursor: pointer !important;
   transition: all 0.12s ease !important;
+}
+body.theme-desktop .desktop-transport #desktopAudio svg {
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0 !important;
 }
 body.theme-desktop .desktop-transport #desktopAudio:hover {
   background: linear-gradient(180deg, #353f4e 0%, #28313e 100%) !important;
@@ -813,12 +826,13 @@ body.theme-desktop .desktop-transport .meter-well {
   border: 1px solid #080b0f !important;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9) !important;
   overflow: hidden !important;
+  contain: layout paint style !important;
 }
 body.theme-desktop .desktop-transport .meter-bar {
   height: 100% !important;
   background: linear-gradient(90deg, #22c55e 0%, #22c55e 74%, #eab308 88%, #ef4444 100%) !important;
   border-radius: 1px !important;
-  transition: width 0.04s ease-out !important;
+  transition: none !important;
 }
 body.theme-desktop .desktop-transport .clip-led {
   width: 5px !important;
@@ -885,41 +899,432 @@ body.theme-desktop .desktop-transport .db-val {
   body.theme-desktop .desktop-transport #btnRecord.recording { animation: none !important; }
 }
 
-/* Conserva las cápsulas de 46 px en el ancho mínimo de la ventana. */
+/* Pistas en escritorio estrecho (la barra superior la ajusta NAV FIT, más abajo). */
 @media (max-width: 1150px) {
+  body.theme-desktop .arrange-frame {
+    grid-template-columns: 266px minmax(0, 1fr) !important;
+  }
+  body.theme-desktop .track-headers-column {
+    width: 266px !important;
+  }
+  body.theme-desktop .track-header-row .track-icon-badge {
+    margin: -1px 6px 0 6px !important;
+    flex: 0 0 30px !important;
+    width: 30px !important;
+  }
+  body.theme-desktop .track-header-row .track-body {
+    padding-right: 8px !important;
+  }
+  body.theme-desktop .track-header-row .track-controls {
+    gap: 4px !important;
+  }
+  .track-rec-group {
+    gap: 2px !important;
+  }
+  body.theme-desktop .track-header-row .track-rec-group .btn-track-action {
+    width: 19px !important;
+  }
+  .track-pan-rotary {
+    margin-left: 6px !important;
+    width: 28px !important;
+  }
+}
+
+/* Diseño responsive para Tablet (601–999 px) y Móvil (360–600 px). */
+@media (max-width: 999px) {
+  body.theme-desktop .arrange-frame {
+    grid-template-columns: 214px minmax(0, 1fr) !important;
+  }
+  body.theme-desktop .track-headers-column {
+    width: 214px !important;
+  }
+  body.theme-desktop .header-corner.desktop-sidebar-heading {
+    padding: 0 8px !important;
+    gap: 4px !important;
+  }
+  body.theme-desktop .ruler-mode-label {
+    display: none !important;
+  }
+  body.theme-desktop .ruler-mode-btn {
+    padding: 0 7px !important;
+  }
+  body.theme-desktop .track-header-row .track-icon-badge {
+    margin: 0 6px !important;
+    flex: 0 0 28px !important;
+    width: 28px !important;
+  }
+  body.theme-desktop .track-header-row .track-body {
+    padding: 4px 10px 4px 4px !important;
+  }
+  body.theme-desktop .track-header-row .track-pan-rotary {
+    display: none !important;
+  }
+  body.theme-desktop .track-header-row .track-main-stack {
+    gap: 3px !important;
+  }
+  body.theme-desktop .track-header-row .track-top {
+    height: 17px !important;
+  }
+  body.theme-desktop .track-header-row .track-name-badge {
+    font-size: 12.5px !important;
+    line-height: 17px !important;
+  }
+  body.theme-desktop .track-header-row .track-controls {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    gap: 3px 6px !important;
+  }
+  body.theme-desktop .track-fader-unit {
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 16px !important;
+  }
+  body.theme-desktop .track-header-row .track-vol-slider {
+    height: 16px !important;
+  }
+  #desktopPedalboard .pedalboard-toolbar {
+    gap: 8px !important;
+    padding: 0 10px !important;
+    overflow-x: auto !important;
+  }
+}
+
+@media (max-width: 780px) {
+  body.theme-desktop .arrange-frame {
+    grid-template-columns: 188px minmax(0, 1fr) !important;
+  }
+  body.theme-desktop .track-headers-column {
+    width: 188px !important;
+  }
+  body.theme-desktop .track-header-row .track-icon-badge {
+    display: none !important;
+  }
+  body.theme-desktop .track-header-row .track-body {
+    padding: 4px 10px 4px 8px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  body.theme-desktop .arrange-frame {
+    grid-template-columns: 156px minmax(0, 1fr) !important;
+  }
+  body.theme-desktop .track-headers-column {
+    width: 156px !important;
+  }
+  body.theme-desktop .track-header-row .track-num-col,
+  body.theme-desktop .track-header-row .track-input-row {
+    display: none !important;
+  }
+  body.theme-desktop .track-header-row .track-body {
+    padding: 4px 8px 4px 8px !important;
+  }
+  body.theme-desktop .track-header-row .track-name-badge {
+    font-size: 12px !important;
+  }
+}
+
+/* ==========================================================================
+   NAV RESPONSIVE — barra superior en cuadrícula para Tablet y Móvil.
+   Tablet (601–999): fila 1 = logo · transporte · reloj · tempo
+                     fila 2 = acciones (ancho completo) · master
+   Móvil ancho (461–600): fila 1 = logo · transporte · reloj / fila 2 = acciones
+   Móvil (≤460): fila 1 = logo · transporte / fila 2 = reloj / fila 3 = acciones
+   ========================================================================== */
+@media (max-width: 999px) {
   body.theme-desktop header.desktop-transport {
-    grid-template-columns: 126px 186px minmax(250px, 1fr) 62px auto 116px !important;
-    column-gap: 6px !important;
-    padding: 0 12px !important;
+    --transport-module-height: 44px;
+    --transport-control-height: 36px;
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr) auto !important;
+    grid-template-rows: var(--transport-module-height) var(--transport-module-height) !important;
+    grid-template-areas:
+      "logo main clock tempo"
+      "util util util master" !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    padding: 8px 12px !important;
+    gap: 8px 10px !important;
   }
+  body.theme-desktop .desktop-transport .logo { grid-area: logo !important; }
+  body.theme-desktop .desktop-transport .transport-main-controls { grid-area: main !important; }
+  body.theme-desktop .desktop-transport .clock-slot { grid-area: clock !important; }
+  body.theme-desktop .desktop-transport .tempo-stat { grid-area: tempo !important; }
+  body.theme-desktop .desktop-transport .transport-utilities { grid-area: util !important; }
+  body.theme-desktop .desktop-transport .master-block { grid-area: master !important; }
+
+  /* Logo: completo si cabe; NAV FIT lo compacta hasta el emblema, nunca lo recorta. */
+  body.theme-desktop .desktop-transport .logo {
+    justify-self: start !important;
+  }
+
+  /* Transporte: botones táctiles de 32 px. */
   body.theme-desktop .desktop-transport .transport-main-controls { gap: 6px !important; }
-  body.theme-desktop .desktop-transport .transport-buttons,
-  body.theme-desktop .desktop-transport .transport-secondary { gap: 2px !important; }
-  body.theme-desktop .desktop-transport .transport-main-controls .icon-btn { width: 26px !important; }
-  body.theme-desktop .desktop-transport .clock-display {
-    min-width: 250px !important;
-    padding: 4px 7px !important;
+  body.theme-desktop .desktop-transport .transport-main-controls .icon-btn { width: 32px !important; }
+
+  /* Reloj: ocupa el espacio libre, centrado y con tope de ancho. */
+  body.theme-desktop .desktop-transport .clock-slot {
+    min-width: 0 !important;
+    justify-content: center !important;
   }
-  body.theme-desktop .desktop-transport .clock-pane-bars,
-  body.theme-desktop .desktop-transport .clock-pane-time-main { padding-right: 8px !important; }
-  body.theme-desktop .desktop-transport .clock-pane-time,
-  body.theme-desktop .desktop-transport .clock-pane-bpm { padding-left: 8px !important; padding-right: 0 !important; }
-  body.theme-desktop .desktop-transport .clock-pane-header { gap: 2px !important; }
-  body.theme-desktop .desktop-transport .clock-hdr-lbl { font-size: 6.5px !important; letter-spacing: .6px !important; }
-  body.theme-desktop .desktop-transport .clock-mode-tag { font-size: 5.5px !important; padding: 1px 2px !important; }
-  body.theme-desktop .desktop-transport .clock-mode-toggle { margin-left: 4px !important; }
-  body.theme-desktop .desktop-transport .clock-mode-opt { font-size: 5.5px !important; padding: 2px 3px !important; }
+  body.theme-desktop .desktop-transport .clock-display {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 380px !important;
+    padding: 3px 8px 3px 10px !important;
+  }
+  body.theme-desktop .desktop-transport .clock-mode-tag,
+  body.theme-desktop .desktop-transport .clock-hdr-sep {
+    display: none !important;
+  }
   body.theme-desktop .desktop-transport .bars-readout,
   body.theme-desktop .desktop-transport .time-readout-sub,
-  body.theme-desktop .desktop-transport #bpmInput { font-size: 16px !important; letter-spacing: 1px !important; }
-  body.theme-desktop .desktop-transport .tempo-stat { padding: 6px !important; }
-  body.theme-desktop .desktop-transport .tempo-stat > div:not([hidden]) { gap: 2px !important; }
-  body.theme-desktop .desktop-transport #bpmInput { width: 31px !important; }
-  body.theme-desktop .desktop-transport .tempo-stat span { font-size: 7px !important; letter-spacing: 0 !important; }
-  body.theme-desktop .desktop-transport #desktopAudio { padding: 0 8px !important; font-size: 10px !important; }
+  body.theme-desktop .desktop-transport #bpmInput {
+    font-size: 15px !important;
+    letter-spacing: 0.6px !important;
+  }
+  body.theme-desktop .desktop-transport .tempo-stat { padding: 4px 10px !important; }
+
+  /* Acciones: una barra de ancho completo con botones que se reparten el espacio. */
+  body.theme-desktop .desktop-transport .transport-utilities {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 4px !important;
+  }
+  body.theme-desktop .desktop-transport #desktopAudio,
+  body.theme-desktop .desktop-transport #btnOpenCoverBar {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    justify-content: center !important;
+  }
+  body.theme-desktop .desktop-transport #btnOpenMastering {
+    flex: 1.5 1 0 !important;
+    min-width: 0 !important;
+    justify-content: center !important;
+  }
   body.theme-desktop .desktop-transport #btnLiveMic,
-  body.theme-desktop .desktop-transport #transportMore { width: 26px !important; }
-  body.theme-desktop .desktop-transport .master-block { width: 116px !important; }
+  body.theme-desktop .desktop-transport #transportMore {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+  }
+
+  /* Master: módulo más ancho en la fila de acciones. */
+  body.theme-desktop .desktop-transport .master-block {
+    display: grid !important;
+    width: 176px !important;
+    padding: 5px 10px !important;
+  }
+  body.theme-desktop .desktop-transport .slider-master { width: 100% !important; }
+}
+
+/* Tablet angosta: el reloj deja el conmutador Básico/Avanzado (se cambia tocando el reloj). */
+@media (max-width: 760px) {
+  body.theme-desktop .desktop-transport .clock-mode-toggle { display: none !important; }
+  body.theme-desktop .desktop-transport .master-block { width: 150px !important; }
+}
+
+/* Móvil ancho (461–600 px). */
+@media (max-width: 600px) {
+  body.theme-desktop header.desktop-transport {
+    --transport-module-height: 40px;
+    --transport-control-height: 34px;
+    grid-template-columns: auto auto minmax(0, 1fr) !important;
+    grid-template-areas:
+      "logo main clock"
+      "util util util" !important;
+    padding: 7px 8px !important;
+    gap: 6px !important;
+  }
+  body.theme-desktop .desktop-transport .tempo-stat,
+  body.theme-desktop .desktop-transport .master-block {
+    display: none !important;
+  }
+  body.theme-desktop .desktop-transport .transport-main-controls { gap: 5px !important; }
+  body.theme-desktop .desktop-transport .transport-main-controls .icon-btn { width: 30px !important; }
+  body.theme-desktop .desktop-transport .clock-display {
+    height: var(--transport-module-height) !important;
+    max-width: none !important;
+  }
+  body.theme-desktop .desktop-transport #desktopAudio {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    padding: 0 !important;
+  }
+  body.theme-desktop .desktop-transport #desktopAudio span {
+    display: none !important;
+  }
+  body.theme-desktop .desktop-transport #btnLiveMic,
+  body.theme-desktop .desktop-transport #transportMore {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+  }
+}
+
+/* Móvil (≤460 px): el reloj baja a su propia fila a todo el ancho. */
+@media (max-width: 460px) {
+  body.theme-desktop header.desktop-transport {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-rows: var(--transport-module-height) var(--transport-module-height) var(--transport-module-height) !important;
+    grid-template-areas:
+      "logo main"
+      "clock clock"
+      "util util" !important;
+  }
+  body.theme-desktop .desktop-transport .transport-main-controls { justify-self: end !important; }
+  body.theme-desktop .desktop-transport .clock-slot { justify-content: stretch !important; }
+}
+
+/* Barra inferior: el estado cede espacio a los accesos de sección en tablet. */
+@media (min-width: 641px) and (max-width: 999px) {
+  body.theme-desktop .console-footer .footer-left { flex: 0 1 200px !important; }
+  body.theme-desktop .console-footer .footer-right { min-width: 0 !important; }
+  body.theme-desktop .console-footer .footer-right button { padding: 0 8px !important; }
+}
+
+/* ==========================================================================
+   NAV PREMIUM + NAV FIT
+   La barra nunca recorta ni esconde controles: cuando falta espacio,
+   editing.js (initNavFit) aplica niveles .nf1….nf8 que compactan por orden
+   de prioridad. Lo último en compactarse es MASTERIZAR; el logo nunca se va.
+   ========================================================================== */
+body.theme-desktop header.desktop-transport {
+  position: relative !important;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(232, 188, 106, 0.07) 0%, transparent 42%),
+    radial-gradient(120% 140% at 100% 0%, rgba(56, 152, 236, 0.06) 0%, transparent 45%),
+    linear-gradient(180deg, #1f242d 0%, #171b23 58%, #12151c 100%) !important;
+}
+body.theme-desktop header.desktop-transport::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(232, 188, 106, 0.55) 18%, rgba(255, 255, 255, 0.12) 50%, rgba(91, 184, 255, 0.5) 82%, transparent 100%);
+  opacity: 0.7;
+}
+
+/* Logo: nunca encoge por debajo de su contenido y siempre alineado a la izquierda. */
+body.theme-desktop .desktop-transport .logo {
+  flex-shrink: 0 !important;
+  min-width: max-content !important;
+  justify-content: flex-start !important;
+  overflow: visible !important;
+  cursor: default;
+  transition: border-color .18s ease, box-shadow .18s ease !important;
+}
+body.theme-desktop .desktop-transport .logo:hover {
+  border-color: rgba(232, 188, 106, 0.35) !important;
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.8), 0 0 14px rgba(232, 188, 106, 0.16) !important;
+}
+body.theme-desktop .desktop-transport .brand-mark {
+  filter: drop-shadow(0 0 6px rgba(232, 188, 106, 0.28)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)) !important;
+}
+
+/* Escritorio (≥1000 px): una fila fluida; el reloj absorbe el espacio libre. */
+@media (min-width: 1000px) {
+  body.theme-desktop header.desktop-transport {
+    grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content max-content !important;
+    column-gap: clamp(6px, 0.85vw, 14px) !important;
+    padding: 0 clamp(10px, 1vw, 16px) !important;
+  }
+  body.theme-desktop .desktop-transport .clock-slot {
+    min-width: 0 !important;
+    justify-content: center !important;
+  }
+  body.theme-desktop .desktop-transport .clock-display {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 380px !important;
+  }
+  body.theme-desktop .desktop-transport .transport-main-controls .icon-btn { width: 34px !important; }
+}
+
+/* Botones de acción: realce premium consistente. */
+body.theme-desktop .desktop-transport :is(#desktopAudio, #btnOpenCoverBar, #btnLiveMic, #transportMore, #btnOpenMastering) {
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease, transform .08s ease !important;
+}
+body.theme-desktop .desktop-transport :is(#desktopAudio, #btnOpenCoverBar, #btnLiveMic, #transportMore, #btnOpenMastering):focus-visible {
+  outline: 2px solid rgba(91, 184, 255, 0.7) !important;
+  outline-offset: 2px !important;
+}
+body.theme-desktop .desktop-transport #btnOpenMastering {
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(232, 188, 106, 0.14) !important;
+}
+body.theme-desktop .desktop-transport #btnOpenMastering:active,
+body.theme-desktop .desktop-transport #btnOpenCoverBar:active { transform: scale(.96) !important; }
+body.theme-desktop .desktop-transport :is(#desktopAudio, #btnOpenCoverBar, #btnOpenMastering) {
+  justify-content: center !important;
+}
+
+/* Niveles NAV FIT (acumulativos). */
+/* 1 · la etiqueta de versión pasa al tooltip del logo */
+body.theme-desktop header.desktop-transport.nf1 .logo-mastering-tag { display: none !important; }
+/* 2 · el reloj deja el conmutador (tocar el reloj sigue alternando Básico/Avanzado) */
+body.theme-desktop header.desktop-transport.nf2 .clock-mode-toggle { display: none !important; }
+/* 3 · Interfaz solo con icono */
+body.theme-desktop header.desktop-transport.nf3 #desktopAudio > span { display: none !important; }
+body.theme-desktop header.desktop-transport.nf3 #desktopAudio {
+  flex: 0 0 var(--transport-control-height) !important;
+  width: var(--transport-control-height) !important;
+  padding: 0 !important;
+}
+/* 4 · Cover solo con icono */
+body.theme-desktop header.desktop-transport.nf4 #btnOpenCoverBar > span { display: none !important; }
+body.theme-desktop header.desktop-transport.nf4 #btnOpenCoverBar {
+  flex: 0 0 var(--transport-control-height) !important;
+  width: var(--transport-control-height) !important;
+  padding: 0 !important;
+}
+/* 5 · logo compacto: solo el emblema, cuadrado y centrado */
+body.theme-desktop header.desktop-transport.nf5 .logo-word { display: none !important; }
+body.theme-desktop header.desktop-transport.nf5 .logo {
+  width: var(--transport-module-height) !important;
+  min-width: var(--transport-module-height) !important;
+  padding: 0 !important;
+  justify-content: center !important;
+}
+body.theme-desktop header.desktop-transport.nf5 .brand-mark { width: 22px !important; height: 22px !important; flex-basis: 22px !important; }
+/* 6 · transporte compacto */
+body.theme-desktop header.desktop-transport.nf6 { column-gap: 6px !important; }
+body.theme-desktop header.desktop-transport.nf6 .transport-main-controls { gap: 4px !important; }
+body.theme-desktop header.desktop-transport.nf6 .transport-main-controls .icon-btn { width: 28px !important; }
+body.theme-desktop header.desktop-transport.nf6 .tempo-stat { padding: 4px 8px !important; }
+/* 7 · master y MASTERIZAR más estrechos */
+body.theme-desktop header.desktop-transport.nf7 .master-block { width: 104px !important; padding: 5px 7px !important; }
+body.theme-desktop header.desktop-transport.nf7 #btnOpenMastering { padding: 0 8px !important; letter-spacing: 0.02em !important; gap: 4px !important; }
+body.theme-desktop header.desktop-transport.nf7 #btnLiveMic,
+body.theme-desktop header.desktop-transport.nf7 #transportMore { flex-basis: 30px !important; width: 30px !important; }
+/* 8 · último recurso: MASTERIZAR con icono dorado */
+body.theme-desktop header.desktop-transport.nf8 #btnOpenMastering > span { display: none !important; }
+body.theme-desktop header.desktop-transport.nf8 #btnOpenMastering {
+  flex: 0 0 var(--transport-control-height) !important;
+  width: var(--transport-control-height) !important;
+  padding: 0 !important;
+}
+
+@media (max-height: 679px) {
+  #desktopPedalboard {
+    flex: 0 0 182px !important;
+  }
+  #pedalCards {
+    height: 144px !important;
+    padding: 6px 12px !important;
+  }
+}
+
+@media (max-height: 540px) {
+  #desktopPedalboard {
+    flex: 0 0 34px !important;
+  }
 }
 
 /* Panel de sesión: ajustes de ritmo y acciones con su propia escala. */

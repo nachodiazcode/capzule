@@ -1911,3 +1911,32 @@
   background:radial-gradient(circle at 36% 30%,#4d2228,#22080c 80%);
   box-shadow:none;
 }
+
+@media (max-width: 960px) {
+  #rigDialog {
+    left: 12px !important;
+    top: 12px !important;
+    width: calc(100vw - 24px) !important;
+    height: calc(100dvh - 24px) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+  }
+}
+@media (max-width: 720px) {
+  #rigDialog {
+    left: 6px !important;
+    top: 6px !important;
+    width: calc(100vw - 12px) !important;
+    height: calc(100dvh - 12px) !important;
+    resize: none !important;
+    border-radius: 12px !important;
+  }
+  #rigDialog .rig-header { padding: 10px 12px !important; gap: 8px !important; }
+  #rigDialog .rig-instruments { overflow-x: auto; scrollbar-width: none; padding: 6px 10px 0 !important; }
+  #rigDialog .rig-instruments::-webkit-scrollbar { display: none; }
+  #rigDialog .rig-instruments button { flex: none; white-space: nowrap; padding: 7px 12px !important; }
+  #rigDialog .rig-main { grid-template-columns: 1fr !important; grid-template-rows: minmax(0, 1fr) 168px !important; }
+  #rigDialog .rig-catalog { max-height: 168px !important; }
+  #rigDialog .rig-chain { padding: 10px 12px !important; -webkit-overflow-scrolling: touch; }
+  #rigDialog .rig-footer { flex-wrap: wrap; padding: 8px 12px !important; gap: 6px !important; }
+}

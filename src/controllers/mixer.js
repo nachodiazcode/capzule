@@ -46,26 +46,49 @@ function buildMixer(){
  $('mixerEmpty').hidden=project.tracks.length>0;
 }
 // El medidor está pintado completo; una máscara oscura lo cubre desde arriba.
-function mixerMeter(fill,v){fill.style.height=`${(1-v)*100}%`}
-function mixerFrame(){
+function mixerMeter(fill,v){const h=Math.round((1-v)*200)/2;if(fill&&fill.__lastH!==h){fill.__lastH=h;fill.style.height=`${h}%`}}
+let mixerLastAt=0;
+function syncMixerOnce(){
+ const panel=$('desktopMixer');
+ if(!panel||panel.hidden)return false;
  const key=project.tracks.map(t=>`${t.id}|${t.name}|${t.color}`).join(',');
  if(key!==mixerKey){mixerKey=key;buildMixer()}
  const level=id=>A?meterHeight(meterLevels.get(id)||0):0;
+ let anyActive=false;
  document.querySelectorAll('#mixerStrips .mixer-strip:not(.mixer-master)').forEach(strip=>{
   const t=mixerTrack(strip);if(!t)return;
   const pan=strip.querySelector('.mixer-pan input'),fader=strip.querySelector('.mixer-fader');
-  if(!mixerBusy(pan)){pan.value=String(t.pan);mixerPanFill(pan,t.pan);strip.querySelector('.mixer-pan output').textContent=panText(t.pan)}
-  if(!mixerBusy(fader)){fader.value=String(t.volumeDb);strip.querySelector('.mixer-db').textContent=mixerDb(t.volumeDb)}
-  strip.querySelector('[data-mix=mute]').classList.toggle('active',!!t.mute);strip.querySelector('[data-mix=solo]').classList.toggle('active',!!t.solo);
-  strip.classList.toggle('selected',project.tracks[ui.selTrack]===t);strip.classList.toggle('silent',!audible(t));
-  mixerMeter(strip.querySelector('.mixer-meter i'),level(t.id));
+  if(!mixerBusy(pan)&&strip.__lastPan!==t.pan){strip.__lastPan=t.pan;pan.value=String(t.pan);mixerPanFill(pan,t.pan);strip.querySelector('.mixer-pan output').textContent=panText(t.pan)}
+  if(!mixerBusy(fader)&&strip.__lastVol!==t.volumeDb){strip.__lastVol=t.volumeDb;fader.value=String(t.volumeDb);strip.querySelector('.mixer-db').textContent=mixerDb(t.volumeDb)}
+  const mute=!!t.mute,solo=!!t.solo,sel=project.tracks[ui.selTrack]===t,sil=!audible(t);
+  if(strip.__lastMute!==mute){strip.__lastMute=mute;strip.querySelector('[data-mix=mute]').classList.toggle('active',mute)}
+  if(strip.__lastSolo!==solo){strip.__lastSolo=solo;strip.querySelector('[data-mix=solo]').classList.toggle('active',solo)}
+  if(strip.__lastSel!==sel){strip.__lastSel=sel;strip.classList.toggle('selected',sel)}
+  if(strip.__lastSil!==sil){strip.__lastSil=sil;strip.classList.toggle('silent',sil)}
+  const lv=level(t.id);if(lv>1e-3)anyActive=true;
+  mixerMeter(strip.querySelector('.mixer-meter i'),lv);
  });
  const master=document.querySelector('#mixerStrips .mixer-master');
  if(master){
-  const fader=master.querySelector('.mixer-fader');if(!mixerBusy(fader)){fader.value=String(project.masterDb);master.querySelector('.mixer-db').textContent=fmtDb(project.masterDb)}
-  master.querySelectorAll('.mixer-meter i').forEach((fill,i)=>mixerMeter(fill,level(i?'R':'L')));
+  const fader=master.querySelector('.mixer-fader');
+  if(!mixerBusy(fader)&&master.__lastVol!==project.masterDb){master.__lastVol=project.masterDb;fader.value=String(project.masterDb);master.querySelector('.mixer-db').textContent=fmtDb(project.masterDb)}
+  master.querySelectorAll('.mixer-meter i').forEach((fill,i)=>{const lv=level(i?'R':'L');if(lv>1e-3)anyActive=true;mixerMeter(fill,lv)});
  }
- mixerRaf=requestAnimationFrame(mixerFrame);
+ return anyActive;
 }
+function mixerFrame(now=0){
+ const panel=$('desktopMixer');
+ if(!panel||panel.hidden){mixerRaf=0;return}
+ if(now&&now-mixerLastAt<32){mixerRaf=requestAnimationFrame(mixerFrame);return}
+ mixerLastAt=now||performance.now();
+ const anyActive=syncMixerOnce();
+ if(T.playing||T.recording||A?.input||anyActive){
+  mixerRaf=requestAnimationFrame(mixerFrame);
+ }else{
+  mixerRaf=0;
+ }
+}
+window.wakeMixerMeters=()=>{const p=$('desktopMixer');if(p&&!p.hidden&&!mixerRaf)mixerRaf=requestAnimationFrame(mixerFrame)};
+(()=>{const baseRenderTracks=renderTracks;renderTracks=function(...args){const r=baseRenderTracks(...args);const p=$('desktopMixer');if(p&&!p.hidden){syncMixerOnce();window.wakeMixerMeters()}return r}})();
 $('mixerToggle').onclick=()=>toggleMixer();
 try{if(localStorage.getItem('capzule.mixerOpen')==='true')toggleMixer(true)}catch{}

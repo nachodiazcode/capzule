@@ -18,6 +18,18 @@ function register({ ipcMain, getWindow, app }) {
   const songsDir = () => path.join(home(), 'songs');
   const engineDir = () => path.join(home(), 'acestep.cpp');
 
+  async function cleanStaleJobs() {
+    try {
+      const entries = await fsp.readdir(home(), { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory() && entry.name.startsWith('job-')) {
+          await fsp.rm(path.join(home(), entry.name), { recursive: true, force: true }).catch(() => {});
+        }
+      }
+    } catch {}
+  }
+  cleanStaleJobs();
+
   function binary(name) {
     const candidates = [
       path.join(engineDir(), 'build', name),
@@ -148,7 +160,7 @@ function register({ ipcMain, getWindow, app }) {
       if (job.cancelled) throw Error('Generación cancelada');
       const plannedPath = path.join(dir, 'request0.json');
       tell(event, 'Cantando y mezclando. La voz sale en un WAV sin comprimir.');
-      await run(event, binary('ace-synth'), ['--models', modelsDir(), '--device', 'MTL0', '--vae-chunk', '1024', '--vae-overlap', '32', '--request', plannedPath], 'Sigue en la GPU, armando el audio…');
+      await run(event, binary('ace-synth'), ['--models', modelsDir(), '--device', 'MTL0', '--vae-chunk', '256', '--vae-overlap', '32', '--request', plannedPath], 'Sigue en la GPU, armando el audio…');
       const wavPath = path.join(dir, 'request00.wav');
       if (!fs.existsSync(wavPath)) throw Error('El motor no escribió el audio');
       const id = crypto.randomUUID();

@@ -1,74 +1,582 @@
-/* Panel de sonido con aspecto de consola. Se carga después de channel.css y gana por especificidad (#gearSection). */
-body.theme-desktop #gearSection:not(.is-closed){height:var(--dock-h,clamp(420px,56vh,560px))}
-body.theme-desktop #gearSection{background:#191e24;border-top:1px solid #0b0e12;box-shadow:inset 0 1px #ffffff0a}
-body.theme-desktop #gearSection .gear-viewport{background:#191e24}
-body.theme-desktop #gearSection .gear-navbar{background:linear-gradient(#262d35,#1f252c);border-bottom:1px solid #0d1116}
-body.theme-desktop #gearSection .gear-tab-btn{border-radius:6px;font-weight:600}
-body.theme-desktop #gearSection .selected-track-indicator strong{display:inline-flex;align-items:center;gap:7px}
-body.theme-desktop #gearSection .selected-track-indicator strong::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--track-color,#3d9be9);box-shadow:0 0 6px var(--track-color,#3d9be9)}
+/* Panel de Sonido & Efectos (Capsule V2.2.1 Studio Channel Strip).
+   Se carga después de channel.css y gana por especificidad (#gearSection). */
 
-/* Pestañas: control segmentado con icono y luz que indica si el efecto está actuando. */
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation{background:#191e24;border-bottom:1px solid #ffffff0a;padding:12px 0 12px;gap:0}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:6px 14px;margin:0;color:#94a3b2;border:1px solid #0c0f13;border-radius:0;background:linear-gradient(#232a32,#1b2128);box-shadow:inset 0 1px #ffffff0d}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button+button{border-left-color:#0c0f13;margin-left:-1px}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button:first-child{border-radius:8px 0 0 8px}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button:last-child{border-radius:0 8px 8px 0}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button:hover{color:#dfe8f1;background:linear-gradient(#2a323b,#20272e)}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button.active{color:#fff;background:linear-gradient(#35506a,#283d52);box-shadow:inset 0 1px #ffffff26,inset 0 -1px #0004;position:relative;z-index:1}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-body.theme-desktop #gearSection #tab-studio-fx .channel-navigation svg circle{fill:currentColor;stroke:none}
-body.theme-desktop #gearSection #tab-studio-fx .channel-led{width:6px;height:6px;border-radius:50%;background:#2c343c;box-shadow:inset 0 1px 1px #000a}
-body.theme-desktop #gearSection #tab-studio-fx .is-on .channel-led{background:#4ade80;box-shadow:0 0 6px #4ade80,0 0 1px #fff}
+body.theme-desktop #gearSection:not(.is-closed) {
+  height: var(--dock-h, clamp(348px, 50vh, 480px));
+}
 
-/* Encabezado e interruptor de encendido. */
-body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading{align-items:center;margin-bottom:14px}
-body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading h3{font-size:16px;color:#f0f4f8;margin-bottom:3px}
-body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading p{color:#8e9dab}
-body.theme-desktop #gearSection #tab-studio-fx .channel-toggle{gap:9px;padding:5px 12px 5px 6px;border-radius:999px;background:#12161b;border:1px solid #ffffff0f;color:#b9c6d2;font-weight:550}
-body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;width:34px;height:18px;border-radius:9px;background:#2a3138;box-shadow:inset 0 1px 3px #000c;transition:background .15s}
-body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"]::before{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:linear-gradient(#f4f6f8,#a9b1b9);box-shadow:0 1px 2px #000a;transition:transform .15s}
-body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"]:checked{background:#2f9e5b;box-shadow:inset 0 1px 3px #0008,0 0 8px #4ade8055}
-body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"]:checked::before{transform:translateX(16px)}
+body.theme-desktop #gearSection {
+  background: linear-gradient(180deg, #161b22 0%, #10141a 100%);
+  border-top: 1px solid #07090d;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.07);
+}
 
-/* Botones. */
-body.theme-desktop #gearSection #tab-studio-fx .channel-button{border-radius:7px;background:linear-gradient(#3d6688,#2f526f);border-color:#00000066;box-shadow:inset 0 1px #ffffff26,0 1px 2px #0006}
-body.theme-desktop #gearSection #tab-studio-fx .channel-button:hover{background:linear-gradient(#467399,#365d7d)}
-body.theme-desktop #gearSection #tab-studio-fx .channel-secondary{color:#c8d4df;background:linear-gradient(#2a3139,#21272e);border-color:#00000066}
-body.theme-desktop #gearSection #tab-studio-fx .channel-secondary:hover{background:linear-gradient(#313942,#262d35)}
+body.theme-desktop #gearSection .gear-viewport {
+  background: transparent;
+  padding: 0 16px 14px;
+}
 
-/* Ecualizador: pantalla a todo el ancho y una franja por banda debajo. */
-body.theme-desktop #gearSection #tab-studio-fx .channel-eq-layout{grid-template-columns:minmax(0,1fr);gap:12px}
-body.theme-desktop #gearSection #tab-studio-fx .channel-eq-layout>div:first-child{display:contents}
-body.theme-desktop #gearSection #tab-studio-fx .channel-curve-caption{display:none}
-body.theme-desktop #gearSection #tab-studio-fx .prisma-spectrum-box{height:clamp(120px,16vh,190px);min-height:0;border-radius:10px;border:1px solid #000;background:#0c1014;box-shadow:inset 0 2px 8px #000c,0 1px #ffffff0d}
-body.theme-desktop #gearSection #tab-studio-fx #prismaCurveCanvas{width:100%;height:100%!important;touch-action:none}
-body.theme-desktop #gearSection #tab-studio-fx #eqSliders{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px!important}
-body.theme-desktop #gearSection #tab-studio-fx .band-slider-col{--band:#8ea3b7;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 4px 8px;border:1px solid #ffffff0d;border-top:3px solid var(--band);border-radius:8px;background:linear-gradient(#1f252c,#171c22);box-shadow:0 2px 6px #0006;transition:opacity .15s}
-body.theme-desktop #gearSection #tab-studio-fx .band-slider-col.band-off{opacity:.45}
-body.theme-desktop #gearSection #tab-studio-fx .band-out{--band:#d6dde4;background:linear-gradient(#252c34,#1b2127)}
-body.theme-desktop #gearSection #tab-studio-fx .band-freq{gap:6px;color:#dbe4ec;font:650 10.5px/14px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;white-space:nowrap;cursor:pointer}
-body.theme-desktop #gearSection #tab-studio-fx .band-freq input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:9px;height:9px;flex:none;border-radius:50%;background:#2a3138;box-shadow:inset 0 1px 2px #000c;cursor:pointer}
-body.theme-desktop #gearSection #tab-studio-fx .band-freq input[type="checkbox"]:checked{background:var(--band);box-shadow:0 0 6px var(--band),0 0 1px #fff}
-body.theme-desktop #gearSection #tab-studio-fx .eq-slider{appearance:none;-webkit-appearance:none;writing-mode:vertical-lr;direction:rtl;width:30px;height:clamp(72px,10vh,116px);padding:0;margin:0;background:transparent;cursor:ns-resize}
-body.theme-desktop #gearSection #tab-studio-fx .eq-slider::-webkit-slider-runnable-track{width:6px;border-radius:3px;background:linear-gradient(to top,#0a0d10 var(--a,50%),var(--band) var(--a,50%) var(--b,50%),#0a0d10 var(--b,50%));box-shadow:inset 0 1px 2px #000,0 0 0 1px #ffffff0a}
-body.theme-desktop #gearSection #tab-studio-fx .eq-slider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:12px;border-radius:3px;background:linear-gradient(#f3f5f7,#c4cad0 45%,#8d959d 55%,#b9c0c6);box-shadow:0 2px 4px #000c,inset 0 1px #fff}
-body.theme-desktop #gearSection #tab-studio-fx .band-slider-col>.band-val{color:#e9eef3;font:600 10.5px/14px ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 6px;border-radius:4px;background:#0c1014;box-shadow:inset 0 1px 2px #000}
-body.theme-desktop #gearSection #tab-studio-fx #channel-eq.eq-bypassed #eqSliders{opacity:.5}
-body.theme-desktop #gearSection #tab-studio-fx .channel-page-footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:12px}
-body.theme-desktop #gearSection #tab-studio-fx .channel-page-footer .channel-help{flex:1 1 240px;color:#7f8e9c}
+body.theme-desktop #gearSection .gear-navbar {
+  flex: 0 0 34px;
+  min-height: 34px;
+  background: linear-gradient(180deg, #212832 0%, #181d25 100%);
+  border-bottom: 1px solid #0b0e13;
+}
 
-/* Deslizadores horizontales del resto de las páginas, dentro de tarjetas. */
-body.theme-desktop #gearSection #tab-studio-fx .channel-level-controls>.channel-control{padding:12px 14px 14px;border:1px solid #ffffff0d;border-radius:10px;background:linear-gradient(#1f252c,#1a1f25);box-shadow:0 2px 6px #0005}
-body.theme-desktop #gearSection #tab-studio-fx .channel-control>span:first-child{color:#d6dfe8;font-weight:550}
-body.theme-desktop #gearSection #tab-studio-fx .channel-control output,body.theme-desktop #gearSection #tab-studio-fx #eqOutputValue:not(.band-val){padding:1px 7px;border-radius:4px;background:#0c1014;color:#9fd4ff;box-shadow:inset 0 1px 2px #000}
-body.theme-desktop #gearSection #tab-studio-fx .channel-control input[type="range"]{appearance:none;-webkit-appearance:none;height:20px;background:transparent;cursor:ew-resize}
-body.theme-desktop #gearSection #tab-studio-fx .channel-control input[type="range"]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,#0a0d10 var(--a,0%),#4fb3ff var(--a,0%) var(--b,0%),#0a0d10 var(--b,0%));box-shadow:inset 0 1px 2px #000,0 0 0 1px #ffffff0a}
-body.theme-desktop #gearSection #tab-studio-fx .channel-control input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5.5px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#c3cad1 55%,#8a939b);box-shadow:0 2px 4px #000b}
-body.theme-desktop #gearSection #tab-studio-fx input[type="range"]:disabled{opacity:.4}
-body.theme-desktop #gearSection #tab-studio-fx .rack-readout{padding:8px 12px;border-radius:8px;background:#0c1014;color:#a9d6ff;font:11.5px/17px ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:inset 0 1px 3px #000}
-body.theme-desktop #gearSection #tab-studio-fx .assistant-presets button{border-radius:999px;padding:5px 12px;background:#232a32;border:1px solid #ffffff14;color:#d6e0ea;cursor:pointer}
-body.theme-desktop #gearSection #tab-studio-fx .assistant-presets button:hover{background:#2c353f}
-body.theme-desktop #gearSection #tab-studio-fx textarea,body.theme-desktop #gearSection #tab-studio-fx select{border-radius:7px;background:#0f1317;border:1px solid #ffffff17;color:#e3eaf1}
+body.theme-desktop #gearSection .gear-tab-btn {
+  border-radius: 6px;
+  font-weight: 600;
+}
 
-@media (max-width:900px){body.theme-desktop #gearSection #tab-studio-fx #eqSliders{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (prefers-reduced-motion:reduce){body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input::before,body.theme-desktop #gearSection #tab-studio-fx .band-slider-col{transition:none}}
+body.theme-desktop #gearSection .selected-track-indicator strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+body.theme-desktop #gearSection .selected-track-indicator strong::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--track-color, #3d9be9);
+  box-shadow: 0 0 7px var(--track-color, #3d9be9);
+}
+
+/* Pestañas del canal: píldoras táctiles desplazables con icono y LED activo */
+body.theme-desktop #gearSection #tab-studio-fx .channel-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 8px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: linear-gradient(180deg, #151a21 82%, rgba(21, 26, 33, 0.92) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-navigation::-webkit-scrollbar {
+  display: none;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 12px;
+  margin: 0 !important;
+  color: #97a6b6;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px !important;
+  background: linear-gradient(180deg, #212832 0%, #181d25 100%);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.06);
+  font: 600 12px/1 "Capzule Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button:hover {
+  color: #e6eef7;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, #29323e 0%, #1e252f 100%);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button.active {
+  color: #ffffff;
+  border-color: rgba(115, 186, 255, 0.52);
+  background: linear-gradient(180deg, #2d4c6b 0%, #1e354d 100%);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.22), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-navigation svg {
+  width: 13.5px;
+  height: 13.5px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-navigation svg circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2b333d;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8);
+  flex-shrink: 0;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .is-on .channel-led {
+  background: #4ade80;
+  box-shadow: 0 0 7px #4ade80, 0 0 1px #fff;
+}
+
+/* Encabezado compacto e interruptor de encendido */
+body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading h3 {
+  font-size: 15px;
+  line-height: 1.2;
+  color: #f2f6fa;
+  margin: 0 0 2px;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading p {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #8c9cac;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx #openPeq {
+  margin-left: 0;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-toggle {
+  gap: 8px;
+  padding: 4px 11px 4px 5px;
+  border-radius: 999px;
+  background: #0d1117;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #c2cfd9;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 32px;
+  height: 17px;
+  border-radius: 9px;
+  background: #28303a;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+  transition: background 0.15s;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: linear-gradient(#f5f7f9, #aeb6be);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: transform 0.15s;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"]:checked {
+  background: #289855;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 8px rgba(74, 222, 128, 0.35);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input[type="checkbox"]:checked::before {
+  transform: translateX(15px);
+}
+
+/* Botones de acción del canal */
+body.theme-desktop #gearSection #tab-studio-fx .channel-button {
+  min-height: 29px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #3a6488 0%, #2a4c69 100%);
+  border: 1px solid rgba(145, 204, 255, 0.32);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.18), 0 2px 5px rgba(0, 0, 0, 0.35);
+  font: 600 11.5px/1.2 "Capzule Outfit", -apple-system, sans-serif;
+  white-space: nowrap;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-button:hover {
+  background: linear-gradient(180deg, #44739b 0%, #32597a 100%);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-secondary {
+  color: #cbd7e3;
+  background: linear-gradient(180deg, #272f38 0%, #1d232b 100%);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-secondary:hover {
+  background: linear-gradient(180deg, #303944 0%, #242b35 100%);
+}
+
+/* Ecualizador: analizador de alta precisión + consola de bandas */
+body.theme-desktop #gearSection #tab-studio-fx .channel-eq-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-eq-layout > div:first-child {
+  display: contents;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-curve-caption {
+  display: none;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .prisma-spectrum-box {
+  height: clamp(104px, 15vh, 162px);
+  min-height: 98px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #080c12;
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.88), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx #prismaCurveCanvas {
+  width: 100%;
+  height: 100% !important;
+  touch-action: none;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx #eqSliders {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px !important;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-slider-col {
+  --band: #8ea3b7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 4px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 2.5px solid var(--band);
+  border-radius: 9px;
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--band) 10%, transparent), transparent 65%), linear-gradient(180deg, #1d242d 0%, #141920 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+  transition: opacity 0.15s, border-color 0.15s;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-slider-col:hover {
+  border-color: color-mix(in srgb, var(--band) 45%, rgba(255, 255, 255, 0.12));
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-slider-col.band-off {
+  opacity: 0.44;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-out {
+  --band: #e2b866;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(226, 184, 102, 0.11), transparent 65%), linear-gradient(180deg, #232932 0%, #171c23 100%);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-freq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  color: #dfe8f0;
+  font: 650 10px/1.2 "Capzule Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-freq input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #2b333d;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+  cursor: pointer;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-freq input[type="checkbox"]:checked {
+  background: var(--band);
+  box-shadow: 0 0 6px var(--band), 0 0 1px #fff;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .eq-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 28px;
+  height: clamp(60px, 8.2vh, 96px);
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: ns-resize;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .eq-slider::-webkit-slider-runnable-track {
+  width: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to top,
+    #090c10 var(--a, 50%),
+    var(--band) var(--a, 50%) var(--b, 50%),
+    #090c10 var(--b, 50%)
+  );
+  box-shadow: inset 0 1px 2px #000, 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .eq-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 11px;
+  border-radius: 3px;
+  background: linear-gradient(#f5f7f9, #c4cad0 45%, #8a929b 55%, #b9c0c6);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), inset 0 1px #fff;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .band-slider-col > .band-val {
+  color: #edf2f7;
+  font: 600 10px/13px ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #090d12;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 2px #000;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx #channel-eq.eq-bypassed #eqSliders {
+  opacity: 0.48;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-page-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 9px;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-page-footer .channel-help {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: 11px;
+  color: #7f90a1;
+}
+
+/* Módulos de Nivel, Distorsión y Eco/Ambiente: tarjetas hardware en rejilla 2 columnas */
+body.theme-desktop #gearSection #tab-studio-fx .channel-level-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-level-controls > .channel-control {
+  max-width: none;
+  padding: 12px 14px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+  background: linear-gradient(180deg, #1d242d 0%, #151a21 100%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px rgba(255, 255, 255, 0.05);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-control > span:first-child {
+  color: #dce6f0;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-control output,
+body.theme-desktop #gearSection #tab-studio-fx #eqOutputValue:not(.band-val) {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #090d12;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: #9fd4ff;
+  box-shadow: inset 0 1px 2px #000;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-control input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-control input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #090c10 var(--a, 0%),
+    #4fb3ff var(--a, 0%) var(--b, 0%),
+    #090c10 var(--b, 0%)
+  );
+  box-shadow: inset 0 1px 2px #000, 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx #channel-drive .channel-control input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    #090c10 var(--a, 0%),
+    #ff8b4d var(--a, 0%) var(--b, 0%),
+    #090c10 var(--b, 0%)
+  );
+}
+
+body.theme-desktop #gearSection #tab-studio-fx #channel-space .channel-control input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    #090c10 var(--a, 0%),
+    #4ce0b3 var(--a, 0%) var(--b, 0%),
+    #090c10 var(--b, 0%)
+  );
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .channel-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #ffffff, #c5ccd4 55%, #86909a);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.78);
+}
+
+body.theme-desktop #gearSection #tab-studio-fx input[type="range"]:disabled {
+  opacity: 0.4;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .rack-readout {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #0a0e13;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: #a9d6ff;
+  font: 11.5px/17px ui-monospace, SFMono-Regular, Menlo, monospace;
+  box-shadow: inset 0 1px 3px #000;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .assistant-presets button {
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: #212832;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #d6e0ea;
+  cursor: pointer;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx .assistant-presets button:hover {
+  background: #2b3440;
+}
+
+body.theme-desktop #gearSection #tab-studio-fx textarea,
+body.theme-desktop #gearSection #tab-studio-fx select {
+  border-radius: 7px;
+  background: #0d1117;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e3eaf1;
+}
+
+/* Tablet: 4 columnas compactas para las bandas del EQ */
+@media (max-width: 860px) {
+  body.theme-desktop #gearSection #tab-studio-fx .channel-navigation button {
+    padding: 5px 10px;
+    font-size: 11.3px;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx #eqSliders {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .eq-slider {
+    height: 54px;
+  }
+}
+
+/* Móvil: tarjetas táctiles horizontales para deslizar cada banda con el pulgar sin cortar altura */
+@media (max-width: 600px) {
+  body.theme-desktop #gearSection:not(.is-closed) {
+    height: var(--dock-h, clamp(300px, 52vh, 420px));
+  }
+  body.theme-desktop #gearSection .gear-viewport {
+    padding: 0 10px 12px;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .channel-page-heading p {
+    display: none;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx #eqSliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px !important;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .band-slider-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 6px;
+    padding: 7px 9px;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .band-freq {
+    justify-content: flex-start;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .band-slider-col > .band-val {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .eq-slider {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    width: 100%;
+    height: 20px;
+    cursor: ew-resize;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .eq-slider::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 5px;
+    background: linear-gradient(
+      to right,
+      #090c10 var(--a, 50%),
+      var(--band) var(--a, 50%) var(--b, 50%),
+      #090c10 var(--b, 50%)
+    );
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .eq-slider::-webkit-slider-thumb {
+    width: 15px;
+    height: 15px;
+    margin-top: -5px;
+    border-radius: 50%;
+  }
+  body.theme-desktop #gearSection #tab-studio-fx .channel-level-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-desktop #gearSection #tab-studio-fx .channel-toggle input::before,
+  body.theme-desktop #gearSection #tab-studio-fx .band-slider-col {
+    transition: none;
+  }
+}

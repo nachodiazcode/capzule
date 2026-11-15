@@ -48,6 +48,30 @@ async function openDesktopAudio(){
  const devices=await navigator.mediaDevices.enumerateDevices();for(const [kind,id,key] of [['audioinput','desktopInput','input'],['audiooutput','desktopOutput','output']]){const select=$(id);select.replaceChildren(new Option('Predeterminada del sistema',''));devices.filter(d=>d.kind===kind).forEach((device,i)=>select.add(new Option(device.label||`${kind==='audioinput'?'Entrada':'Salida'} ${i+1}`,device.deviceId)));select.value=desktopAudio[key]||''}
  $('desktopMono').innerHTML=selectedTrack()?inputChoices(selectedTrack()):'<option value=0>Entrada 1</option><option value=1>Entrada 2</option>';$('desktopMono').value=String(selectedInputChannel(selectedTrack()));$('desktopAudioInfo').textContent=A?`${A.ctx.sampleRate} Hz · latencia informada ${(latencySeconds()*1000).toFixed(1)} ms (sin calibración física).`:'Autoriza el micrófono si no aparecen los nombres de tus dispositivos.';$('desktopAudioDialog').showModal();
 }
+async function optimizeSessionMemory(){
+ if(T.recording||T.pendingRec){status('Espera a que termine la grabación antes de optimizar la RAM',true);return}
+ const beforeBuffers=buffers.size;
+ if(undoHistory.undo.length>10)undoHistory.undo.splice(0,undoHistory.undo.length-10);
+ undoHistory.redo.length=0;
+ await pruneOrphanBuffers();
+ if(typeof levelCache!=='undefined'&&levelCache?.clear)levelCache.clear();
+ if(typeof mediaPrune==='function')await mediaPrune();
+ if(typeof mediaStore!=='undefined'&&mediaStore?.urls){
+  for(const [vid,url] of mediaStore.urls){
+   if(typeof mediaPreview!=='undefined'&&mediaPreview?.currentId===vid)continue;
+   URL.revokeObjectURL(url);mediaStore.urls.delete(vid);
+  }
+ }
+ if(A?.strips&&$('desktopPedalboard')?.hidden){
+  for(const strip of A.strips.values()){
+   if(strip.fxMeters){Object.values(strip.fxMeters).forEach(m=>{try{m.disconnect()}catch{}});strip.fxMeters=null}
+  }
+ }
+ if(typeof Capa!=='undefined'&&Capa?.releaseIdleRam)Capa.releaseIdleRam();
+ renderLanes();
+ const freed=Math.max(0,beforeBuffers-buffers.size);
+ status(freed?`✓ Memoria RAM optimizada: ${freed} ${freed===1?'buffer liberado':'buffers liberados'} y cachés gráficas limpiadas`:'✓ Memoria RAM optimizada: cachés de ondas y video depuradas');
+}
 async function desktopShutdown(){
  if(T.recording)finishRecording();const limit=performance.now()+10000;while(T.pendingRec){if(performance.now()>limit)throw Error('La toma todavía no termina de guardarse. Espera y vuelve a cerrar.');await new Promise(resolve=>setTimeout(resolve,50))}
  if(T.playing)stopTransport(false);if(A?.input)stopInput();if(!await saveNow())throw Error('No se pudo guardar la sesión. La ventana seguirá abierta.');return true;
@@ -71,8 +95,8 @@ function bootDesktop(){
   refreshAll();
   renderPedals();
   renderRack();
-  $('footerEngine').textContent='Capzule Desktop 0.8.5 · guardado local en este Mac';
-  status('Capzule Desktop listo · E escucha la entrada sin grabar');
+  $('footerEngine').textContent='Capsule V2.2.1 · guardado local en este Mac';
+  status('Capsule V2.2.1 listo · E escucha la entrada sin grabar');
  });
 }
 bootDesktop();

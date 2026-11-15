@@ -1,6 +1,6 @@
-# Estado de Capzule
+# Estado de Capsule Mastering (v2.1.4)
 
-Mapa para quien retoma el código, sea una persona o una IA. Capzule es el estudio privado de Nacho en su Mac. No es un producto público y no hay que publicarlo, empaquetarlo para terceros ni inventar una cuenta de usuario.
+Mapa para quien retoma el código, sea una persona o una IA. Capzule (**Capsule Mastering 2.1.4**) es el estudio privado de Nacho en su Mac. No es un producto público y no hay que publicarlo, empaquetarlo para terceros ni inventar una cuenta de usuario.
 
 La máquina de trabajo es un Apple M1 con 8 GB de memoria unificada, sin NVIDIA. Un solo trabajo pesado a la vez: o ArtisanMusic genera, o el separador parte una canción. Los dos juntos dejan el Mac sin aire.
 
@@ -31,13 +31,25 @@ El DAW de pistas está en uso: grabar, importar, mute, solo, fader, panorama, ef
 
 ArtisanMusic (⌘⇧I) crea una canción en este Mac con ACE-Step 1.5. El panel está en `src/controllers/capzule-ia.js`. El proceso principal, en `src/controllers/artisan-main.cjs`. El pedido al modelo, en `src/models/artisan-core.js`. Siempre manda `task_type: 'text2music'`. No acepta audio como consigna: no hay que inventar un camino de cover ni de audio-prompt. «Instrumental» omite la voz. «Con voces» es el camino cantado. La canción que se escuchó y gustó fue un instrumental (`primera-ia-creada-rock-indie-prueba.wav`).
 
-El separador (⌘⇧S, o ArtisanMusic → Separar canción en pistas) parte un archivo en seis pistas más la mezcla original. La mezcla entra muteada. Guitarras juntas. Saxo y violín se quedan en Resto. El piano de `htdemucs_6s` es la pista débil: no prometer que va a quedar fino. Canciones de más de 15 minutos se rechazan, por la memoria.
+El separador (⌘⇧S, ArtisanMusic → Separar canción en pistas, o soltar el archivo sobre la zona «Separar en pistas» del soltador) parte un archivo en seis pistas más la mezcla original. Es opcional: arrastrar un archivo a la ventana ya no separa. La mezcla entra muteada. Guitarras juntas. Saxo y violín se quedan en Resto. El piano de `htdemucs_6s` es la pista débil: no prometer que va a quedar fino. Canciones de más de 15 minutos se rechazan, por la memoria.
+
+## Arrastrar audio y video
+
+Arrastrar archivos muestra el soltador (`#stemDrop`, en `src/controllers/stems.js`) abajo, sin tapar el arreglo. Al soltar un `.wav` o `.mp3` directamente sobre la ventana o una pista (`handleDroppedFiles`), se abre `#audioDropChoiceDialog` preguntando **«¿Quieres dividir la pista o quieres colocarla solo para escucharla?»** (`listen` vs separación por IA). Las zonas inferiores «Separar en pistas» y «Solo la batería» van directo a la separación.
+
+Todos los caminos de importación pasan por `importFiles`, que `src/controllers/media.js` envuelve: los audios siguen al `importFiles` de `base/`; los videos (`.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm` con imagen) van a `importVideos`. Un video entra como un clip de audio común —se corta, se mueve, se recorta, lleva ganancia, fader y pedalera— con dos campos más: `videoId` y `videoName`. Dividir o duplicar el clip conserva el `videoId`.
+
+- El audio sale de `decodeAudioData`. Si la ventana no lo puede leer, o el archivo pasa de 400 MB, lo saca FFmpeg de Homebrew por IPC `capzule-media-audio` (en `main.cjs`, WAV de 16 bits). Si el contenedor de video no es compatible con Chromium (p. ej. `.mkv` o HEVC particular), `capzule-media-transcode` genera una copia ligera H.264 para la vista previa. Un video sin sonido entra con un clip mudo del mismo largo.
+- El archivo de video no va al JSON ni a `buffers`: queda como `Blob` en IndexedDB `capzule-video`, almacén `videos`, para no inflar `saveNow`. Después de cada `saveNow` se borran los videos que ya no usa ningún clip ni el deshacer.
+- La vista previa (`#mediaPreview`) sigue al cabezal: muestra el clip con video de la primera pista que suena (respeta mute y solo), en el segundo `offset + (cabezal − inicio) · spb`, y descuenta la latencia de salida. El video siempre está mudo; lo que suena es el clip. Se mueve arrastrando la cabecera, cambia de tamaño, va a pantalla completa y se oculta con ⌥⌘V (Ver ▸ Vista previa del video). Doble clic en un clip de video la vuelve a abrir.
+- **Exportación de covers en video (`exportCoverVideo`)**: desde el botón `MP4` de `#mediaPreview`, `Archivo → Exportar video cover MP4…` o desde la consola `MASTERIZAR`, `CapzuleMedia.videoSegments` e IPC `capzule-cover-video-export` unen los cortes de video de la línea de tiempo con la mezcla o el master final en `.mp4` (H.264 + AAC 320 kbps) vía FFmpeg.
+- La lógica pura está en `src/models/media-core.js` y se prueba en `test/media.test.cjs`.
 
 El botón **G** de cada pista guarda solo esa pista para volver a usarla desde ArtisanMusic. Ver más abajo.
 
 ## ArtisanMusic
 
-Modelos y motor viven fuera del repo, en `~/Library/Application Support/Capzule Desktop/artisan/`. El instalador es `scripts/artisan-engine.sh`. Binarios: `ace-lm` y `ace-synth`, dispositivo `MTL0`. El sintetizador corre con `--vae-chunk 1024 --vae-overlap 32`. Los nombres de modelo tienen que incluir `.gguf`. Turbo: 8 pasos, shift 3, CFG 1, solver euler, WAV 24 bits. No bajar de 8 pasos. No precargar `ace-server`.
+Modelos y motor viven fuera del repo, en `~/Library/Application Support/Capzule Desktop/artisan/`. El instalador es `scripts/artisan-engine.sh`. Binarios: `ace-lm` y `ace-synth`, dispositivo `MTL0`. El sintetizador corre con `--vae-chunk 256 --vae-overlap 32` (256 evita el error de memoria en GPU de Metal en el M1). Los nombres de modelo tienen que incluir `.gguf`. Turbo: 8 pasos, shift 3, CFG 1, solver euler, WAV 24 bits. No bajar de 8 pasos. No precargar `ace-server`.
 
 La biblioteca de canciones es `localStorage` `capzule.ia.creations` (máximo 24 fichas; el audio no se guarda en `localStorage`). El WAV está en `artisan/songs/<uuid>.wav`. Cada ficha puede reproducirse, descargarse y volver a una pista con «Llevar a pistas». La reproducción de la ficha usa el `AudioContext` de la sesión (`decodeAudioData`). Un `Audio()` de HTML se queda mudo con estos WAV de 24 bits.
 
@@ -77,7 +89,11 @@ Los modelos grandes no se commitean. El instalador baja el zip firmado de stems.
 
 No existe un archivo `.capzule`. La sesión es IndexedDB `capzule-web`: el JSON del proyecto y, en `buffers`, una copia `Float32` de cada toma. ⌘S y el botón Guardar llaman a `saveNow()`. La primera vez después de separar varias canciones clona cientos de MB en el hilo de la ventana y el Mac de 8 GB se queda pegado. Los guardados siguientes son baratos si ese id ya está en `savedBuffers`. Esto está diagnosticado y no está arreglado. No hay que desinflar el audio de la sesión ni migrar solo el IndexedDB a un archivo sin un lector que lo vuelva a abrir: la sesión actual vive ahí.
 
-La exportación de la mezcla (`exportMix`, ⌥⌘E) renderiza a 48 kHz y escribe WAV 24 bits. No hay limitador de master. Los tres volúmenes pedidos —tal cual, estándar cerca de −14 LUFS y comercial cerca de −9 LUFS, ambos a unos −1 dBTP— no están implementados. «Comprimir» ahí significa sonoridad, no gzip. Mientras no exista el menú, `exportMix()` sin argumentos sigue siendo «tal cual».
+La exportación rápida de la mezcla (`exportMix`, ⌥⌘E) sigue renderizando a 48 kHz «tal cual» en WAV de 24 bits. Además, **Capsule Mastering 2.1.4** suma:
+
+- **Optimización de RAM y grabación multipista fluida** (`base/recorder-worklet.js`, `src/controllers/audio-input.js`, `src/controllers/clips.js`, `src/controllers/timeline.js`, `src/controllers/capa.js`, `Edición → Optimizar memoria RAM`): bloques preasignados de 65536 muestras en el AudioWorklet (cero presión de GC al grabar 2+ pistas simultáneas), medidores `AnalyserNode` bajo demanda, tope físico de 8192 px en canvas, liberación inmediata de cachés/anillos inactivos y bucle principal reposado cuando no reproduce ni graba.
+- **Mezcla Inteligente** (`Edición → Mezcla Inteligente`, `⇧⌘M`, `src/models/smart-mix-core.js`, `src/controllers/smart-mix.js`): analiza las pistas activas, detecta el estilo musical y el rol de cada pista, y aplica gain staging, HPF, EQ Prisma de 7 bandas con desenmascarado vocal, compresión por rol (cero distorsión en voces), paneo simétrico y ambiente en un único paso deshacible con `⌘Z`.
+- **Consola de Masterización** (botón `MASTERIZAR` en el transporte o `⌥⇧⌘M`, `src/models/mastering-core.js`, `src/controllers/mastering.js`): escucha A/B en tiempo real y exporta WAV (y cover MP4 masterizado) para **Apple Music** (`-16 LUFS`, `-1.0 dBTP`, 48 kHz / 24-bit), **Álbum Vinilo Analógico** (`-13 LUFS`, `-1.5 dBTP`, filtro elíptico mono < 150 Hz, armónicos de cinta, 48 kHz / 24-bit) y **CD Red Book** (`-10 LUFS`, `-0.3 dBTP`, remuestreo sinc 44.1 kHz / 16-bit con dithering TPDF).
 
 ## Efectos que sí están en el código
 
@@ -111,7 +127,7 @@ node scripts/adapt.cjs
 
 `npm test` corre `test/*.test.cjs` en Node. No abre la ventana. `test/track-bounce.test.cjs` cubre el audio seco del botón G. `test/stem.test.cjs` y `test/stem-refine.test.cjs` cubren los argumentos del separador y la máscara. `test/artisan.test.cjs` cubre el pedido de texto a música.
 
-`npx electron . --desktop-check` falla tarde por un problema anterior («⌘C no abrió el compresor», foco del panel de efectos). No sirve de compuerta y no lo causa el separador.
+`npx electron . --desktop-check` y `npm run test:supersonic` verifican la ventana real, el motor de audio, CAPA, efectos, Mezcla Inteligente, la consola de Masterización y el layout del transporte desde 1000 px.
 
 ## Fuera del repo
 

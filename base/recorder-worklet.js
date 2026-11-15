@@ -1,6 +1,8 @@
-/* Capzule Web: graba la entrada en PCM (sin compresión) en el hilo de audio.
-   Empieza y termina en tiempos exactos del AudioContext ("at"), así la toma
-   sabe a qué instante pertenece cada muestra. */
+/* Capzule Mastering: graba la entrada en PCM (sin compresión) en el hilo de audio.
+   Usa bloques preasignados (slabs de 65536 muestras ≈ 1,36 s a 48 kHz) para evitar miles de
+   pequeñas reservas de memoria por segundo y mantener fría la RAM al grabar varias pistas. */
+const SLAB_SAMPLES = 65536;
+
 class CapzuleRecorder extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -9,19 +11,49 @@ class CapzuleRecorder extends AudioWorkletProcessor {
     this.stopAt = Infinity;
     this.first = null;
     this.chunks = [];
+    this.slab = null;
+    this.slabOffset = 0;
     this.peak = 0;
     this.port.onmessage = (event) => {
       const message = event.data;
+      if (!message) return;
       if (message.cmd === "start") {
         this.on = true;
         this.startAt = message.at;
         this.stopAt = Infinity;
         this.first = null;
         this.chunks = [];
+        this.slab = new Float32Array(SLAB_SAMPLES);
+        this.slabOffset = 0;
       } else if (message.cmd === "stop") {
         this.stopAt = message.at;
+      } else if (message.cmd === "reset") {
+        this.on = false;
+        this.chunks = [];
+        this.slab = null;
+        this.slabOffset = 0;
       }
     };
+  }
+
+  appendSamples(channel, from, to) {
+    let cursor = from;
+    while (cursor < to) {
+      if (!this.slab) {
+        this.slab = new Float32Array(SLAB_SAMPLES);
+        this.slabOffset = 0;
+      }
+      const space = SLAB_SAMPLES - this.slabOffset;
+      const take = Math.min(space, to - cursor);
+      this.slab.set(channel.subarray(cursor, cursor + take), this.slabOffset);
+      this.slabOffset += take;
+      cursor += take;
+      if (this.slabOffset >= SLAB_SAMPLES) {
+        this.chunks.push(this.slab);
+        this.slab = null;
+        this.slabOffset = 0;
+      }
+    }
   }
 
   process(inputs) {
@@ -37,11 +69,16 @@ class CapzuleRecorder extends AudioWorkletProcessor {
 
     if (to > from) {
       if (this.first === null) this.first = blockStart + from / sampleRate;
-      this.chunks.push(channel.slice(from, to));
+      this.appendSamples(channel, from, to);
     }
 
     if (blockEnd >= this.stopAt) {
       this.on = false;
+      if (this.slab && this.slabOffset > 0) {
+        this.chunks.push(this.slab.slice(0, this.slabOffset));
+      }
+      this.slab = null;
+      this.slabOffset = 0;
       const chunks = this.chunks;
       this.chunks = [];
       this.port.postMessage({ cmd: "done", first: this.first, chunks }, chunks.map((chunk) => chunk.buffer));

@@ -3,7 +3,7 @@
    Lo que se exporta pasa por la misma cadena que lo que se escucha. */
 "use strict";
 
-const VERSION = "0.8.5";
+const VERSION = "2.2.1";
 const $ = (id) => document.getElementById(id);
 const EQ_FREQS = [60, 150, 400, 1000, 2500, 6000, 14000];
 const EQ_LABELS = ["60 Hz", "150 Hz", "400 Hz", "1 kHz", "2.5 kHz", "6 kHz", "14 kHz"];
@@ -122,7 +122,15 @@ function contentEndBeats() {
 function songBeats() {
   const content = contentEndBeats();
   const cycleEnd = project.cycle.end || 0;
-  return Math.max(MIN_BARS * 4, Math.ceil(Math.max(content, cycleEnd) / 4) * 4 + 8);
+  let recEnd = 0;
+  if (T.recording && T.rec && A) {
+    const liveBeats = T.rec.beat + Math.max(0, (A.ctx.currentTime - T.rec.t0) / spb());
+    recEnd = Math.ceil((liveBeats + 12) / 32) * 32;
+  } else if (T.pendingRec) {
+    const pendingBeats = (T.pendingRec.beat || 0) + Math.max(0, ((T.pendingRec.stopAt || 0) - (T.pendingRec.t0 || 0)) / spb());
+    recEnd = Math.ceil((pendingBeats + 12) / 32) * 32;
+  }
+  return Math.max(MIN_BARS * 4, Math.ceil(Math.max(content, cycleEnd, recEnd) / 4) * 4 + 8);
 }
 
 function selectedTrack() {
@@ -153,7 +161,7 @@ function commit(label) {
   if (snap === undoHistory.last) return;
   if (undoHistory.last !== null) {
     undoHistory.undo.push({ snap: undoHistory.last, label });
-    if (undoHistory.undo.length > 100) undoHistory.undo.shift();
+    if (undoHistory.undo.length > 30) undoHistory.undo.shift();
     undoHistory.redo = [];
   }
   undoHistory.last = snap;
@@ -176,17 +184,19 @@ function undoRedo(redo) {
   }
   to.push({ snap: undoHistory.last, label: step.label });
   undoHistory.last = step.snap;
-  loadProjectData(JSON.parse(step.snap));
+  loadProjectData(JSON.parse(step.snap), {keepMonitor:true});
   status(`${redo ? "Rehacer" : "Deshacer"}: ${step.label}`);
   scheduleSave();
 }
 
-function loadProjectData(data) {
+function loadProjectData(data, options) {
+  const issued = typeof project === "undefined" ? 0 : (project?.nextId || 0);
   project = { ...newProjectData(), ...data };
+  if ((project.nextId || 0) < issued) project.nextId = issued;
   project.space = { ...newProjectData().space, ...(data.space || {}) };
   project.cycle = { ...newProjectData().cycle, ...(data.cycle || {}) };
   project.drums = { ...newProjectData().drums, ...(data.drums || {}), on: false };
-  project.tracks.forEach((track) => { track.fx = { ...defaultFx(), ...(track.fx || {}) }; track.monitor=false; });
+  project.tracks.forEach((track) => { track.fx = { ...defaultFx(), ...(track.fx || {}) }; if(!options?.keepMonitor) track.monitor=false; });
   ui.sel.clear();
   ui.selTrack = clamp(ui.selTrack, 0, Math.max(0, project.tracks.length - 1));
   if (A) syncEngine(A);
@@ -197,7 +207,7 @@ function loadProjectData(data) {
 //==============================================================================
 // Guardado en el navegador (IndexedDB): el proyecto y el audio, sin salir del equipo
 
-const store = { db: null, savedBuffers: new Set(), timer: 0 };
+const store = { db: null, savedBuffers: new Map(), timer: 0 };
 
 function openDb() {
   if (store.db) return Promise.resolve(store.db);
@@ -221,6 +231,42 @@ function dbOp(storeName, mode, run) {
   }));
 }
 
+function collectReferencedBufferIds() {
+  const used = new Set();
+  const scan = (proj) => {
+    if (!proj?.tracks) return;
+    for (const t of proj.tracks) {
+      for (const c of t.clips || []) if (c.bufferId) used.add(c.bufferId);
+    }
+  };
+  scan(project);
+  if (typeof undoHistory !== "undefined") {
+    for (const item of undoHistory.undo || []) {
+      try { scan(JSON.parse(item.snap)); } catch {}
+    }
+    for (const item of undoHistory.redo || []) {
+      try { scan(JSON.parse(item.snap)); } catch {}
+    }
+  }
+  return used;
+}
+
+function pruneOrphanBuffers() {
+  const used = collectReferencedBufferIds();
+  for (const id of buffers.keys()) {
+    if (!used.has(id)) {
+      buffers.delete(id);
+      peaksCache.delete(id);
+      store.savedBuffers?.delete(id);
+      if (typeof levelCache !== "undefined") {
+        levelCache.delete(id + ":0");
+        levelCache.delete(id + ":1");
+      }
+      dbOp("buffers", "readwrite", (s) => s.delete(id)).catch(() => {});
+    }
+  }
+}
+
 function scheduleSave() {
   clearTimeout(store.timer);
   store.timer = setTimeout(saveNow, 700);
@@ -228,12 +274,15 @@ function scheduleSave() {
 
 async function saveNow() {
   try {
+    pruneOrphanBuffers();
+    const used = collectReferencedBufferIds();
     for (const [id, buffer] of buffers) {
-      if (store.savedBuffers.has(id)) continue;
+      if (!used.has(id) || store.savedBuffers.get(id) === buffer.length) continue;
       const channels = [];
       for (let c = 0; c < buffer.numberOfChannels; c += 1) channels.push(buffer.getChannelData(c).slice());
       await dbOp("buffers", "readwrite", (s) => s.put({ sampleRate: buffer.sampleRate, channels }, id));
-      store.savedBuffers.add(id);
+      store.savedBuffers.set(id, buffer.length);
+      if (buffer.length > 96000) await new Promise((resolve) => setTimeout(resolve, 0));
     }
     await dbOp("project", "readwrite", (s) => s.put(JSON.stringify(project), "current"));
     return true;
@@ -256,7 +305,7 @@ async function restoreSaved() {
       const buffer = new AudioBuffer({ length: saved.channels[0].length, numberOfChannels: saved.channels.length, sampleRate: saved.sampleRate });
       saved.channels.forEach((channel, c) => buffer.copyToChannel(channel, c));
       buffers.set(id, buffer);
-      store.savedBuffers.add(id);
+      store.savedBuffers.set(id, buffer.length);
     }
     // El audio que ya no usa ninguna toma se borra
     const keys = await dbOp("buffers", "readonly", (s) => s.getAllKeys());
@@ -310,21 +359,26 @@ function buildEngine(ctx, live) {
   e.delayTone = ctx.createBiquadFilter();
   e.delayTone.type = "lowpass";
   e.delayTone.frequency.value = 4500;
-  e.delayIn.connect(e.delay);
   e.delay.connect(e.delayTone);
   e.delayTone.connect(e.feedback);
   e.feedback.connect(e.delay);
-  e.delayTone.connect(e.master);
   e.verbIn = ctx.createGain();
   e.verb = ctx.createConvolver();
-  e.verbIn.connect(e.verb);
-  e.verb.connect(e.master);
+  if (!live) {
+    e.delayIn.connect(e.delay);
+    e.delayTone.connect(e.master);
+    e.verbIn.connect(e.verb);
+    e.verb.connect(e.master);
+  } else {
+    e.delayWired = false;
+    e.verbWired = false;
+  }
 
   if (live) {
     e.splitter = ctx.createChannelSplitter(2);
     e.meterL = ctx.createAnalyser();
     e.meterR = ctx.createAnalyser();
-    e.meterL.fftSize = e.meterR.fftSize = 1024;
+    e.meterL.fftSize = e.meterR.fftSize = 512;
     e.master.connect(e.splitter);
     e.splitter.connect(e.meterL, 0);
     e.splitter.connect(e.meterR, 1);
@@ -355,7 +409,7 @@ function buildStrip(e, track) {
   s.eqOut = ctx.createGain();s.comp=ctx.createDynamicsCompressor();
   s.drivePre = ctx.createGain();
   s.shaper = ctx.createWaveShaper();
-  s.shaper.oversample = "4x";
+  s.shaper.oversample = "none";
   s.tone = ctx.createBiquadFilter();
   s.tone.type = "lowpass";
   s.driveOut = ctx.createGain();
@@ -379,7 +433,7 @@ function buildStrip(e, track) {
   s.reverbSend.connect(e.verbIn);
   if (e.live) {
     s.meter = ctx.createAnalyser();
-    s.meter.fftSize = 512;
+    s.meter.fftSize = 256;
     s.pan.connect(s.meter);
   }
   applyStrip(e, s, track);
@@ -408,6 +462,8 @@ setParam(s.comp.threshold,fx.compOn?(fx.compThreshold??-18):0,ctx,now);setParam(
   // Drive: nunca en voces
   const drive = fx.driveOn && roleOf(track) !== "voz";
   s.shaper.curve = drive ? driveCurve(fx.drive) : null;
+  const wantOs = drive ? "2x" : "none";
+  if (s.shaper.oversample !== wantOs) s.shaper.oversample = wantOs;
   setParam(s.drivePre.gain, 1, ctx, now);
   setParam(s.tone.frequency, drive ? 1200 + fx.tone * 10000 : 20000, ctx, now);
   setParam(s.driveOut.gain, drive ? dbToGain(fx.driveLevel) * (0.7 - fx.drive * 0.25) : 1, ctx, now);
@@ -425,7 +481,21 @@ function applySpace(e) {
   setParam(e.delay.delayTime, sp.delayTime, ctx, now);
   setParam(e.feedback.gain, sp.feedback, ctx, now);
   const size = 0.5 + sp.size * 2.5;
-  if (!e.verbSize || Math.abs(e.verbSize - size) > 0.2) {
+  if (e.live) {
+    const needVerb = project.tracks.some((t) => audible(t) && (t.fx?.reverbSend || 0) > 0.001);
+    if (!needVerb) {
+      if (e.verbWired) { try { e.verbIn.disconnect(e.verb); e.verb.disconnect(); } catch {} e.verbWired = false; }
+    } else {
+      if (!e.verbSize || Math.abs(e.verbSize - size) > 0.2) { e.verb.buffer = makeImpulse(ctx, size); e.verbSize = size; }
+      if (!e.verbWired) { e.verbIn.connect(e.verb); e.verb.connect(e.master); e.verbWired = true; }
+    }
+    const needDelay = project.tracks.some((t) => audible(t) && (t.fx?.delaySend || 0) > 0.001);
+    if (!needDelay) {
+      if (e.delayWired) { try { e.delayIn.disconnect(e.delay); e.delayTone.disconnect(e.master); } catch {} e.delayWired = false; }
+    } else if (!e.delayWired) {
+      e.delayIn.connect(e.delay); e.delayTone.connect(e.master); e.delayWired = true;
+    }
+  } else if (!e.verbSize || Math.abs(e.verbSize - size) > 0.2) {
     e.verb.buffer = makeImpulse(ctx, size);
     e.verbSize = size;
   }
@@ -457,9 +527,10 @@ function ensureLive() {
   }
   const ctx = new AudioContext({ latencyHint: "interactive" });
   A = buildEngine(ctx, true); rigPrepare(ctx).then(ok=>{if(ok&&A?.ctx===ctx)syncEngine(A)}); if(desktopAudio.output && ctx.setSinkId)ctx.setSinkId(desktopAudio.output).catch(error=>status(`Salida no disponible: ${error.message}`,true));
+  clearTimeout(T.idleTimer);
   cancelAnimationFrame(T.raf);
   T.raf = requestAnimationFrame(frame);     // medidores aunque no suene
-  $("footerEngine").textContent = `Capzule Desktop ${VERSION} · ${Math.round(ctx.sampleRate / 100) / 10} kHz · guardado local en este Mac`;
+  $("footerEngine").textContent = `Capsule V${VERSION} · ${Math.round(ctx.sampleRate / 100) / 10} kHz · guardado local en este Mac`;
   return A;
 }
 
@@ -557,7 +628,7 @@ function segTime(seg, beat) {
 
 function addSegment(beat, time) {
   const cycle = project.cycle.on && cycleValid() && beat < project.cycle.end - 1e-6;
-  const seg = { beat, time, end: cycle ? project.cycle.end : songBeats(), cycle };
+  const seg = { beat, time, end: cycle ? project.cycle.end : (T.recording ? Infinity : songBeats()), cycle };
   T.segs.push(seg);
   if (T.segs.length > 4) T.segs.shift();
   scheduleAudioClips(A, seg, T.sources);
@@ -572,7 +643,7 @@ function scheduleAudioClips(e, seg, sources) {
     const strip = e.strips.get(track.id);
     if (!strip) continue;
     for (const clip of track.clips) {
-      if (clip.kind !== "audio" || clip.muted) continue;
+      if (clip.kind !== "audio" || clip.muted || clip.cameraAudioMuted) continue;
       const buffer = buffers.get(clip.bufferId);
       if (!buffer) continue;
       const from = Math.max(clip.start, seg.beat);
@@ -625,7 +696,7 @@ function scheduleStep(e, beat, when, sources, withClick) {
       for (const note of clip.notes) {
         const nb = note.beat - (clip.noteOffset || 0);
         if (nb >= local - 1e-6 && nb < local + 0.25 - 1e-6 && nb < clip.length) {
-          pluck(ctx, strip.input, note.freq, when + (nb - local) * spb(), note.dur * spb(), dbToGain(clip.gainDb || 0), sources);
+          const nWhen = when + (nb - local) * spb(), nGain = (note.vel ?? 1) * dbToGain(clip.gainDb || 0); if (note.drum && typeof midiDrumHit === "function") midiDrumHit(ctx, strip.input, note.drum, nWhen, nGain, sources); else pluck(ctx, strip.input, note.freq, nWhen, note.dur * spb(), nGain, sources);
         }
       }
     }
@@ -638,6 +709,10 @@ function pump() {
   const horizon = ctx.currentTime + (document.hidden ? 1.6 : 0.2);
   for (let guard = 0; guard < 2000; guard += 1) {
     const seg = T.segs[T.segs.length - 1];
+    if (T.recording && !seg.cycle) {
+      seg.end = Infinity;
+      T.stopAt = 0;
+    }
     if (T.nextStep >= seg.end - 1e-6) {
       const endTime = segTime(seg, seg.end);
       if (seg.cycle) {
@@ -646,7 +721,7 @@ function pump() {
         if (T.rec) T.rec.passes.push({ time: endTime, beat: project.cycle.start });
         continue;
       }
-      if (!T.stopAt) T.stopAt = endTime;
+      if (!T.recording && !T.stopAt) T.stopAt = endTime;
       break;
     }
     const when = segTime(seg, T.nextStep);
@@ -654,7 +729,7 @@ function pump() {
     scheduleStep(A, T.nextStep, when, T.sources, true);
     T.nextStep += 0.25;
   }
-  if (T.stopAt && ctx.currentTime >= T.stopAt) {
+  if (!T.recording && T.stopAt && ctx.currentTime >= T.stopAt) {
     stopTransport(true);
     seek(0);
   }
@@ -674,7 +749,7 @@ function playFrom(beat, startTime) {
   stopSources();
   T.segs = [];
   T.stopAt = 0;
-  const t0 = startTime ?? e.ctx.currentTime + 0.05;
+  const t0 = startTime ?? e.ctx.currentTime + 0.012;
   addSegment(beat, t0);
   T.nextStep = Math.ceil(beat * 4 - 1e-6) / 4;
   T.playing = true;
@@ -682,6 +757,7 @@ function playFrom(beat, startTime) {
   T.timer = setInterval(pump, 25);
   pump();
   $("btnPlay").classList.add("playing");
+  clearTimeout(T.idleTimer);
   cancelAnimationFrame(T.raf);
   T.raf = requestAnimationFrame(frame);
 }
@@ -736,47 +812,213 @@ function seek(beat) {
 // Entrada (micrófono / interfaz) y grabación en PCM
 
 // Entrada compartida para grabar y escuchar; E siempre reanuda el motor.
+// Optimizado para Capsule Mastering: bajo consumo de RAM/CPU al grabar 2 o más pistas simultáneas.
 let desktopInputOpening=null;
+
+function getChannelMeter(e,ch){
+ if(!e?.inputSplit||ch<0||ch>=(e.inputChannelCount||0))return null;
+ e.channelMeters ||= new Map();
+ let an=e.channelMeters.get(ch);
+ if(!an&&typeof e.ctx?.createAnalyser==='function'){
+  an=e.ctx.createAnalyser();
+  an.fftSize=512;
+  try{e.inputSplit.connect(an,ch)}catch{}
+  e.channelMeters.set(ch,an);
+ }
+ return an||null;
+}
+
 async function ensureInput(target){
  const e=ensureLive();
  try{
   if(e.ctx.state!=='running')await e.ctx.resume();
+  const maxWanted=Math.max(
+   2,
+   target?selectedInputChannel(target)+1:0,
+   ...(project?.tracks||[]).map(t=>selectedInputChannel(t)+1)
+  );
+  if(e.input && maxWanted>(e.inputChannelCount||0) && (e.requestedChannelIdeal||8)<maxWanted && !T?.recording){
+   try{stopInput()}catch{}
+  }
   if(!e.input){
-   if(!desktopInputOpening)desktopInputOpening=openDesktopInput(e).finally(()=>{desktopInputOpening=null});
+   if(!desktopInputOpening)desktopInputOpening=openDesktopInput(e,maxWanted).finally(()=>{desktopInputOpening=null});
    await desktopInputOpening;
   }
   const track=target||project.tracks.find(t=>t.arm)||selectedTrack();
   const channel=selectedInputChannel(track);
   if(channel<0||channel>=e.inputChannelCount)throw Error(`Entrada ${channel+1} no disponible. Elige una entrada válida en la pista o revisa Audio…`);
+  getChannelMeter(e,channel);
+  if(!target){
+   for(const armed of project.tracks.filter(t=>t.arm)){
+    const ch=selectedInputChannel(armed);
+    if(ch<0||ch>=e.inputChannelCount)throw Error(`Entrada ${ch+1} de la pista "${armed.name}" no está disponible. Elige una entrada entre 1 y ${e.inputChannelCount} o revisa Audio…`);
+    getChannelMeter(e,ch);
+   }
+  }
   routeInput();
+  if(typeof wakeAudioMeters==='function')wakeAudioMeters();
   return true;
  }catch(error){
   status(error?.name==='NotAllowedError'?'Permite el micrófono para Capzule en Ajustes del Sistema → Privacidad':`No se pudo activar la entrada: ${error.message}`,true);
   return false;
  }
 }
-async function openDesktopInput(e){
+
+async function openDesktopInput(e,minChannels=2){
  let stream;
+ const idealChannels=Math.min(32,Math.max(8,minChannels));
+ const btRe=/(airpods|bluetooth|hands-free|beats|wh-|wf-|bose|jbl|anker|soundcore|earbuds|headset)/i;
+ const localRe=/(built-in|macbook|imac|mac mini|mac studio|mac pro|interno|integrado|usb|scarlett|behringer|steinberg|focusrite|apollo|audient|volt|motu|shure|rode|yeti|presonus|m-audio|ssl|rme)/i;
+ const pickNonBtInput=async()=>{
+  if(typeof navigator.mediaDevices?.enumerateDevices!=='function')return '';
+  try{
+   const devices=await navigator.mediaDevices.enumerateDevices();
+   const inputs=devices.filter(d=>d.kind==='audioinput'&&d.deviceId);
+   const alt=inputs.find(d=>d.deviceId!=='default'&&d.label&&!btRe.test(d.label)&&localRe.test(d.label))||inputs.find(d=>d.deviceId!=='default'&&d.label&&!btRe.test(d.label));
+   return alt?.deviceId||'';
+  }catch{return ''}
+ };
  try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2},...(desktopAudio.input?{deviceId:{exact:desktopAudio.input}}:{})}});
+  let chosenId=desktopAudio.input||'';
+  let btAvoided=false;
+  if(!chosenId&&typeof navigator.mediaDevices?.enumerateDevices==='function'){
+   try{
+    const devices=await navigator.mediaDevices.enumerateDevices();
+    const inputs=devices.filter(d=>d.kind==='audioinput'&&d.deviceId);
+    const def=inputs.find(d=>d.deviceId==='default')||inputs[0];
+    if(def?.label&&btRe.test(def.label)){
+     const altId=await pickNonBtInput();
+     if(altId){chosenId=altId;btAvoided=true}
+    }
+   }catch{}
+  }
+  const baseAudio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,latency:{ideal:0},sampleRate:{ideal:e.ctx?.sampleRate||48000},channelCount:{ideal:idealChannels}};
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:{...baseAudio,...(chosenId?{deviceId:{exact:chosenId}}:{})}});
+  }catch(firstErr){
+   if(!btAvoided)throw firstErr;
+   btAvoided=false;
+   stream=await navigator.mediaDevices.getUserMedia({audio:baseAudio});
+  }
+  if(!desktopAudio.input&&!btAvoided&&btRe.test(stream.getAudioTracks()[0]?.label||'')){
+   const altId=await pickNonBtInput();
+   if(altId){
+    try{
+     const altStream=await navigator.mediaDevices.getUserMedia({audio:{...baseAudio,deviceId:{exact:altId}}});
+     stream.getTracks().forEach(t=>t.stop());
+     stream=altStream;btAvoided=true;
+    }catch{}
+   }
+  }
   const raw=e.ctx.createMediaStreamSource(stream),settings=stream.getAudioTracks()[0]?.getSettings?.()||{};
   const count=Math.max(1,Math.min(32,settings.channelCount||raw.channelCount||1));
   if(!e.recorderReady){await e.ctx.audioWorklet.addModule('recorder-worklet.js');e.recorderReady=true}
-  e.stream=stream;e.rawInput=raw;e.inputChannelCount=count;
+  e.stream=stream;e.rawInput=raw;e.inputChannelCount=count;e.requestedChannelIdeal=idealChannels;
   e.inputSplit=e.ctx.createChannelSplitter(count);e.input=e.ctx.createGain();raw.connect(e.inputSplit);
-  e.inputLatency=settings.latency||0;e.inputMeter=e.ctx.createAnalyser();e.inputMeter.fftSize=2048;
+  e.inputLatency=settings.latency||0;e.inputMeter=e.ctx.createAnalyser();e.inputMeter.fftSize=512;
+  e.channelMeters=new Map();
+  // Precrea solo las 2 primeras entradas estéreo/mono habituales; el resto se crea bajo demanda.
+  for(let ch=0;ch<Math.min(count,2);ch++)getChannelMeter(e,ch);
   e.recNode=new AudioWorkletNode(e.ctx,'capzule-recorder',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});
   e.inputSilence=e.ctx.createGain();e.inputSilence.gain.value=0;e.recNode.connect(e.inputSilence);e.inputSilence.connect(e.ctx.destination);
-  e.recNode.port.onmessage=event=>{if(event.data.cmd==='done')takeRecorded(event.data)};
-  e.recordInputChannel=undefined;e.captureConnected=false;e.monitorRoutes=new Map();
+  e.recNode.port.onmessage=event=>{if(event.data.cmd==='done')onTakeDone('__primary',event.data)};
+  e.recordInputChannel=undefined;e.captureConnected=false;e.monitorRoutes=new Map();e.extraRecorders=new Map();
   $('btnLiveMic').classList.add('active');
-  status(`Entrada activa: ${stream.getAudioTracks()[0]?.label||'interfaz'}. E controla la escucha de cada pista.`);
+  const activeLabel=stream.getAudioTracks()[0]?.label||'interfaz';
+  status(btAvoided?`Entrada activa: ${activeLabel} (micrófono Bluetooth evitado para mantener audio estéreo 48 kHz).`:`Entrada activa: ${activeLabel}. E controla la escucha de cada pista.`);
  }catch(error){
   stream?.getTracks().forEach(t=>t.stop());
   for(const key of ['rawInput','inputSplit','input','recNode','inputSilence']){try{e[key]?.disconnect()}catch{}e[key]=null}
+  if(e.extraRecorders){for(const [,rec] of e.extraRecorders){try{rec.node.disconnect()}catch{}}e.extraRecorders.clear()}
+  if(e.channelMeters){for(const m of e.channelMeters.values()){try{m.disconnect()}catch{}}e.channelMeters.clear()}
   e.stream=null;throw error;
  }
 }
+
+function setupRecorders(targets,t0){
+ const e=A;if(!e)return[];
+ e.extraRecorders ||= new Map();
+ const validIds=new Set((project?.tracks||[]).map(t=>t.id));
+ const activeExtraIds=new Set(targets.slice(1).map(t=>t.id));
+ for(const [tid,rec] of e.extraRecorders){
+  if(!validIds.has(tid)||!activeExtraIds.has(tid)){
+   try{rec.node.port.postMessage({cmd:'reset'})}catch{}
+   try{rec.node.disconnect()}catch{}
+   try{e.inputSplit.disconnect(rec.node,rec.channel,0)}catch{}
+   e.extraRecorders.delete(tid);
+  }
+ }
+ const active=[];
+ targets.forEach((track,idx)=>{
+  const channel=Math.min(selectedInputChannel(track),(e.inputChannelCount||1)-1);
+  getChannelMeter(e,channel);
+  if(idx===0){
+   if(e.recNode){
+    if(e.recordInputChannel!==channel){
+     if(e.recordInputChannel!==undefined)try{e.inputSplit.disconnect(e.input,e.recordInputChannel,0)}catch{}
+     if(channel<e.inputChannelCount)e.inputSplit.connect(e.input,channel);
+     e.recordInputChannel=channel;
+    }
+    e.recNode.port.onmessage=event=>{if(event.data.cmd==='done')onTakeDone(track.id,event.data)};
+    try{e.recNode.port.postMessage({cmd:'start',at:t0})}catch{}
+    active.push(e.recNode);
+   }
+  }else{
+   try{
+    let entry=e.extraRecorders.get(track.id);
+    if(!entry){
+     const extraNode=new AudioWorkletNode(e.ctx,'capzule-recorder',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});
+     if(channel<e.inputChannelCount)e.inputSplit.connect(extraNode,channel,0);
+     extraNode.connect(e.inputSilence||e.ctx.destination);
+     entry={node:extraNode,channel};
+     e.extraRecorders.set(track.id,entry);
+    }else if(entry.channel!==channel){
+     try{e.inputSplit.disconnect(entry.node,entry.channel,0)}catch{}
+     if(channel<e.inputChannelCount)e.inputSplit.connect(entry.node,channel,0);
+     entry.channel=channel;
+    }
+    entry.node.port.onmessage=event=>{if(event.data.cmd==='done')onTakeDone(track.id,event.data)};
+    entry.node.port.postMessage({cmd:'start',at:t0});
+    active.push(entry.node);
+   }catch(err){
+    console.error('No se pudo iniciar grabador extra para '+track.name,err);
+   }
+  }
+ });
+ return active;
+}
+
+function stopRecorders(stopMsg){
+ const e=A;if(!e)return;
+ try{e.recNode?.port?.postMessage(stopMsg)}catch{}
+ if(e.extraRecorders){
+  for(const [,rec] of e.extraRecorders){
+   try{rec.node.port.postMessage(stopMsg)}catch{}
+  }
+ }
+}
+
+function teardownDesktopInput(e=A){
+ if(!e)return;
+ if(e.extraRecorders){
+  for(const [,rec] of e.extraRecorders){
+   try{rec.node.port.postMessage({cmd:'reset'})}catch{}
+   try{rec.node.disconnect()}catch{}
+  }
+  e.extraRecorders.clear();
+ }
+ if(e.channelMeters){
+  for(const m of e.channelMeters.values()){try{m.disconnect()}catch{}}
+  e.channelMeters.clear();
+ }
+ if(e.monitorRoutes){
+  for(const [,r] of e.monitorRoutes){try{e.inputSplit?.disconnect(r.input,r.channel,0)}catch{}}
+  e.monitorRoutes.clear();
+ }
+ e.recordInputChannel=undefined;
+ e.captureConnected=false;
+}
+
 async function desktopToggleMonitor(track=selectedTrack()){
  if(!track){status('Crea o selecciona una pista para escuchar la guitarra.',true);return}
  track.monitor=!track.monitor;
@@ -792,7 +1034,7 @@ function stopInput() {
   if (T.recording) stopTransport(true);
   A.stream.getTracks().forEach((track) => track.stop());
   A.input.disconnect();
-  A.rawInput?.disconnect();A.inputSplit?.disconnect();A.recNode?.disconnect();A.inputSilence?.disconnect();
+  A.rawInput?.disconnect();A.inputSplit?.disconnect();A.recNode?.disconnect();A.inputSilence?.disconnect();if(typeof teardownDesktopInput==="function")teardownDesktopInput(A);
   A.input = null;
   A.stream = null;
   $("btnLiveMic").classList.remove("active");
@@ -807,11 +1049,13 @@ function latencySeconds() {
 }
 
 async function startRecording() {
-  let track = project.tracks.find((item) => item.arm);
-  if (!track) {
-    track = selectedTrack();
-    if (!track) return;
-    track.arm = true;
+  const armed = project.tracks.filter((item) => item.arm);
+  let targets = armed;
+  if (!targets.length) {
+    const sel = selectedTrack();
+    if (!sel) return;
+    sel.arm = true;
+    targets = [sel];
     renderTracks();
   }
   if (!(await ensureInput())) return;
@@ -824,14 +1068,32 @@ async function startRecording() {
   // Cuenta previa: el clic suena aunque el metrónomo esté apagado
   for (let k = 1; k <= bars * 4; k += 1) metroClick(ctx, A.metro, t0 - k * spb(), (bars * 4 - k) % 4 === 0, T.sources);
 
-  T.rec = { trackId: track.id, beat: fromBeat, t0, passes: [{ time: t0, beat: fromBeat }], latency: latencySeconds(), cycle: project.cycle.on && cycleValid() };
-  A.recNode.port.postMessage({ cmd: "start", at: t0 });
-  playFrom(fromBeat, t0);
+  T.rec = {
+    targets: targets.map((t) => ({ id: t.id, name: t.name, channel: typeof selectedInputChannel === "function" ? selectedInputChannel(t) : (t.inputChannel || 0) })),
+    trackId: targets[0].id,
+    beat: fromBeat,
+    t0,
+    passes: [{ time: t0, beat: fromBeat }],
+    latency: latencySeconds(),
+    cycle: project.cycle.on && cycleValid()
+  };
+
+  if (typeof setupRecorders === "function") {
+    setupRecorders(targets, t0);
+  } else if (A?.recNode) {
+    A.recNode.port.postMessage({ cmd: "start", at: t0 });
+  }
+
   T.recording = true;
+  playFrom(fromBeat, t0);
   $("btnRecord").classList.add("recording");
   $("playheadLine").classList.add("recording");
-  status(bars ? `Cuenta previa de ${bars} ${bars === 1 ? "compás" : "compases"}… luego graba en "${track.name}"` : `● Grabando en "${track.name}"`, true);
-  if (bars) setTimeout(() => { if (T.recording) status(`● Grabando en "${track.name}"`, true); }, (t0 - ctx.currentTime) * 1000);
+  const trackNames = targets.map((t) => `"${t.name}"`).join(", ");
+  const statusMsg = targets.length > 1
+    ? (bars ? `Cuenta previa de ${bars} ${bars === 1 ? "compás" : "compases"}… luego graba en ${targets.length} pistas (${trackNames})` : `● Grabando en ${targets.length} pistas (${trackNames})`)
+    : (bars ? `Cuenta previa de ${bars} ${bars === 1 ? "compás" : "compases"}… luego graba en "${targets[0].name}"` : `● Grabando en "${targets[0].name}"`);
+  status(statusMsg, true);
+  if (bars) setTimeout(() => { if (T.recording) status(targets.length > 1 ? `● Grabando en ${targets.length} pistas (${trackNames})` : `● Grabando en "${targets[0].name}"`, true); }, (t0 - ctx.currentTime) * 1000);
 }
 
 function finishRecording() {
@@ -839,61 +1101,114 @@ function finishRecording() {
   T.recording = false;
   const stopAt = A.ctx.currentTime;
   T.rec.stopAt = stopAt;
-  // Se graba un poco más: lo que llega tarde por la latencia también es de la toma
-  A.recNode.port.postMessage({ cmd: "stop", at: stopAt + T.rec.latency + 0.02 });
-  T.pendingRec = T.rec;
+  const stopMsg = { cmd: "stop", at: stopAt + T.rec.latency + 0.02 };
+  if (typeof stopRecorders === "function") {
+    stopRecorders(stopMsg);
+  } else if (A?.recNode) {
+    A.recNode.port.postMessage(stopMsg);
+  }
+  T.pendingRec = {
+    ...T.rec,
+    results: new Map(),
+    expected: (T.rec.targets || [{ id: T.rec.trackId }]).length
+  };
+  const currentPending = T.pendingRec;
+  setTimeout(() => {
+    if (T.pendingRec === currentPending && currentPending.results.size > 0) {
+      finalizeMultitrackRecording(currentPending);
+    }
+  }, 1500);
   T.rec = null;
   $("btnRecord").classList.remove("recording");
   $("playheadLine").classList.remove("recording");
 }
 
+function onTakeDone(trackId, message) {
+  const pending = T.pendingRec;
+  if (!pending) return;
+  const resolvedId = (trackId === "__primary" ? pending.targets?.[0]?.id : trackId) || pending.targets?.[0]?.id || pending.trackId;
+  pending.results.set(resolvedId, message);
+  if (pending.results.size >= pending.expected) {
+    finalizeMultitrackRecording(pending);
+  }
+}
+
 /** Arma las tomas: una por vuelta del ciclo (apiladas, suena la última), alineadas con la latencia. */
 function takeRecorded(message) {
-  const rec = T.pendingRec;
-  T.pendingRec = null;
-  const track = project.tracks.find((item) => item.id === rec?.trackId);
-  if (!rec || !track || message.first === null) {
-    status(rec && message.first === null ? "Se detuvo antes de recibir audio: revisa que la entrada elegida tenga señal y vuelve a grabar" : "No llegó audio de la entrada", true);
-    return;
+  if (T.pendingRec) {
+    const trackId = T.pendingRec.targets?.[0]?.id || T.pendingRec.trackId;
+    onTakeDone(trackId, message);
   }
-  const length = message.chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const buffer = new AudioBuffer({ length: Math.max(1, length), numberOfChannels: 1, sampleRate: A.ctx.sampleRate });
-  const data = buffer.getChannelData(0);
-  let at = 0;
-  for (const chunk of message.chunks) { data.set(chunk, at); at += chunk.length; }
-  const bufferId = nextId("b");
-  buffers.set(bufferId, buffer);
+}
 
-  const passes = rec.passes.filter((pass) => pass.time < rec.stopAt);
-  const takes = [];
-  passes.forEach((pass, j) => {
-    const end = j + 1 < passes.length ? passes[j + 1].time : rec.stopAt;
-    const offset = pass.time - message.first + rec.latency;
-    const dur = Math.min(end - pass.time, buffer.duration - offset);
-    if (dur < 0.1 || offset < 0) return;
-    takes.push({ id: nextId("c"), kind: "audio", bufferId, start: pass.beat, offset, dur, gainDb: 0, muted: false, name: `${track.name} ${clipCount(track) + takes.length + 1}`, take: null });
-  });
-  if (!takes.length) {
-    status("La toma quedó vacía (muy corta)");
+function finalizeMultitrackRecording(pending) {
+  if (T.pendingRec === pending) T.pendingRec = null;
+  const passes = pending.passes.filter((pass) => pass.time < pending.stopAt);
+  const createdClips = [];
+  const trackSummaries = [];
+
+  const targets = pending.targets || (pending.trackId ? [{ id: pending.trackId, name: project.tracks.find((t) => t.id === pending.trackId)?.name || "Pista" }] : []);
+
+  for (const target of targets) {
+    const track = project.tracks.find((item) => item.id === target.id);
+    const message = pending.results.get(target.id);
+    if (!track || !message || message.first === null || !message.chunks?.length) continue;
+    const length = message.chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    if (length <= 0) continue;
+    const buffer = new AudioBuffer({ length: Math.max(1, length), numberOfChannels: 1, sampleRate: A.ctx.sampleRate });
+    const data = buffer.getChannelData(0);
+    let at = 0;
+    for (const chunk of message.chunks) { data.set(chunk, at); at += chunk.length; }
+    message.chunks.length = 0;
+    pending.results.delete(target.id);
+    const bufferId = nextId("b");
+    buffers.set(bufferId, buffer);
+
+    const takes = [];
+    const secPerBeat = typeof spb === "function" ? spb() : 60 / Math.max(1, project.bpm || 120);
+    passes.forEach((pass, j) => {
+      const end = j + 1 < passes.length ? passes[j + 1].time : pending.stopAt;
+      const rawOffset = pass.time - message.first + pending.latency;
+      const lateSec = Math.max(0, -rawOffset);
+      const offset = Math.max(0, rawOffset);
+      const dur = Math.min(end - pass.time - lateSec, buffer.duration - offset);
+      if (dur < 0.1) return;
+      const startBeat = pass.beat + lateSec / secPerBeat;
+      takes.push({ id: nextId("c"), kind: "audio", bufferId, start: startBeat, offset, dur, gainDb: 0, muted: false, name: `${track.name} · Toma ${clipCount(track) + takes.length + 1}`, take: null });
+    });
+    if (!takes.length) continue;
+    if (takes.length > 1) {
+      const group = nextId("g");
+      takes.forEach((clip, i) => {
+        clip.take = { group, number: i + 1 };
+        clip.muted = i + 1 < takes.length;
+        clip.name = `Toma ${i + 1}`;
+      });
+    }
+    track.clips.push(...takes);
+    createdClips.push(...takes);
+    peakOf(bufferId);
+    trackSummaries.push(track.name);
+  }
+
+  if (!createdClips.length) {
+    status(pending?.results && [...pending.results.values()].every(m => !m || m.first === null) ? "Se detuvo antes de recibir audio: revisa que la entrada elegida tenga señal y vuelve a grabar" : "No llegó audio de la entrada", true);
     return;
   }
-  if (takes.length > 1) {
-    const group = nextId("g");
-    takes.forEach((clip, i) => {
-      clip.take = { group, number: i + 1 };
-      clip.muted = i + 1 < takes.length;
-      clip.name = `Toma ${i + 1}`;
-    });
-  }
-  track.clips.push(...takes);
-  ui.sel = new Set([takes[takes.length - 1].id]);
-  peakOf(bufferId);
-  commit("grabar");
+
+  ui.sel = new Set(createdClips.map((c) => c.id));
+  commit(trackSummaries.length > 1 ? `grabar pistas (${trackSummaries.join(", ")})` : "grabar");
   refreshAll();
-  const latencyMs = Math.round(rec.latency * 1000);
-  status(takes.length > 1
-    ? `${takes.length} tomas apiladas: suena la última. Clic derecho en la toma > elige otra · latencia compensada ${latencyMs} ms`
-    : `Toma guardada · ${buffer.duration.toFixed(1)} s en PCM · latencia compensada ${latencyMs} ms`);
+  const latencyMs = Math.round(pending.latency * 1000);
+  if (trackSummaries.length > 1) {
+    status(`● Grabadas ${trackSummaries.length} pistas por separado (${trackSummaries.join(", ")}) · latencia compensada ${latencyMs} ms`);
+  } else {
+    const clip = createdClips[createdClips.length - 1];
+    const buf = buffers.get(clip?.bufferId);
+    status(createdClips.length > 1
+      ? `${createdClips.length} tomas apiladas en "${trackSummaries[0]}": suena la última · latencia compensada ${latencyMs} ms`
+      : `Toma guardada en "${trackSummaries[0]}" · ${buf ? buf.duration.toFixed(1) : ""} s en PCM · latencia compensada ${latencyMs} ms`);
+  }
 }
 
 function clipCount(track) {
@@ -1469,11 +1784,13 @@ async function normalizeClips() {
 // Dibujo: pistas, tomas, regla
 
 function peakOf(bufferId) {
-  if (peaksCache.has(bufferId)) return peaksCache.get(bufferId);
   const buffer = buffers.get(bufferId);
   if (!buffer) return null;
+  const count = Math.ceil(buffer.length / PEAK_STEP);
+  const cached = peaksCache.get(bufferId);
+  if (cached && cached.length === count) return cached;
   const data = buffer.getChannelData(0);
-  const peaks = new Float32Array(Math.ceil(data.length / PEAK_STEP));
+  const peaks = new Float32Array(count);
   for (let p = 0; p < peaks.length; p += 1) {
     let m = 0;
     const end = Math.min(data.length, (p + 1) * PEAK_STEP);
@@ -1507,11 +1824,26 @@ function syncTransportUi() {
   $("masterVolume").value = String(project.masterDb);
   $("masterVolumeDb").textContent = fmtDb(project.masterDb);
   const armed = project.tracks.filter((track) => track.arm).length;
-  $("armedDisplay").textContent = `REC ${armed}/1`;
+  $("armedDisplay").textContent = armed > 1 ? `REC ${armed} pistas` : `REC ${armed}/1`;
   $("armedDisplay").classList.toggle("hot", armed > 0);
 }
 
+function selectTrack(index) {
+  if (ui.selTrack === index) return;
+  const oldIndex = ui.selTrack;
+  ui.selTrack = index;
+  const headers = $("trackHeadersList")?.querySelectorAll(".track-header-row");
+  if (headers && headers[oldIndex]) headers[oldIndex].classList.remove("selected");
+  if (headers && headers[index]) headers[index].classList.add("selected");
+  const lanes = $("trackLanesList")?.querySelectorAll(".track-lane-row");
+  if (lanes && lanes[oldIndex]) lanes[oldIndex].classList.remove("selected");
+  if (lanes && lanes[index]) lanes[index].classList.add("selected");
+  $("activeTrackTag").textContent = selectedTrack() ? `${ui.selTrack + 1}: ${selectedTrack().name}` : "—";
+  renderRack();
+}
+
 function renderTracks() {
+  if (typeof invalidateMeterFillsCache === "function") invalidateMeterFillsCache();
   const headers = $("trackHeadersList");
   headers.innerHTML = "";
   const n = project.tracks.length;
@@ -1520,7 +1852,7 @@ function renderTracks() {
     const header = document.createElement("div");
     header.className = `track-header-row${index === ui.selTrack ? " selected" : ""}${track.arm ? " armed" : ""}`;
     header.innerHTML=desktopTrackHeader(track,index);initTrackPanKnob(header,track);
-    header.addEventListener("pointerdown", event=>{if(event.button!==0||ui.selTrack===index)return;ui.selTrack=index;headers.querySelectorAll(".track-header-row").forEach((row,i)=>row.classList.toggle("selected",i===index));renderLanes();renderRack();});
+    header.addEventListener("pointerdown", () => selectTrack(index));
     header.querySelector(".track-name-badge").addEventListener("dblclick", (event) => renameTrack(event.target, track));
     header.querySelectorAll("[data-act]").forEach((button) => {
       button.addEventListener("click", async (event) => {
@@ -1530,9 +1862,13 @@ function renderTracks() {
         if (act === "delete") { deleteTrack(index); return; }
         if (act === "keep") { saveTrackForArtisan(track); return; }
         if (act === "arm") {
-          const next = !track.arm;
-          project.tracks.forEach((item) => { item.arm = false; });   // una entrada: una pista a la vez
-          track.arm = next;
+          if (event.altKey) {
+            const next = !track.arm;
+            project.tracks.forEach((item) => { item.arm = false; });
+            track.arm = next;
+          } else {
+            track.arm = !track.arm;
+          }
         } else if (act === "monitor") {
           await desktopToggleMonitor(track);return;
         } else {
@@ -1616,12 +1952,10 @@ function renderLanes() {
     for (const clip of ordered) lane.appendChild(clipElement(track, index, clip));
     lane.addEventListener("pointerdown", (event) => {
       if (event.target.closest(".audio-clip") || event.button !== 0) return;
-      ui.selTrack = index;
+      selectTrack(index);
       ui.sel.clear();
       seek(snap(event.offsetX / ui.pxPerBeat, event.shiftKey));
-      renderTracks();
       renderLanes();
-      renderRack();
     });
     lane.addEventListener("dragover", (event) => { event.preventDefault(); lane.classList.add("drop"); });
     lane.addEventListener("dragleave", () => lane.classList.remove("drop"));
@@ -1704,9 +2038,13 @@ function paintPlayhead() {
   const bar = Math.floor(beat / 4) + 1;
   const quarter = Math.floor(mod(beat, 4)) + 1;
   const ticks = Math.floor(mod(beat, 1) * 100);
-  $("counterBars").textContent = `${String(bar).padStart(3, "0")}.${quarter}.${String(ticks).padStart(2, "0")}`;
+  const barsStr = `${String(bar).padStart(3, "0")}.${quarter}.${String(ticks).padStart(2, "0")}`;
+  const counterBars = $("counterBars");
+  if (counterBars && counterBars.textContent !== barsStr) counterBars.textContent = barsStr;
   const seconds = Math.max(0, beat * spb());
-  $("counterTime").textContent = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}.${Math.floor((seconds % 1) * 10)}`;
+  const secStr = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}.${Math.floor((seconds % 1) * 10)}`;
+  const counterTime = $("counterTime");
+  if (counterTime && counterTime.textContent !== secStr) counterTime.textContent = secStr;
 }
 
 function paintCycleShade() {
@@ -2085,6 +2423,10 @@ function drawEq() {
 }
 
 function renderDrums() {
+  if (typeof cachedStepPads !== "undefined") {
+    cachedStepPads = null;
+    lastStepColumn = -1;
+  }
   const table = $("stepSequencerTable");
   table.innerHTML = "";
   $("swDrums").checked = project.drums.on;
@@ -2130,12 +2472,14 @@ function openGear(tab, forceOpen) { if (tab === "tab-drums") tab = "tab-studio-f
 //==============================================================================
 // Medidores y cabezal (cada cuadro)
 
-const meterData = new Float32Array(1024);
+const meterData = new Float32Array(2048);
 function peakOfAnalyser(analyser) {
-  const data = meterData.subarray(0, analyser.fftSize);
+  if (!analyser) return 0;
+  const size = Math.min(meterData.length, analyser.fftSize || 512);
+  const data = meterData.subarray(0, size);
   analyser.getFloatTimeDomainData(data);
   let peak = 0;
-  for (let i = 0; i < data.length; i += 1) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+  for (let i = 0; i < size; i += 1) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
   return peak;
 }
 
@@ -2145,10 +2489,35 @@ function meterHeight(peak) {
   return clamp((db + 60) / 60, 0, 1);
 }
 
+let cachedMeterFills = null;
+const lastMeterHeights = new Map();
+const lastMeterHots = new Map();
+const lastMeterClips = new Map();
+let cachedStepPads = null;
+let lastStepColumn = -1;
+
+function invalidateMeterFillsCache() {
+  cachedMeterFills = null;
+  lastMeterHeights.clear();
+  lastMeterHots.clear();
+  lastMeterClips.clear();
+}
+
 function frame() {
+  clearTimeout(T.idleTimer);
+  let maxMeterLevel = 0;
   if (A) {
+    A._inputPeakByCh ||= new Map();
+    A._inputPeakByCh.clear();
+    const readInputCh = (ch) => {
+      if (A._inputPeakByCh.has(ch)) return A._inputPeakByCh.get(ch);
+      const an = (typeof getChannelMeter === "function" ? getChannelMeter(A, ch) : A.channelMeters?.get(ch)) || (ch === 0 ? A.inputMeter : null) || A.inputMeter;
+      const p = an ? peakOfAnalyser(an) : 0;
+      A._inputPeakByCh.set(ch, p);
+      return p;
+    };
     const left = peakOfAnalyser(A.meterL), right = peakOfAnalyser(A.meterR);
-    const decay = (key, value) => { const v = Math.max(value, (meterLevels.get(key) || 0) * 0.85); meterLevels.set(key, v); return v; };
+    const decay = (key, value) => { const v = Math.max(value, (meterLevels.get(key) || 0) * 0.85); meterLevels.set(key, v); if (v > maxMeterLevel) maxMeterLevel = v; return v; };
     const l = decay("L", left), r = decay("R", right);
     $("needleLeft").style.width = `${meterHeight(l) * 100}%`;
     $("needleRight").style.width = `${meterHeight(r) * 100}%`;
@@ -2156,26 +2525,75 @@ function frame() {
     $("needleRight").classList.toggle("hot", r > 0.5);
     if (left >= 0.999 || right >= 0.999) ui.clipLatched = true;
     $("masterClipLed").classList.toggle("clip", ui.clipLatched);
-    const fills = document.querySelectorAll(".track-meter-fill");
+
+    if (!cachedMeterFills || cachedMeterFills.length !== project.tracks.length) {
+      cachedMeterFills = Array.from(document.querySelectorAll(".track-meter-fill"));
+    }
+    const fills = cachedMeterFills;
     project.tracks.forEach((track, index) => {
       const strip = A.strips.get(track.id);
-      if (!strip || !fills[index]) return;
+      const fill = fills[index];
+      if (!strip || !fill) return;
       let peak = peakOfAnalyser(strip.meter);
-      if (track.arm && A.inputMeter && !track.monitor) peak = Math.max(peak, peakOfAnalyser(A.inputMeter));
+      if ((track.arm || T.recording) && !track.monitor && A.input) {
+        const ch = typeof selectedInputChannel === "function" ? selectedInputChannel(track) : (track.inputChannel || 0);
+        peak = Math.max(peak, readInputCh(ch));
+      }
       const v = decay(track.id, peak);
-      const mh=`${meterHeight(v)*100}%`;fills[index].style.width=mh;fills[index].style.height=mh;
-      fills[index].classList.toggle("hot", v > 0.5);
-      fills[index].classList.toggle("clip", peak >= 0.999);
+      const h = Math.round(meterHeight(v) * 1000) / 10;
+      const prevH = lastMeterHeights.get(track.id);
+      if (prevH === undefined || Math.abs(h - prevH) >= 0.4 || (h === 0 && prevH > 0) || (prevH === 0 && h > 0)) {
+        fill.style.width = `${h}%`;
+        fill.style.height = `${h}%`;
+        lastMeterHeights.set(track.id, h);
+      }
+      const isHot = v > 0.5;
+      if (lastMeterHots.get(track.id) !== isHot) {
+        fill.classList.toggle("hot", isHot);
+        lastMeterHots.set(track.id, isHot);
+      }
+      const isClip = peak >= 0.999;
+      if (lastMeterClips.get(track.id) !== isClip) {
+        fill.classList.toggle("clip", isClip);
+        lastMeterClips.set(track.id, isClip);
+      }
     });
-    $("metronomePulse").classList.toggle("flash", T.playing && project.metronome && mod(currentBeat(), 1) < 0.12);
+    const metroFlash = T.playing && project.metronome && mod(currentBeat(), 1) < 0.12;
+    $("metronomePulse").classList.toggle("flash", metroFlash);
   }
   if (T.playing) {
     paintPlayhead();
     const beat = currentBeat();
-    document.querySelectorAll(".step-pad").forEach((pad, index) => pad.classList.toggle("current", index % 16 === Math.floor(mod(beat, 4) * 4)));
+    const stepCol = Math.floor(mod(beat, 4) * 4);
+    if (stepCol !== lastStepColumn) {
+      if (!cachedStepPads || cachedStepPads.length === 0) {
+        cachedStepPads = Array.from(document.querySelectorAll(".step-pad"));
+      }
+      if (cachedStepPads.length) {
+        for (let i = 0; i < cachedStepPads.length; i++) {
+          const isCurrent = i % 16 === stepCol;
+          if (cachedStepPads[i].classList.contains("current") !== isCurrent) {
+            cachedStepPads[i].classList.toggle("current", isCurrent);
+          }
+        }
+      }
+      lastStepColumn = stepCol;
+    }
+    if (T.recording) {
+      const neededWidth = songBeats() * ui.pxPerBeat;
+      const gridEl = $("timelineGrid");
+      if (gridEl && neededWidth > parseFloat(gridEl.style.minWidth || "0") + 0.5) {
+        renderLanes();
+        drawRuler();
+      }
+    }
     followPlayhead(beat);
   }
-  if (T.playing || A) T.raf = requestAnimationFrame(frame);
+  if (T.playing || T.recording || A?.input || maxMeterLevel >= 5e-4) {
+    T.raf = requestAnimationFrame(frame);
+  } else if (A) {
+    T.idleTimer = setTimeout(() => { T.raf = requestAnimationFrame(frame); }, 100);
+  }
 }
 
 function followPlayhead(beat) {
@@ -2287,7 +2705,15 @@ function onKey(event) {
   else if (key === "m" || key === "s" || key === "a") {
     const track = selectedTrack();
     if (!track) return;
-    if (key === "a") { const next = !track.arm; project.tracks.forEach((t) => { t.arm = false; }); track.arm = next; }
+    if (key === "a") {
+      if (event.altKey) {
+        const next = !track.arm;
+        project.tracks.forEach((t) => { t.arm = false; });
+        track.arm = next;
+      } else {
+        track.arm = !track.arm;
+      }
+    }
     else track[key === "m" ? "mute" : "solo"] = !track[key === "m" ? "mute" : "solo"];
     if (A) syncEngine(A);
     commit(key === "m" ? "mute" : key === "s" ? "solo" : "armar");
@@ -2396,6 +2822,9 @@ function wireUi() {
     if ($("timelineScrollArea").scrollTop !== $("trackHeadersList").scrollTop) $("timelineScrollArea").scrollTop = $("trackHeadersList").scrollTop;
     if (typeof closeTrackInputMenus === "function") closeTrackInputMenus();
   });
+  $("trackHeadersList")?.addEventListener("wheel", (event) => {
+    $("timelineScrollArea").scrollTop += event.deltaY;
+  }, { passive: true });
   $("timelineScrollArea").addEventListener("wheel", (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
@@ -2512,6 +2941,30 @@ async function openDesktopAudio(){
  const devices=await navigator.mediaDevices.enumerateDevices();for(const [kind,id,key] of [['audioinput','desktopInput','input'],['audiooutput','desktopOutput','output']]){const select=$(id);select.replaceChildren(new Option('Predeterminada del sistema',''));devices.filter(d=>d.kind===kind).forEach((device,i)=>select.add(new Option(device.label||`${kind==='audioinput'?'Entrada':'Salida'} ${i+1}`,device.deviceId)));select.value=desktopAudio[key]||''}
  $('desktopMono').innerHTML=selectedTrack()?inputChoices(selectedTrack()):'<option value=0>Entrada 1</option><option value=1>Entrada 2</option>';$('desktopMono').value=String(selectedInputChannel(selectedTrack()));$('desktopAudioInfo').textContent=A?`${A.ctx.sampleRate} Hz · latencia informada ${(latencySeconds()*1000).toFixed(1)} ms (sin calibración física).`:'Autoriza el micrófono si no aparecen los nombres de tus dispositivos.';$('desktopAudioDialog').showModal();
 }
+async function optimizeSessionMemory(){
+ if(T.recording||T.pendingRec){status('Espera a que termine la grabación antes de optimizar la RAM',true);return}
+ const beforeBuffers=buffers.size;
+ if(undoHistory.undo.length>10)undoHistory.undo.splice(0,undoHistory.undo.length-10);
+ undoHistory.redo.length=0;
+ await pruneOrphanBuffers();
+ if(typeof levelCache!=='undefined'&&levelCache?.clear)levelCache.clear();
+ if(typeof mediaPrune==='function')await mediaPrune();
+ if(typeof mediaStore!=='undefined'&&mediaStore?.urls){
+  for(const [vid,url] of mediaStore.urls){
+   if(typeof mediaPreview!=='undefined'&&mediaPreview?.currentId===vid)continue;
+   URL.revokeObjectURL(url);mediaStore.urls.delete(vid);
+  }
+ }
+ if(A?.strips&&$('desktopPedalboard')?.hidden){
+  for(const strip of A.strips.values()){
+   if(strip.fxMeters){Object.values(strip.fxMeters).forEach(m=>{try{m.disconnect()}catch{}});strip.fxMeters=null}
+  }
+ }
+ if(typeof Capa!=='undefined'&&Capa?.releaseIdleRam)Capa.releaseIdleRam();
+ renderLanes();
+ const freed=Math.max(0,beforeBuffers-buffers.size);
+ status(freed?`✓ Memoria RAM optimizada: ${freed} ${freed===1?'buffer liberado':'buffers liberados'} y cachés gráficas limpiadas`:'✓ Memoria RAM optimizada: cachés de ondas y video depuradas');
+}
 async function desktopShutdown(){
  if(T.recording)finishRecording();const limit=performance.now()+10000;while(T.pendingRec){if(performance.now()>limit)throw Error('La toma todavía no termina de guardarse. Espera y vuelve a cerrar.');await new Promise(resolve=>setTimeout(resolve,50))}
  if(T.playing)stopTransport(false);if(A?.input)stopInput();if(!await saveNow())throw Error('No se pudo guardar la sesión. La ventana seguirá abierta.');return true;
@@ -2535,8 +2988,8 @@ function bootDesktop(){
   refreshAll();
   renderPedals();
   renderRack();
-  $('footerEngine').textContent='Capzule Desktop 0.8.5 · guardado local en este Mac';
-  status('Capzule Desktop listo · E escucha la entrada sin grabar');
+  $('footerEngine').textContent='Capsule V2.2.1 · guardado local en este Mac';
+  status('Capsule V2.2.1 listo · E escucha la entrada sin grabar');
  });
 }
 bootDesktop();

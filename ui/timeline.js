@@ -14,9 +14,11 @@ function rulerTime(seconds,step){
  return h?`${h}:${String(m).padStart(2,'0')}:${ss}`:`${m}:${ss}`;
 }
 drawRuler=function(){
- const canvas=$('rulerCanvas'),px=ui.pxPerBeat,beats=songBeats(),width=beats*px,ratio=window.devicePixelRatio||1;
- canvas.width=width*ratio;canvas.height=RULER_H*ratio;canvas.style.width=`${width}px`;canvas.style.height=`${RULER_H}px`;
- const pen=canvas.getContext('2d');pen.scale(ratio,ratio);
+ const canvas=$('rulerCanvas'),px=ui.pxPerBeat,beats=songBeats(),width=Math.max(4,beats*px),ratio=window.devicePixelRatio||1;
+ const wPx=Math.min(8192,Math.max(4,Math.round(width*ratio))),hPx=Math.round(RULER_H*ratio);
+ if(canvas.width!==wPx||canvas.height!==hPx){canvas.width=wPx;canvas.height=hPx;}
+ canvas.style.width=`${width}px`;canvas.style.height=`${RULER_H}px`;
+ const pen=canvas.getContext('2d');pen.setTransform(wPx/width,0,0,ratio,0,0);
  const bg=pen.createLinearGradient(0,0,0,RULER_H);bg.addColorStop(0,'#2c3137');bg.addColorStop(1,'#202428');pen.fillStyle=bg;pen.fillRect(0,0,width,RULER_H);
  pen.fillStyle='#16191c';pen.fillRect(0,0,width,STRIP_H);
  if(cycleValid()){
@@ -167,12 +169,8 @@ function setupClockMode(){
  window.__setClockMode=applyMode;
  applyMode(mode);
 
- if(timeEl&&timeAdvEl){
-  const syncTime=()=>{timeAdvEl.textContent=timeEl.textContent};
-  const observer=new MutationObserver(syncTime);
-  observer.observe(timeEl,{childList:true,characterData:true,subtree:true});
-  syncTime();
- }
+ // Sincroniza ambos relojes directamente en paintPlayhead sin MutationObserver extra.
+ if(timeEl&&timeAdvEl)timeAdvEl.textContent=timeEl.textContent;
 
  if(bpmInput&&bpmDisplay){
   const syncBpm=()=>{bpmDisplay.textContent=bpmInput.value};
@@ -194,13 +192,162 @@ function setupClockMode(){
   btn.addEventListener('click',e=>{
    e.stopPropagation();
    applyMode(mode==='basic'?'advanced':'basic');
+   paintPlayhead();
   });
  }
 
  const optBasic=clock.querySelector('.opt-basic');
  const optAdv=clock.querySelector('.opt-adv');
- if(optBasic)optBasic.addEventListener('click',e=>{e.stopPropagation();applyMode('basic')});
- if(optAdv)optAdv.addEventListener('click',e=>{e.stopPropagation();applyMode('advanced')});
+ if(optBasic)optBasic.addEventListener('click',e=>{e.stopPropagation();applyMode('basic');paintPlayhead()});
+ if(optAdv)optAdv.addEventListener('click',e=>{e.stopPropagation();applyMode('advanced');paintPlayhead()});
 }
 
-setupTransportIcons();setupRulerMode();setupClockMode();setupSmoothZoom();drawRuler();
+// Motor visual sin reflujo (GPU translate3d en cabezal, lectura geométrica previa y reposo real a 0% CPU en silencio).
+(()=>{
+ let lastPhX=-1,lastTenths=-1,lastBarsAt=0,lastBarsStr='',lastPlayheadAt=0,lastMeterAt=0;
+ let lastNeedleL=-1,lastNeedleR=-1,lastHotL=false,lastHotR=false,lastClipLed=false,lastMetroFlash=false,lastMaxMeter=0;
+
+ paintPlayhead=function(beatArg,nowMs){
+  const beat=beatArg!==undefined?beatArg:(T.playing?currentBeat():ui.playBeat);
+  const ph=$('playheadLine');
+  if(ph){
+   const x=Math.round(beat*ui.pxPerBeat*2)/2;
+   if(lastPhX!==x){lastPhX=x;ph.style.transform=`translate3d(${x}px,0,0)`}
+  }
+  const clock=$('transportClock');
+  const adv=!clock||clock.dataset.mode==='advanced';
+  if(!T.playing||(adv&&(!nowMs||nowMs-lastBarsAt>=42))){
+   if(nowMs)lastBarsAt=nowMs;
+   const bar=Math.floor(beat/4)+1,quarter=Math.floor(mod(beat,4))+1,ticks=Math.floor(mod(beat,1)*100);
+   const barsStr=`${String(bar).padStart(3,'0')}.${quarter}.${String(ticks).padStart(2,'0')}`;
+   if(lastBarsStr!==barsStr){
+    lastBarsStr=barsStr;
+    const cb=$('counterBars');if(cb)cb.textContent=barsStr;
+   }
+  }
+  const seconds=Math.max(0,beat*spb()),tenths=Math.floor(seconds*10);
+  if(tenths!==lastTenths){
+   lastTenths=tenths;
+   const secStr=`${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}.${tenths%10}`;
+   const ct=$('counterTime'),cta=$('counterTimeAdv');
+   if(ct&&ct.textContent!==secStr)ct.textContent=secStr;
+   if(cta&&cta.textContent!==secStr)cta.textContent=secStr;
+  }
+ };
+
+ frame=function(now=performance.now()){
+  clearTimeout(T.idleTimer);
+  // 1) Lectura geométrica previa antes de tocar estilos (evita Forced Synchronous Layout).
+  const playing=T.playing;
+  const beat=playing?currentBeat():ui.playBeat;
+  const area=playing?$('timelineScrollArea'):null;
+  const scrollLeft=area?area.scrollLeft:0,clientW=area?area.clientWidth:0;
+  const gridMinW=(playing&&T.recording)?parseFloat($('timelineGrid')?.style.minWidth||'0'):0;
+
+  // 2) Cabezal en capa GPU (~60 FPS máx, evita 120 Hz innecesarios en pantallas ProMotion).
+  if(playing&&now-lastPlayheadAt>=15){
+   lastPlayheadAt=now;
+   paintPlayhead(beat,now);
+   if(project.drums.on||!$('gearSection')?.classList.contains('is-closed')){
+    const stepCol=Math.floor(mod(beat,4)*4);
+    if(stepCol!==lastStepColumn){
+     if(!cachedStepPads||cachedStepPads.length===0)cachedStepPads=Array.from(document.querySelectorAll('.step-pad'));
+     for(let i=0;i<cachedStepPads.length;i++){
+      const isCurrent=i%16===stepCol;
+      if(cachedStepPads[i].classList.contains('current')!==isCurrent)cachedStepPads[i].classList.toggle('current',isCurrent);
+     }
+     lastStepColumn=stepCol;
+    }
+   }
+   if(T.recording){
+    const neededWidth=songBeats()*ui.pxPerBeat;
+    if(neededWidth>gridMinW+0.5){renderLanes();drawRuler()}
+   }
+   const x=beat*ui.pxPerBeat;
+   if(clientW>0&&(x>scrollLeft+clientW*0.92||x<scrollLeft))area.scrollLeft=Math.max(0,x-clientW*0.05);
+  }
+
+  // 3) Medidores de audio (~30 FPS, omitiendo pistas mudas/en reposo y escrituras redundantes).
+  if(A&&now-lastMeterAt>=32){
+   lastMeterAt=now;
+   let maxMeter=0;
+   A._inputPeakByCh ||= new Map();
+   A._inputPeakByCh.clear();
+   const readInputCh=ch=>{
+    if(A._inputPeakByCh.has(ch))return A._inputPeakByCh.get(ch);
+    const an=(typeof getChannelMeter==='function'?getChannelMeter(A,ch):A.channelMeters?.get(ch))||(ch===0?A.inputMeter:null)||A.inputMeter;
+    const p=an?peakOfAnalyser(an):0;
+    A._inputPeakByCh.set(ch,p);
+    return p;
+   };
+   const left=peakOfAnalyser(A.meterL),right=peakOfAnalyser(A.meterR);
+   const decay=(key,value)=>{const v=Math.max(value,(meterLevels.get(key)||0)*0.74);const clean=v<2e-4?0:v;meterLevels.set(key,clean);if(clean>maxMeter)maxMeter=clean;return clean};
+   const l=decay('L',left),r=decay('R',right);
+   const nl=Math.round(meterHeight(l)*200)/2,nr=Math.round(meterHeight(r)*200)/2;
+   const nlEl=$('needleLeft'),nrEl=$('needleRight');
+   if(nlEl&&nl!==lastNeedleL){lastNeedleL=nl;nlEl.style.width=`${nl}%`}
+   if(nrEl&&nr!==lastNeedleR){lastNeedleR=nr;nrEl.style.width=`${nr}%`}
+   const hotL=l>0.5,hotR=r>0.5;
+   if(nlEl&&hotL!==lastHotL){lastHotL=hotL;nlEl.classList.toggle('hot',hotL)}
+   if(nrEl&&hotR!==lastHotR){lastHotR=hotR;nrEl.classList.toggle('hot',hotR)}
+   if(left>=0.999||right>=0.999||(A.limiter&&A.limiter.reduction<-2.5))ui.clipLatched=true;
+   if(Boolean(ui.clipLatched)!==lastClipLed){lastClipLed=Boolean(ui.clipLatched);$('masterClipLed')?.classList.toggle('clip',lastClipLed)}
+
+   if(!cachedMeterFills||cachedMeterFills.length!==project.tracks.length){
+    cachedMeterFills=Array.from(document.querySelectorAll('.track-meter-fill'));
+   }
+   const fills=cachedMeterFills;
+   for(let index=0;index<project.tracks.length;index++){
+    const track=project.tracks[index],strip=A.strips.get(track.id),fill=fills[index];
+    if(!strip||!fill)continue;
+    const prevLevel=meterLevels.get(track.id)||0;
+    const monitorInput=(track.arm||T.recording)&&!track.monitor&&A.input;
+    let peak=0;
+    if(audible(track)||prevLevel>0||playing||track.monitor){
+     peak=peakOfAnalyser(strip.meter);
+    }
+    if(monitorInput){
+     const ch=typeof selectedInputChannel==='function'?selectedInputChannel(track):(track.inputChannel||0);
+     peak=Math.max(peak,readInputCh(ch));
+    }
+    if(peak===0&&prevLevel===0&&lastMeterHeights.get(track.id)===0)continue;
+    const v=decay(track.id,peak);
+    const h=Math.round(meterHeight(v)*200)/2;
+    const prevH=lastMeterHeights.get(track.id);
+    if(prevH===undefined||Math.abs(h-prevH)>=0.5||(h===0&&prevH>0)||(prevH===0&&h>0)){
+     fill.style.width=`${h}%`;fill.style.height=`${h}%`;lastMeterHeights.set(track.id,h);
+    }
+    const isHot=v>0.5;
+    if(lastMeterHots.get(track.id)!==isHot){fill.classList.toggle('hot',isHot);lastMeterHots.set(track.id,isHot)}
+    const isClip=peak>=0.999;
+    if(lastMeterClips.get(track.id)!==isClip){fill.classList.toggle('clip',isClip);lastMeterClips.set(track.id,isClip)}
+   }
+   const metroFlash=Boolean(playing&&project.metronome&&mod(beat,1)<0.12);
+   if(metroFlash!==lastMetroFlash){lastMetroFlash=metroFlash;$('metronomePulse')?.classList.toggle('flash',metroFlash)}
+   lastMaxMeter=maxMeter;
+  }
+
+  // 4) Reposo total cuando no hay transporte, entrada ni cola de audio activa (0 timers en reposo).
+  if(T.playing||T.recording||A?.input||lastMaxMeter>=5e-4||(typeof masteringState!=='undefined'&&masteringState?.preview?.playing)){
+   T.raf=requestAnimationFrame(frame);
+  }else{
+   T.raf=0;
+   if(lastMetroFlash){lastMetroFlash=false;$('metronomePulse')?.classList.remove('flash')}
+  }
+ };
+
+ window.wakeAudioMeters=()=>{
+  if(A&&!T.raf){lastMaxMeter=1;T.raf=requestAnimationFrame(frame)}
+  if(typeof startFxMeters==='function')startFxMeters();
+  if(typeof wakeMixerMeters==='function')wakeMixerMeters();
+ };
+
+ const basePlayFrom=playFrom;
+ playFrom=function(beat,startTime){const r=basePlayFrom(beat,startTime);window.wakeAudioMeters();return r};
+ const baseEnsureInput=ensureInput;
+ ensureInput=async function(target){const ok=await baseEnsureInput(target);if(ok)window.wakeAudioMeters();return ok};
+ const baseDrumHit=drumHit;
+ drumHit=function(...args){const r=baseDrumHit(...args);if(A&&!T.playing)window.wakeAudioMeters();return r};
+})();
+
+setupTransportIcons();setupRulerMode();setupClockMode();setupSmoothZoom();drawRuler();paintPlayhead();

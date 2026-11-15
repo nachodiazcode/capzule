@@ -27,16 +27,32 @@ function peqBandNodes(ctx,band){
  return {input:nodes[0],output:nodes.at(-1),nodes,configure};
 }
 
+function peqEnsureAnalysers(e,s){
+ if(!e?.live||!s?.peqIn||s.peqAnPost)return;
+ const ctx=e.ctx;
+ for(const key of ['peqAnPre','peqAnPost']){const a=ctx.createAnalyser();a.fftSize=4096;a.smoothingTimeConstant=0.78;s[key]=a}
+ try{s.peqIn.connect(s.peqAnPre);s.peqPost.connect(s.peqAnPost)}catch{}
+}
+function peqTeardownAnalysers(s){
+ if(!s?.peqAnPost)return;
+ for(const key of ['peqAnPre','peqAnPost']){try{s[key]?.disconnect()}catch{}s[key]=null}
+ if(s.peqIn&&s.peqSig){try{s.peqIn.disconnect()}catch{};const first=s.peqBands?.[0]?.input||s.peqSoloNode||s.peqPost;if(first)try{s.peqIn.connect(first)}catch{}}
+}
 function peqApply(e,s,track){
  if(!s?.rigOut)return;
- const ctx=e.ctx,now=!e.live,peq=PQ.normalize(track.fx.peq);
+ const rawPeq=track.fx.peq;
+ if(!rawPeq&&!s.peqIn)return;
+ const ctx=e.ctx,now=!e.live,peq=PQ.normalize(rawPeq);
+ const active=peq.on?peq.bands.filter(b=>b.on):[];
+ const solo=e.live&&peqSolo.track===track.id?active.find(b=>b.id===peqSolo.band):null;
+ const wantOpen=e.live&&typeof PeqUI!=='undefined'&&PeqUI.isOpen()&&selectedTrack()?.id===track.id;
+ if(!active.length&&!solo&&!(peq.on&&Math.abs(peq.out)>0.01)&&!wantOpen&&!s.peqIn)return;
  if(!s.peqIn){
   s.peqIn=ctx.createGain();s.peqPost=ctx.createGain();
   s.rigOut.disconnect();s.rigOut.connect(s.peqIn);s.peqPost.connect(s.trim);s.peqNodes=[];s.peqBands=[];s.peqSig=null;
-  if(e.live){for(const key of ['peqAnPre','peqAnPost']){const a=ctx.createAnalyser();a.fftSize=8192;a.smoothingTimeConstant=0.78;s[key]=a}s.peqIn.connect(s.peqAnPre);s.peqPost.connect(s.peqAnPost)}
  }
- const active=peq.on?peq.bands.filter(b=>b.on):[];
- const solo=e.live&&peqSolo.track===track.id?active.find(b=>b.id===peqSolo.band):null;
+ if(wantOpen)peqEnsureAnalysers(e,s);
+ else if(s.peqAnPost)peqTeardownAnalysers(s);
  const signature=PQ.structure(peq)+(solo?'·solo':'');
  if(signature!==s.peqSig){
   try{s.peqIn.disconnect()}catch{}
@@ -140,9 +156,11 @@ const PeqUI=(()=>{
   if(!peq.bands.length){pen.fillStyle='#ffffff66';pen.font='600 13px Capzule Ubuntu, sans-serif';pen.textAlign='center';pen.fillText('Doble clic en la curva para crear una banda',g.left+g.pw/2,g.top+g.ph/2-18)}
   meter(s);
  }
+ const peqMeterBuf=new Float32Array(4096);
  function meter(s){
   const bar=panel.querySelector('.peq-meter-bar i'),out=panel.querySelector('.peq-meter output');let peak=-120;
-  if(s?.peqAnPost){const buf=new Float32Array(s.peqAnPost.fftSize);s.peqAnPost.getFloatTimeDomainData(buf);let m=0;for(const v of buf){const a=Math.abs(v);if(a>m)m=a}peak=m>1e-6?20*Math.log10(m):-120}
+  if(s&&A&&!s.peqAnPost)peqEnsureAnalysers(A,s);
+  if(s?.peqAnPost){const buf=peqMeterBuf.subarray(0,Math.min(peqMeterBuf.length,s.peqAnPost.fftSize));s.peqAnPost.getFloatTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++){const a=Math.abs(buf[i]);if(a>m)m=a}peak=m>1e-6?20*Math.log10(m):-120}
   meterDb=Math.max(peak,meterDb-1.5);bar.style.height=`${PQ.clamp((meterDb+60)/60,0,1)*100}%`;bar.classList.toggle('hot',meterDb>-1);out.textContent=meterDb<-59?'-∞':meterDb.toFixed(1);
  }
  function loop(){if(!panel||panel.hidden){raf=0;return}draw();raf=requestAnimationFrame(loop)}
@@ -279,8 +297,8 @@ const PeqUI=(()=>{
  function refresh(){if(!panel||panel.hidden)return;const peq=data();if(sel&&!bandOf(peq,sel))sel=null;renderTop();renderEditor();dirty=true}
  function toggle(force){
   if(!panel)build();const show=force===undefined?panel.hidden:force;panel.hidden=!show;
-  if(show){if(!track()){panel.hidden=true;status('Elige una pista para ecualizar',true);return}refresh();panel.tabIndex=-1;panel.focus({preventScroll:true});if(!raf)raf=requestAnimationFrame(loop)}
-  else if(peqSolo.band)setSolo(null);
+  if(show){if(!track()){panel.hidden=true;status('Elige una pista para ecualizar',true);return}if(A&&strip())peqApply(A,strip(),track());refresh();panel.tabIndex=-1;panel.focus({preventScroll:true});if(!raf)raf=requestAnimationFrame(loop)}
+  else{if(peqSolo.band)setSolo(null);if(A?.strips)for(const s of A.strips.values())peqTeardownAnalysers(s)}
  }
  return {toggle,refresh,isOpen:()=>!!panel&&!panel.hidden,state:()=>({sel,peq:data()}),select};
 })();

@@ -111,7 +111,7 @@ const RigUI=(()=>{
   }
   wrap.innerHTML=`<div class="rig-picker-intro"><span class="rig-picker-eyebrow">${inst.name} · ESPACIO ${slot}</span><div class="rig-empty-device" style="--c:#647d93">${gearArt(rack?'hall':'studiocomp',rack?'rack':'stomp')}</div><h3>${rack?'Dale espacio a tu sonido':'Arma tu sonido'}</h3><p>Elige una opción para empezar o explora la biblioteca.</p></div><div class="rig-suggestions-label">UN PUNTO DE PARTIDA</div>`;
   const grid=document.createElement('div');grid.className='rig-picker-grid';
-  const suggestions=(rack?['plate','room','studiodelay']:['bossds1','gate','eq4','studiocomp']).filter(kind=>kinds.includes(kind));
+  const suggestions=(rack?['plate','room','studiodelay']:inst.name==='Voz'?['gate','studiocomp','fet','opto']:['bossds1','gate','eq4','studiocomp']).filter(kind=>kinds.includes(kind));
   for(const kind of suggestions){const g=R.GEAR[kind],b=document.createElement('button');b.type='button';b.className='rig-pick';b.style.setProperty('--c',g.color);
    b.innerHTML=`<span class="rig-pick-art">${gearArt(kind,sel.slot)}</span><span><strong>${escapeHtml(g.name)}</strong><small>${escapeHtml(GEAR_HINTS[kind]||g.type)}</small></span>`;
    b.onclick=()=>edit(`Efectos: ${g.name}`,r=>{(sel.slot==='stomp'?r.stomps:r.racks)[sel.index]=R.makeBlock(sel.slot,kind);if(kind==='bossds1')r.on=true});grid.append(b)}
@@ -298,10 +298,10 @@ const RigUI=(()=>{
          <div class="vox-controls-overlay">
            <div class="vox-knob-slot" data-knob="gain" style="left: ${m.channel==='topboost'?28.7:23.7}%; top: 77.7%;" title="${m.channel==='topboost'?'Top Boost':'Normal'} Volume"></div>
            <button type="button" class="vox-channel-select" style="left: ${m.channel==='topboost'?23.7:28.7}%; top: 77.7%;" title="Cambiar al canal ${m.channel==='topboost'?'Normal':'Top Boost'}" aria-label="Cambiar al canal ${m.channel==='topboost'?'Normal':'Top Boost'}"><i aria-hidden="true"></i></button>
-           <div class="vox-knob-slot" data-knob="treble" style="left: 34.2%; top: 77.7%;" title="Top Boost Treble"></div>
-           <div class="vox-knob-slot" data-knob="bass" style="left: 39.6%; top: 77.7%;" title="Top Boost Bass"></div>
-           <span class="vox-photo-only" style="left: 44.9%; top: 77.7%;" title="Reverb Tone: utiliza un rack de reverb en la cadena" role="img" aria-label="Reverb Tone ilustrado; utiliza un rack de reverb"><i aria-hidden="true"></i></span>
-           <span class="vox-photo-only" style="left: 50.4%; top: 77.7%;" title="Reverb Level: utiliza un rack de reverb en la cadena" role="img" aria-label="Reverb Level ilustrado; utiliza un rack de reverb"><i aria-hidden="true"></i></span>
+           <div class="vox-knob-slot" data-knob="treble" style="left: 34.2%; top: 77.7%; ${m.channel==='normal'?'opacity:0.45;':''}" title="Top Boost Treble${m.channel==='normal'?' (circuito Top Boost)':''}"></div>
+           <div class="vox-knob-slot" data-knob="bass" style="left: 39.6%; top: 77.7%; ${m.channel==='normal'?'opacity:0.45;':''}" title="Top Boost Bass${m.channel==='normal'?' (circuito Top Boost)':''}"></div>
+           <div class="vox-knob-slot" data-knob="reverbTone" style="left: 44.9%; top: 77.7%;" title="Reverb Tone"></div>
+           <div class="vox-knob-slot" data-knob="reverb" style="left: 50.4%; top: 77.7%;" title="Reverb Level"></div>
            <div class="vox-knob-slot" data-knob="tremSpeed" style="left: 55.9%; top: 77.7%;" title="Tremolo Speed"></div>
            <div class="vox-knob-slot" data-knob="tremDepth" style="left: 61.4%; top: 77.7%;" title="Tremolo Depth"></div>
            <div class="vox-knob-slot" data-knob="presence" style="left: 66.8%; top: 77.7%;" title="Master Tone Cut"></div>
@@ -331,7 +331,7 @@ const RigUI=(()=>{
      // Contorno is an extra DSP control, separate from the photographed faceplate.
      const extra=document.createElement('div');extra.className='vox-extra-controls';
      extra.append(knobsFor(block,allK.filter(k=>k.name==='middle')));
-     const note=document.createElement('span');note.textContent='Reverb: usa un rack de sala o placa.';
+     const note=document.createElement('span');note.textContent='Reverb a resortes Accutronics y Trémolo integrados en el chasis.';
      extra.append(note);amp.append(extra);
      amp.querySelector('.vox-channel-select').onclick=()=>{
        const select=ampModel;
@@ -738,8 +738,20 @@ const RigUI=(()=>{
  function open(){setup();const dialog=el('rigDialog');if(!dialog.open){dialog.show();if(!dialog.dataset.placed){dialog.centerPanel();dialog.dataset.placed='1'}else dialog.keepInView()}render()}
  // Lleva el panel al primer equipo de la lista que haya en la cadena; si no hay ninguno, agrega «fallback» en el primer
  // espacio libre. Una pista sin efectos recibe la cadena de su sección con amplificador y gabinete apagados.
- function focusKind(){
-  status('Los pedales y compresores ya no están disponibles en el catálogo',true);return false;
+ function focusKind(kinds,fallback,label){
+  const t=track();if(!t)return false;open();
+  let rig=rigOf(t),index=rig?rig.stomps.findIndex(b=>b&&kinds.includes(b.kind)):-1;
+  if(index<0){
+   if(!rig){
+    let inst=instrumentOfTrack();
+    if(!R.INSTRUMENTS[inst]?.stomps?.includes(fallback)&&R.INSTRUMENTS.voice?.stomps?.includes(fallback))inst='voice';
+    rig=R.emptyRig(inst);if(rig.amp){rig.amp.on=false;rig.cab.on=false}
+   }
+   index=rig.stomps.findIndex(b=>!b);
+   if(index<0||!R.INSTRUMENTS[R.instrumentOf(rig)].stomps.includes(fallback)){sel={slot:'stomp',index:Math.max(0,index)};render();status('Esta sección no tiene ese compresor. Cámbiala a Voz o quita un equipo para dejar espacio.',true);return false}
+   rig.stomps[index]=R.makeBlock('stomp',fallback);rig.preset='';store(rig,label);
+  }
+  sel={slot:'stomp',index};render();return true;
  }
  function openAmps(){
   const t=track();if(!t){status('Selecciona una pista para abrir los amplificadores',true);return}

@@ -1,0 +1,683 @@
+/* Consola de Masterización Analógica & Digital (Capsule V2.2.1 Studio Mastering Suite). */
+.mst-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0 !important;
+  max-width: none !important;
+  width: min(1020px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  border: 1px solid rgba(232, 191, 112, 0.42);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #181c24 0%, #0e1117 100%);
+  color: #f1f5f9;
+  box-shadow: 0 40px 115px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 248, 226, 0.11);
+  overflow: hidden;
+  font-family: "Capzule Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.mst-dialog::backdrop {
+  background: rgba(5, 7, 11, 0.8);
+  backdrop-filter: blur(8px);
+}
+/* Aislar de las reglas globales de dialog en desktop-extra.css */
+.mst-dialog label {
+  margin: 0;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.mst-dialog p {
+  margin: 0;
+}
+
+.mst-console {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 26px);
+}
+.mst-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 22px 13px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: radial-gradient(circle at 12% 0%, rgba(232, 191, 112, 0.18), transparent 55%), linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.2));
+}
+.mst-kicker {
+  display: block;
+  font: 700 9.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: 0.16em;
+  color: #eab965;
+  margin-bottom: 4px;
+}
+.mst-header h2 {
+  margin: 0;
+  font: 700 19px/1.15 "Capzule Outfit", -apple-system, sans-serif;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+.mst-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mst-dialog .mst-smartmix-link {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 185, 101, 0.42);
+  background: linear-gradient(180deg, rgba(234, 185, 101, 0.18), rgba(180, 132, 52, 0.14));
+  color: #fae1a4;
+  font: 600 11.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mst-dialog .mst-smartmix-link:hover {
+  background: linear-gradient(180deg, rgba(234, 185, 101, 0.3), rgba(180, 132, 52, 0.24));
+  color: #fff;
+}
+.mst-dialog .mst-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mst-dialog .mst-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.mst-body {
+  padding: 16px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mst-loading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 20px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mst-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(234, 185, 101, 0.25);
+  border-top-color: #eab965;
+  animation: mstSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes mstSpin {
+  to { transform: rotate(360deg); }
+}
+.mst-loading strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.mst-loading p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+.mst-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 38px 24px;
+  border-radius: 14px;
+  background: radial-gradient(80% 100% at 50% 0%, rgba(234, 185, 101, 0.1), rgba(14, 18, 25, 0.92));
+  border: 1px dashed rgba(234, 185, 101, 0.35);
+}
+.mst-empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  color: #f3c878;
+  background: rgba(234, 185, 101, 0.14);
+  border: 1px solid rgba(234, 185, 101, 0.36);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.mst-empty strong {
+  font-size: 17px;
+  color: #f8fafc;
+}
+.mst-empty p {
+  margin: 0;
+  max-width: 540px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #9fb0c4;
+}
+.mst-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* Tarjetas de los 3 formatos maestros */
+.mst-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+.mst-dialog .mst-card {
+  text-align: left;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(32, 38, 48, 0.92), rgba(17, 21, 28, 0.96));
+  color: #e2e8f0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+.mst-dialog .mst-card:hover {
+  border-color: rgba(234, 185, 101, 0.5);
+  transform: translateY(-1px);
+}
+.mst-dialog .mst-card.active {
+  border-color: #eab965;
+  background: radial-gradient(circle at 85% 0%, rgba(234, 185, 101, 0.18), transparent 60%), linear-gradient(180deg, rgba(40, 36, 28, 0.94) 0%, rgba(20, 24, 32, 0.98) 100%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(234, 185, 101, 0.36);
+}
+.mst-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.mst-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #eab965;
+}
+.mst-card-apple_music .mst-card-icon { color: #7dd3fc; }
+.mst-card-vinyl .mst-card-icon { color: #f5bf6a; }
+.mst-card-cd .mst-card-icon { color: #c4b5fd; }
+.mst-card-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.mst-card-badge {
+  font: 700 9.2px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: 0.08em;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #cbd5e1;
+}
+.mst-card.active .mst-card-badge {
+  background: rgba(234, 185, 101, 0.24);
+  color: #fde3a7;
+}
+.mst-card strong {
+  font: 700 15px/1.2 "Capzule Outfit", -apple-system, sans-serif;
+  color: #fff;
+}
+.mst-card small {
+  font-size: 11.3px;
+  color: #94a3b8;
+}
+.mst-card-specs {
+  list-style: none;
+  margin: 5px 0 0;
+  padding: 7px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.mst-card-specs li::before {
+  content: "✦ ";
+  color: #eab965;
+  font-size: 9px;
+}
+
+/* Módulos de rack inferiores */
+.mst-rack-grid {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 12px;
+}
+.mst-meters-panel,
+.mst-tone-panel {
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(13, 16, 22, 0.86), rgba(9, 11, 16, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mst-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mst-panel-head strong {
+  font: 700 10.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: 0.11em;
+  color: #eab965;
+}
+.mst-panel-head span {
+  font: 600 10.8px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #94a3b8;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.mst-dialog .mst-link-btn {
+  border: 0;
+  background: transparent;
+  color: #8cc2f4;
+  font: 600 11.2px/1 "Capzule Outfit", -apple-system, sans-serif;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.mst-dialog .mst-link-btn:hover { color: #cbe7ff; text-decoration: underline; }
+.mst-meter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.mst-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font: 500 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #64748b;
+  user-select: none;
+}
+.mst-meter-lbl {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.8px;
+  margin-bottom: 5px;
+}
+.mst-meter-lbl strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.6px;
+  color: #f8fafc;
+}
+.mst-meter-lbl em.dim {
+  font-style: normal;
+  color: #94a3b8;
+}
+.mst-meter-lbl small {
+  color: #eab965;
+  font-weight: 500;
+}
+.mst-bar-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #0a0d13;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+.mst-bar-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(8, 10, 15, 0.45) 9px 11px);
+  pointer-events: none;
+}
+.mst-bar-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e 0%, #eab965 78%, #f59e0b 100%);
+  box-shadow: 0 0 10px rgba(234, 185, 101, 0.45);
+}
+.mst-bar-tp i {
+  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 75%, #c084fc 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+}
+.mst-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 2px;
+}
+.mst-stats-strip > div {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mst-stats-strip span {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.mst-stats-strip strong {
+  font: 600 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #f1f5f9;
+}
+.mst-stats-strip strong.ok {
+  color: #6ee7b7;
+}
+.mst-profile-desc {
+  margin: 0;
+  font-size: 11.8px !important;
+  line-height: 1.45 !important;
+  color: #b8c4d2 !important;
+}
+
+/* Sliders analógicos M/S y consola A/B */
+.mst-dialog label.mst-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.8px;
+  color: #dbe4ee;
+}
+.mst-slider-row > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+}
+.mst-slider-row output {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.2px;
+  color: #fde3a7;
+}
+.mst-slider-row input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+.mst-slider-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #080b10 var(--a, 50%),
+    #eab965 var(--a, 50%) var(--b, 50%),
+    #080b10 var(--b, 50%)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.mst-slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff8e6 0%, #e5be6d 58%, #9e7528 100%);
+  border: 1px solid rgba(20, 16, 8, 0.8);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+}
+.mst-scrub-row input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: #eab965;
+}
+.mst-ab-box {
+  margin-top: auto;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(0, 0, 0, 0.24));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mst-ab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mst-dialog .mst-play-btn {
+  flex: 1 1 160px;
+  height: 33px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 185, 101, 0.5);
+  background: linear-gradient(180deg, rgba(234, 185, 101, 0.2), rgba(180, 130, 48, 0.14));
+  color: #fde3a7;
+  font: 700 11.8px/1 "Capzule Outfit", -apple-system, sans-serif;
+  cursor: pointer;
+}
+.mst-dialog .mst-play-btn:hover,
+.mst-dialog .mst-play-btn.playing {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+  color: #fff;
+}
+.mst-ab-switch {
+  display: inline-flex;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.mst-dialog .mst-ab-switch button {
+  height: 31px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(12, 15, 21, 0.9);
+  color: #94a3b8;
+  font: 700 11px/1 "Capzule Outfit", -apple-system, sans-serif;
+  cursor: pointer;
+}
+.mst-dialog .mst-ab-switch button.active {
+  background: linear-gradient(180deg, #f0cc7c, #c9963d);
+  color: #161107;
+}
+.mst-scrub-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mst-scrub-row span {
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #b4c4d6;
+  white-space: nowrap;
+}
+.mst-dialog label.mst-match-chk {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: #9fb0c2;
+  cursor: pointer;
+}
+
+/* Pie y botones de exportación */
+.mst-footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 22px 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.34);
+}
+.mst-foot-meta {
+  font-size: 12px;
+  color: #94a3b8;
+}
+.mst-foot-meta b { color: #e2e8f0; }
+.mst-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mst-dialog .mst-btn {
+  height: 37px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font: 700 12.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  cursor: pointer;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mst-dialog .mst-btn-gold {
+  background: linear-gradient(180deg, #efd08b 0%, #c49138 100%);
+  border-color: #f9e3af;
+  color: #181206;
+  box-shadow: 0 6px 18px rgba(196, 145, 56, 0.32), inset 0 1px 0 rgba(255, 250, 232, 0.65);
+}
+.mst-dialog .mst-btn-gold:hover {
+  background: linear-gradient(180deg, #f6dc9e 0%, #d4a146 100%);
+  color: #0e0a02;
+}
+.mst-dialog .mst-btn-video {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.45);
+  color: #e0f2fe;
+}
+.mst-dialog .mst-btn-video:hover {
+  background: rgba(56, 189, 248, 0.28);
+  color: #fff;
+}
+
+/* Responsive Tablet y Móvil para Capsule Mastering */
+@media (max-width: 860px) {
+  .mst-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 14px;
+  }
+  .mst-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .mst-rack-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .mst-dialog {
+    width: calc(100vw - 8px);
+    max-height: calc(100dvh - 8px);
+    border-radius: 12px;
+  }
+  .mst-header {
+    padding: 12px 14px;
+  }
+  .mst-header h2 {
+    font-size: 16.5px;
+  }
+  .mst-body {
+    padding: 12px 14px;
+  }
+  .mst-stats-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mst-footer {
+    padding: 10px 14px 12px;
+  }
+  .mst-foot-actions,
+  .mst-dialog .mst-btn {
+    width: 100%;
+  }
+}
+
+/* Botón destacado MASTERIZAR en la barra de transporte superior y badge de marca */
+.desktop-transport .logo-mastering-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 3px;
+  padding: 2.5px 5.5px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(234, 185, 101, 0.24), rgba(186, 134, 48, 0.16));
+  border: 1px solid rgba(234, 185, 101, 0.45);
+  color: #f4cc7b;
+  font: 700 8.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: 0.1em;
+}
+#btnOpenMastering {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--transport-control-height, 36px);
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(239, 204, 131, 0.52);
+  background: linear-gradient(180deg, #352a17 0%, #221b0f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.22), 0 1px 3px rgba(0, 0, 0, 0.45);
+  color: #f7d996;
+  font: 700 10.5px/1 "Capzule Outfit", -apple-system, sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#btnOpenMastering:hover {
+  background: linear-gradient(180deg, #e8c06e 0%, #bf8c34 100%);
+  border-color: #fae3b0;
+  color: #171105;
+}
+#btnOpenMastering svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+@media (max-width: 1359px) {
+  .desktop-transport .logo-mastering-tag {
+    font-size: 8px;
+    letter-spacing: 0.07em;
+    padding: 2px 4.5px;
+  }
+}
+/* La versión y MASTERIZAR se compactan con NAV FIT (clips.css), nunca se pierden. */

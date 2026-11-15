@@ -184,8 +184,60 @@ function parseAsciiTab(text){
  return finish({title:'Tablatura pegada',measures,tracks:[{name:'Guitarra',tuning,events}]});
 }
 
+// MIDI estándar (.mid / .midi, MThd) → pistas de tablatura (6 cuerdas guitarra o 4 cuerdas bajo).
+function parseMidi(bytes,fallbackTitle='Partitura MIDI'){
+ if(bytes.length<18||bytes[0]!==0x4d||bytes[1]!==0x54||bytes[2]!==0x68||bytes[3]!==0x64)throw Error('No es un archivo MIDI estándar');
+ const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const hdrLen=dv.getUint32(4,false),format=dv.getUint16(8,false),nTracks=dv.getUint16(10,false),rawDiv=dv.getInt16(12,false),tpq=rawDiv>0?rawDiv:480;
+ let pos=8+hdrLen,bpm=0,beatsN=4,beatType=4;const dec=new TextDecoder('utf-8'),rawTracks=[];
+ for(let t=0;t<nTracks&&pos+8<=bytes.length;t++){
+  while(pos+8<=bytes.length&&!(bytes[pos]===0x4d&&bytes[pos+1]===0x54&&bytes[pos+2]===0x72&&bytes[pos+3]===0x6b))pos+=8+dv.getUint32(pos+4,false);
+  if(pos+8>bytes.length)break;
+  const end=Math.min(bytes.length,pos+8+dv.getUint32(pos+4,false));let p=pos+8;pos=end;
+  const rv=()=>{let v=0;for(let k=0;k<4&&p<end;k++){const b=bytes[p++];v=(v<<7)|(b&0x7f);if(!(b&0x80))break}return v};
+  let tick=0,run=0,name='',prog=-1;const open=new Map(),notes=[];
+  const close=(ch,m,at)=>{const k=(ch<<8)|m,st=open.get(k);if(!st?.length)return;const s=st.shift();notes.push({ch,m,beat:s/tpq,dur:Math.max(0.125,(at-s)/tpq)})};
+  while(p<end){
+   tick+=rv();if(p>=end)break;let st=bytes[p];if(st<0x80){if(!run){p++;continue}st=run}else{p++;if(st<0xf0)run=st}
+   if(st===0xff){const mt=bytes[p++],ln=rv(),sl=bytes.subarray(p,Math.min(end,p+ln));p=Math.min(end,p+ln);if(mt===0x03&&!name)name=dec.decode(sl).replace(/\0+/g,'').trim();else if(mt===0x51&&sl.length===3&&!bpm){const mp=(sl[0]<<16)|(sl[1]<<8)|sl[2];if(mp>0)bpm=Math.round(60000000/mp)}else if(mt===0x58&&sl.length>=2){beatsN=sl[0]||4;beatType=2**(sl[1]||2)||4}else if(mt===0x2f)break;continue}
+   if(st===0xf0||st===0xf7){p=Math.min(end,p+rv());continue}if(st>=0xf1)continue;
+   const kind=st&0xf0,ch=st&0x0f,d1=p<end?bytes[p++]:0,d2=(kind===0xc0||kind===0xd0)?0:(p<end?bytes[p++]:0);
+   if(kind===0x90&&d2>0){const k=(ch<<8)|d1;if(!open.has(k))open.set(k,[]);open.get(k).push(tick)}
+   else if(kind===0x80||(kind===0x90&&d2===0))close(ch,d1,tick);
+   else if(kind===0xc0&&prog<0)prog=d1;
+  }
+  for(const [k,st] of open)while(st.length)close((k>>8)&0x0f,k&0xff,tick+Math.round(tpq*0.5));
+  rawTracks.push({name,prog,notes});
+ }
+ const srcTracks=format===0&&rawTracks.length===1?[...new Set(rawTracks[0].notes.map(n=>n.ch))].map(ch=>({name:ch===9?'Batería':`Canal ${ch+1}`,prog:rawTracks[0].prog,notes:rawTracks[0].notes.filter(n=>n.ch===ch)})):rawTracks;
+ const melodic=srcTracks.filter(t=>t.notes.some(n=>n.ch!==9));
+ const chosen=melodic.length?melodic:srcTracks.filter(t=>t.notes.length);
+ let maxBeat=0;
+ const outTracks=chosen.map((t,idx)=>{
+  const list=t.notes.filter(n=>melodic.length?n.ch!==9:true);
+  const minM=Math.min(...list.map(n=>n.m));
+  const isBass=(t.prog>=32&&t.prog<=39)||/bajo|contrabajo|bass/i.test(t.name)||(minM<38&&minM>=24);
+  const tuning=(isBass?STANDARD[4]:STANDARD[6]).slice();
+  const lo=tuning[0],hi=tuning.at(-1)+24;
+  const byBeat=new Map();
+  for(const n of list){
+   let m=n.m;while(m<lo)m+=12;while(m>hi)m-=12;
+   maxBeat=Math.max(maxBeat,n.beat+n.dur);
+   const k=round(n.beat).toFixed(4);if(!byBeat.has(k))byBeat.set(k,[]);byBeat.get(k).push({...n,m});
+  }
+  const assigned=[];
+  for(const grp of byBeat.values())for(const a of assignStrings(grp.map(x=>x.m),tuning)){const src=grp.find(x=>x.m===a.m);assigned.push({beat:src.beat,dur:src.dur,s:a.s,f:a.f,m:a.m})}
+  return {name:t.name||(isBass?'Bajo':`Guitarra ${idx+1}`),tuning,events:groupNotes(assigned)};
+ });
+ const barLen=beatsN*4/beatType,measures=[];
+ for(let s=0;s<Math.max(barLen,Math.ceil(maxBeat/barLen)*barLen);s+=barLen)measures.push({start:s,length:barLen,beats:beatsN,beatType,tempo:s===0?(bpm||120):0});
+ const title=(rawTracks[0]?.name?rawTracks[0].name.replace(/\s*\(Conductor\)\s*$/i,'').trim():'')||fallbackTitle.replace(/\.[^.]+$/,'');
+ return finish({title,measures,tracks:outTracks});
+}
+
 async function parseFile(name,bytes,inflateRaw){
  const lower=name.toLowerCase(),isZip=bytes[0]===0x50&&bytes[1]===0x4b;
+ if(bytes[0]===0x4d&&bytes[1]===0x54&&bytes[2]===0x68&&bytes[3]===0x64)return parseMidi(bytes,name);
  if(isZip){
   const files=await readZip(bytes,inflateRaw),decode=b=>new TextDecoder().decode(b);
   const gpif=[...files.keys()].find(k=>k.toLowerCase().endsWith('score.gpif'));if(gpif)return parseGpif(decode(files.get(gpif)));
@@ -214,6 +266,6 @@ function timeline(score){
  };
 }
 
-const api={parseXml,readZip,parseMusicXML,parseGpif,parseAsciiTab,parseFile,assignStrings,timeline,STANDARD};
+const api={parseXml,readZip,parseMusicXML,parseGpif,parseAsciiTab,parseMidi,parseFile,assignStrings,timeline,STANDARD};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.CapzuleScore=api;
 })(typeof self!=='undefined'?self:globalThis);

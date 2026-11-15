@@ -158,7 +158,15 @@ function contentEndBeats() {
 function songBeats() {
   const content = contentEndBeats();
   const cycleEnd = project.cycle.end || 0;
-  return Math.max(MIN_BARS * 4, Math.ceil(Math.max(content, cycleEnd) / 4) * 4 + 8);
+  let recEnd = 0;
+  if (T.recording && T.rec && A) {
+    const liveBeats = T.rec.beat + Math.max(0, (A.ctx.currentTime - T.rec.t0) / spb());
+    recEnd = Math.ceil((liveBeats + 12) / 32) * 32;
+  } else if (T.pendingRec) {
+    const pendingBeats = (T.pendingRec.beat || 0) + Math.max(0, ((T.pendingRec.stopAt || 0) - (T.pendingRec.t0 || 0)) / spb());
+    recEnd = Math.ceil((pendingBeats + 12) / 32) * 32;
+  }
+  return Math.max(MIN_BARS * 4, Math.ceil(Math.max(content, cycleEnd, recEnd) / 4) * 4 + 8);
 }
 
 function selectedTrack() {
@@ -189,7 +197,7 @@ function commit(label) {
   if (snap === undoHistory.last) return;
   if (undoHistory.last !== null) {
     undoHistory.undo.push({ snap: undoHistory.last, label });
-    if (undoHistory.undo.length > 100) undoHistory.undo.shift();
+    if (undoHistory.undo.length > 30) undoHistory.undo.shift();
     undoHistory.redo = [];
   }
   undoHistory.last = snap;
@@ -218,7 +226,9 @@ function undoRedo(redo) {
 }
 
 function loadProjectData(data) {
+  const issued = typeof project === "undefined" ? 0 : (project?.nextId || 0);
   project = { ...newProjectData(), ...data };
+  if ((project.nextId || 0) < issued) project.nextId = issued;
   project.space = { ...newProjectData().space, ...(data.space || {}) };
   project.cycle = { ...newProjectData().cycle, ...(data.cycle || {}) };
   project.drums = { ...newProjectData().drums, ...(data.drums || {}) };
@@ -233,7 +243,7 @@ function loadProjectData(data) {
 //==============================================================================
 // Guardado en el navegador (IndexedDB): el proyecto y el audio, sin salir del equipo
 
-const store = { db: null, savedBuffers: new Set(), timer: 0 };
+const store = { db: null, savedBuffers: new Map(), timer: 0 };
 
 function openDb() {
   if (store.db) return Promise.resolve(store.db);
@@ -257,6 +267,42 @@ function dbOp(storeName, mode, run) {
   }));
 }
 
+function collectReferencedBufferIds() {
+  const used = new Set();
+  const scan = (proj) => {
+    if (!proj?.tracks) return;
+    for (const t of proj.tracks) {
+      for (const c of t.clips || []) if (c.bufferId) used.add(c.bufferId);
+    }
+  };
+  scan(project);
+  if (typeof undoHistory !== "undefined") {
+    for (const item of undoHistory.undo || []) {
+      try { scan(JSON.parse(item.snap)); } catch {}
+    }
+    for (const item of undoHistory.redo || []) {
+      try { scan(JSON.parse(item.snap)); } catch {}
+    }
+  }
+  return used;
+}
+
+function pruneOrphanBuffers() {
+  const used = collectReferencedBufferIds();
+  for (const id of buffers.keys()) {
+    if (!used.has(id)) {
+      buffers.delete(id);
+      peaksCache.delete(id);
+      store.savedBuffers?.delete(id);
+      if (typeof levelCache !== "undefined") {
+        levelCache.delete(id + ":0");
+        levelCache.delete(id + ":1");
+      }
+      dbOp("buffers", "readwrite", (s) => s.delete(id)).catch(() => {});
+    }
+  }
+}
+
 function scheduleSave() {
   clearTimeout(store.timer);
   store.timer = setTimeout(saveNow, 700);
@@ -264,12 +310,15 @@ function scheduleSave() {
 
 async function saveNow() {
   try {
+    pruneOrphanBuffers();
+    const used = collectReferencedBufferIds();
     for (const [id, buffer] of buffers) {
-      if (store.savedBuffers.has(id)) continue;
+      if (!used.has(id) || store.savedBuffers.get(id) === buffer.length) continue;
       const channels = [];
       for (let c = 0; c < buffer.numberOfChannels; c += 1) channels.push(buffer.getChannelData(c).slice());
       await dbOp("buffers", "readwrite", (s) => s.put({ sampleRate: buffer.sampleRate, channels }, id));
-      store.savedBuffers.add(id);
+      store.savedBuffers.set(id, buffer.length);
+      if (buffer.length > 96000) await new Promise((resolve) => setTimeout(resolve, 0));
     }
     await dbOp("project", "readwrite", (s) => s.put(JSON.stringify(project), "current"));
   } catch (error) {
@@ -290,7 +339,7 @@ async function restoreSaved() {
       const buffer = new AudioBuffer({ length: saved.channels[0].length, numberOfChannels: saved.channels.length, sampleRate: saved.sampleRate });
       saved.channels.forEach((channel, c) => buffer.copyToChannel(channel, c));
       buffers.set(id, buffer);
-      store.savedBuffers.add(id);
+      store.savedBuffers.set(id, buffer.length);
     }
     // El audio que ya no usa ninguna toma se borra
     const keys = await dbOp("buffers", "readonly", (s) => s.getAllKeys());
@@ -485,6 +534,7 @@ function ensureLive() {
   }
   const ctx = new AudioContext({ latencyHint: "interactive" });
   A = buildEngine(ctx, true);
+  clearTimeout(T.idleTimer);
   cancelAnimationFrame(T.raf);
   T.raf = requestAnimationFrame(frame);     // medidores aunque no suene
   $("footerEngine").textContent = `Capzule Web ${VERSION} · ${Math.round(ctx.sampleRate / 100) / 10} kHz · se guarda solo en este navegador`;
@@ -585,7 +635,7 @@ function segTime(seg, beat) {
 
 function addSegment(beat, time) {
   const cycle = project.cycle.on && cycleValid() && beat < project.cycle.end - 1e-6;
-  const seg = { beat, time, end: cycle ? project.cycle.end : songBeats(), cycle };
+  const seg = { beat, time, end: cycle ? project.cycle.end : (T.recording ? Infinity : songBeats()), cycle };
   T.segs.push(seg);
   if (T.segs.length > 4) T.segs.shift();
   scheduleAudioClips(A, seg, T.sources);
@@ -666,6 +716,10 @@ function pump() {
   const horizon = ctx.currentTime + (document.hidden ? 1.6 : 0.2);
   for (let guard = 0; guard < 2000; guard += 1) {
     const seg = T.segs[T.segs.length - 1];
+    if (T.recording && !seg.cycle) {
+      seg.end = Infinity;
+      T.stopAt = 0;
+    }
     if (T.nextStep >= seg.end - 1e-6) {
       const endTime = segTime(seg, seg.end);
       if (seg.cycle) {
@@ -674,7 +728,7 @@ function pump() {
         if (T.rec) T.rec.passes.push({ time: endTime, beat: project.cycle.start });
         continue;
       }
-      if (!T.stopAt) T.stopAt = endTime;
+      if (!T.recording && !T.stopAt) T.stopAt = endTime;
       break;
     }
     const when = segTime(seg, T.nextStep);
@@ -682,7 +736,7 @@ function pump() {
     scheduleStep(A, T.nextStep, when, T.sources, true);
     T.nextStep += 0.25;
   }
-  if (T.stopAt && ctx.currentTime >= T.stopAt) {
+  if (!T.recording && T.stopAt && ctx.currentTime >= T.stopAt) {
     stopTransport(true);
     seek(0);
   }
@@ -710,6 +764,7 @@ function playFrom(beat, startTime) {
   T.timer = setInterval(pump, 25);
   pump();
   $("btnPlay").classList.add("playing");
+  clearTimeout(T.idleTimer);
   cancelAnimationFrame(T.raf);
   T.raf = requestAnimationFrame(frame);
 }
@@ -822,11 +877,13 @@ function latencySeconds() {
 }
 
 async function startRecording() {
-  let track = project.tracks.find((item) => item.arm);
-  if (!track) {
-    track = selectedTrack();
-    if (!track) return;
-    track.arm = true;
+  const armed = project.tracks.filter((item) => item.arm);
+  let targets = armed;
+  if (!targets.length) {
+    const sel = selectedTrack();
+    if (!sel) return;
+    sel.arm = true;
+    targets = [sel];
     renderTracks();
   }
   if (!(await ensureInput())) return;
@@ -839,14 +896,32 @@ async function startRecording() {
   // Cuenta previa: el clic suena aunque el metrónomo esté apagado
   for (let k = 1; k <= bars * 4; k += 1) metroClick(ctx, A.metro, t0 - k * spb(), (bars * 4 - k) % 4 === 0, T.sources);
 
-  T.rec = { trackId: track.id, beat: fromBeat, t0, passes: [{ time: t0, beat: fromBeat }], latency: latencySeconds(), cycle: project.cycle.on && cycleValid() };
-  A.recNode.port.postMessage({ cmd: "start", at: t0 });
-  playFrom(fromBeat, t0);
+  T.rec = {
+    targets: targets.map((t) => ({ id: t.id, name: t.name, channel: typeof selectedInputChannel === "function" ? selectedInputChannel(t) : (t.inputChannel || 0) })),
+    trackId: targets[0].id,
+    beat: fromBeat,
+    t0,
+    passes: [{ time: t0, beat: fromBeat }],
+    latency: latencySeconds(),
+    cycle: project.cycle.on && cycleValid()
+  };
+
+  if (typeof setupRecorders === "function") {
+    setupRecorders(targets, t0);
+  } else if (A?.recNode) {
+    A.recNode.port.postMessage({ cmd: "start", at: t0 });
+  }
+
   T.recording = true;
+  playFrom(fromBeat, t0);
   $("btnRecord").classList.add("recording");
   $("playheadLine").classList.add("recording");
-  status(bars ? `Cuenta previa de ${bars} ${bars === 1 ? "compás" : "compases"}… luego graba en "${track.name}"` : `● Grabando en "${track.name}"`, true);
-  if (bars) setTimeout(() => { if (T.recording) status(`● Grabando en "${track.name}"`, true); }, (t0 - ctx.currentTime) * 1000);
+  const trackNames = targets.map((t) => `"${t.name}"`).join(", ");
+  const statusMsg = targets.length > 1
+    ? (bars ? `Cuenta previa de ${bars} ${bars === 1 ? "compás" : "compases"}… luego graba en ${targets.length} pistas (${trackNames})` : `● Grabando en ${targets.length} pistas (${trackNames})`)
+    : (bars ? `Cuenta previa de ${bars} ${bars === 1 ? "compás" : "compases"}… luego graba en "${targets[0].name}"` : `● Grabando en "${targets[0].name}"`);
+  status(statusMsg, true);
+  if (bars) setTimeout(() => { if (T.recording) status(targets.length > 1 ? `● Grabando en ${targets.length} pistas (${trackNames})` : `● Grabando en "${targets[0].name}"`, true); }, (t0 - ctx.currentTime) * 1000);
 }
 
 function finishRecording() {
@@ -854,61 +929,114 @@ function finishRecording() {
   T.recording = false;
   const stopAt = A.ctx.currentTime;
   T.rec.stopAt = stopAt;
-  // Se graba un poco más: lo que llega tarde por la latencia también es de la toma
-  A.recNode.port.postMessage({ cmd: "stop", at: stopAt + T.rec.latency + 0.02 });
-  T.pendingRec = T.rec;
+  const stopMsg = { cmd: "stop", at: stopAt + T.rec.latency + 0.02 };
+  if (typeof stopRecorders === "function") {
+    stopRecorders(stopMsg);
+  } else if (A?.recNode) {
+    A.recNode.port.postMessage(stopMsg);
+  }
+  T.pendingRec = {
+    ...T.rec,
+    results: new Map(),
+    expected: (T.rec.targets || [{ id: T.rec.trackId }]).length
+  };
+  const currentPending = T.pendingRec;
+  setTimeout(() => {
+    if (T.pendingRec === currentPending && currentPending.results.size > 0) {
+      finalizeMultitrackRecording(currentPending);
+    }
+  }, 1500);
   T.rec = null;
   $("btnRecord").classList.remove("recording");
   $("playheadLine").classList.remove("recording");
 }
 
+function onTakeDone(trackId, message) {
+  const pending = T.pendingRec;
+  if (!pending) return;
+  const resolvedId = (trackId === "__primary" ? pending.targets?.[0]?.id : trackId) || pending.targets?.[0]?.id || pending.trackId;
+  pending.results.set(resolvedId, message);
+  if (pending.results.size >= pending.expected) {
+    finalizeMultitrackRecording(pending);
+  }
+}
+
 /** Arma las tomas: una por vuelta del ciclo (apiladas, suena la última), alineadas con la latencia. */
 function takeRecorded(message) {
-  const rec = T.pendingRec;
-  T.pendingRec = null;
-  const track = project.tracks.find((item) => item.id === rec?.trackId);
-  if (!rec || !track || message.first === null) {
+  if (T.pendingRec) {
+    const trackId = T.pendingRec.targets?.[0]?.id || T.pendingRec.trackId;
+    onTakeDone(trackId, message);
+  }
+}
+
+function finalizeMultitrackRecording(pending) {
+  if (T.pendingRec === pending) T.pendingRec = null;
+  const passes = pending.passes.filter((pass) => pass.time < pending.stopAt);
+  const createdClips = [];
+  const trackSummaries = [];
+
+  const targets = pending.targets || (pending.trackId ? [{ id: pending.trackId, name: project.tracks.find((t) => t.id === pending.trackId)?.name || "Pista" }] : []);
+
+  for (const target of targets) {
+    const track = project.tracks.find((item) => item.id === target.id);
+    const message = pending.results.get(target.id);
+    if (!track || !message || message.first === null || !message.chunks?.length) continue;
+    const length = message.chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    if (length <= 0) continue;
+    const buffer = new AudioBuffer({ length: Math.max(1, length), numberOfChannels: 1, sampleRate: A.ctx.sampleRate });
+    const data = buffer.getChannelData(0);
+    let at = 0;
+    for (const chunk of message.chunks) { data.set(chunk, at); at += chunk.length; }
+    message.chunks.length = 0;
+    pending.results.delete(target.id);
+    const bufferId = nextId("b");
+    buffers.set(bufferId, buffer);
+
+    const takes = [];
+    const secPerBeat = typeof spb === "function" ? spb() : 60 / Math.max(1, project.bpm || 120);
+    passes.forEach((pass, j) => {
+      const end = j + 1 < passes.length ? passes[j + 1].time : pending.stopAt;
+      const rawOffset = pass.time - message.first + pending.latency;
+      const lateSec = Math.max(0, -rawOffset);
+      const offset = Math.max(0, rawOffset);
+      const dur = Math.min(end - pass.time - lateSec, buffer.duration - offset);
+      if (dur < 0.1) return;
+      const startBeat = pass.beat + lateSec / secPerBeat;
+      takes.push({ id: nextId("c"), kind: "audio", bufferId, start: startBeat, offset, dur, gainDb: 0, muted: false, name: `${track.name} ${clipCount(track) + takes.length + 1}`, take: null });
+    });
+    if (!takes.length) continue;
+    if (takes.length > 1) {
+      const group = nextId("g");
+      takes.forEach((clip, i) => {
+        clip.take = { group, number: i + 1 };
+        clip.muted = i + 1 < takes.length;
+        clip.name = `Toma ${i + 1}`;
+      });
+    }
+    track.clips.push(...takes);
+    createdClips.push(...takes);
+    peakOf(bufferId);
+    trackSummaries.push(track.name);
+  }
+
+  if (!createdClips.length) {
     status("No llegó audio de la entrada");
     return;
   }
-  const length = message.chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const buffer = new AudioBuffer({ length: Math.max(1, length), numberOfChannels: 1, sampleRate: A.ctx.sampleRate });
-  const data = buffer.getChannelData(0);
-  let at = 0;
-  for (const chunk of message.chunks) { data.set(chunk, at); at += chunk.length; }
-  const bufferId = nextId("b");
-  buffers.set(bufferId, buffer);
 
-  const passes = rec.passes.filter((pass) => pass.time < rec.stopAt);
-  const takes = [];
-  passes.forEach((pass, j) => {
-    const end = j + 1 < passes.length ? passes[j + 1].time : rec.stopAt;
-    const offset = pass.time - message.first + rec.latency;
-    const dur = Math.min(end - pass.time, buffer.duration - offset);
-    if (dur < 0.1 || offset < 0) return;
-    takes.push({ id: nextId("c"), kind: "audio", bufferId, start: pass.beat, offset, dur, gainDb: 0, muted: false, name: `${track.name} ${clipCount(track) + takes.length + 1}`, take: null });
-  });
-  if (!takes.length) {
-    status("La toma quedó vacía (muy corta)");
-    return;
-  }
-  if (takes.length > 1) {
-    const group = nextId("g");
-    takes.forEach((clip, i) => {
-      clip.take = { group, number: i + 1 };
-      clip.muted = i + 1 < takes.length;
-      clip.name = `Toma ${i + 1}`;
-    });
-  }
-  track.clips.push(...takes);
-  ui.sel = new Set([takes[takes.length - 1].id]);
-  peakOf(bufferId);
-  commit("grabar");
+  ui.sel = new Set(createdClips.map((c) => c.id));
+  commit(trackSummaries.length > 1 ? `grabar pistas (${trackSummaries.join(", ")})` : "grabar");
   refreshAll();
-  const latencyMs = Math.round(rec.latency * 1000);
-  status(takes.length > 1
-    ? `${takes.length} tomas apiladas: suena la última. Clic derecho en la toma > elige otra · latencia compensada ${latencyMs} ms`
-    : `Toma guardada · ${buffer.duration.toFixed(1)} s en PCM · latencia compensada ${latencyMs} ms`);
+  const latencyMs = Math.round(pending.latency * 1000);
+  if (trackSummaries.length > 1) {
+    status(`● Grabadas ${trackSummaries.length} pistas por separado (${trackSummaries.join(", ")}) · latencia compensada ${latencyMs} ms`);
+  } else {
+    const clip = createdClips[createdClips.length - 1];
+    const buf = buffers.get(clip?.bufferId);
+    status(createdClips.length > 1
+      ? `${createdClips.length} tomas apiladas en "${trackSummaries[0]}": suena la última · latencia compensada ${latencyMs} ms`
+      : `Toma guardada en "${trackSummaries[0]}" · ${buf ? buf.duration.toFixed(1) : ""} s en PCM · latencia compensada ${latencyMs} ms`);
+  }
 }
 
 function clipCount(track) {
@@ -1556,11 +1684,13 @@ async function normalizeClips() {
 // Dibujo: pistas, tomas, regla
 
 function peakOf(bufferId) {
-  if (peaksCache.has(bufferId)) return peaksCache.get(bufferId);
   const buffer = buffers.get(bufferId);
   if (!buffer) return null;
+  const count = Math.ceil(buffer.length / PEAK_STEP);
+  const cached = peaksCache.get(bufferId);
+  if (cached && cached.length === count) return cached;
   const data = buffer.getChannelData(0);
-  const peaks = new Float32Array(Math.ceil(data.length / PEAK_STEP));
+  const peaks = new Float32Array(count);
   for (let p = 0; p < peaks.length; p += 1) {
     let m = 0;
     const end = Math.min(data.length, (p + 1) * PEAK_STEP);
@@ -1594,11 +1724,26 @@ function syncTransportUi() {
   $("masterVolume").value = String(project.masterDb);
   $("masterVolumeDb").textContent = fmtDb(project.masterDb);
   const armed = project.tracks.filter((track) => track.arm).length;
-  $("armedDisplay").textContent = `REC ${armed}/1`;
+  $("armedDisplay").textContent = armed > 1 ? `REC ${armed} pistas` : `REC ${armed}/1`;
   $("armedDisplay").classList.toggle("hot", armed > 0);
 }
 
+function selectTrack(index) {
+  if (ui.selTrack === index) return;
+  const oldIndex = ui.selTrack;
+  ui.selTrack = index;
+  const headers = $("trackHeadersList")?.querySelectorAll(".track-header-row");
+  if (headers && headers[oldIndex]) headers[oldIndex].classList.remove("selected");
+  if (headers && headers[index]) headers[index].classList.add("selected");
+  const lanes = $("trackLanesList")?.querySelectorAll(".track-lane-row");
+  if (lanes && lanes[oldIndex]) lanes[oldIndex].classList.remove("selected");
+  if (lanes && lanes[index]) lanes[index].classList.add("selected");
+  $("activeTrackTag").textContent = selectedTrack() ? `${ui.selTrack + 1}: ${selectedTrack().name}` : "—";
+  renderRack();
+}
+
 function renderTracks() {
+  if (typeof invalidateMeterFillsCache === "function") invalidateMeterFillsCache();
   const headers = $("trackHeadersList");
   headers.innerHTML = "";
   const n = project.tracks.length;
@@ -1626,7 +1771,7 @@ function renderTracks() {
         </div>
       </div>
       <span class="track-meter" title="Nivel de salida de la pista"><span class="track-meter-fill"></span></span>`;
-    header.addEventListener("pointerdown", () => { if (ui.selTrack !== index) { ui.selTrack = index; renderTracks(); renderLanes(); renderRack(); } });
+    header.addEventListener("pointerdown", () => selectTrack(index));
     header.querySelector(".track-name-badge").addEventListener("dblclick", (event) => renameTrack(event.target, track));
     header.querySelectorAll("[data-act]").forEach((button) => {
       button.addEventListener("click", (event) => {
@@ -1635,9 +1780,13 @@ function renderTracks() {
         if (act === "fx") { ui.selTrack = index; openGear("tab-studio-fx", true); refreshAll(); return; }
         if (act === "delete") { deleteTrack(index); return; }
         if (act === "arm") {
-          const next = !track.arm;
-          project.tracks.forEach((item) => { item.arm = false; });   // una entrada: una pista a la vez
-          track.arm = next;
+          if (event.altKey) {
+            const next = !track.arm;
+            project.tracks.forEach((item) => { item.arm = false; });
+            track.arm = next;
+          } else {
+            track.arm = !track.arm;
+          }
         } else if (act === "monitor") {
           track.monitor = !track.monitor;
           if (track.monitor && !A?.input) ensureInput();
@@ -1721,12 +1870,10 @@ function renderLanes() {
     for (const clip of ordered) lane.appendChild(clipElement(track, index, clip));
     lane.addEventListener("pointerdown", (event) => {
       if (event.target.closest(".audio-clip") || event.button !== 0) return;
-      ui.selTrack = index;
+      selectTrack(index);
       ui.sel.clear();
       seek(snap(event.offsetX / ui.pxPerBeat, event.shiftKey));
-      renderTracks();
       renderLanes();
-      renderRack();
     });
     lane.addEventListener("dragover", (event) => { event.preventDefault(); lane.classList.add("drop"); });
     lane.addEventListener("dragleave", () => lane.classList.remove("drop"));
@@ -1809,9 +1956,13 @@ function paintPlayhead() {
   const bar = Math.floor(beat / 4) + 1;
   const quarter = Math.floor(mod(beat, 4)) + 1;
   const ticks = Math.floor(mod(beat, 1) * 100);
-  $("counterBars").textContent = `${String(bar).padStart(3, "0")}.${quarter}.${String(ticks).padStart(2, "0")}`;
+  const barsStr = `${String(bar).padStart(3, "0")}.${quarter}.${String(ticks).padStart(2, "0")}`;
+  const counterBars = $("counterBars");
+  if (counterBars && counterBars.textContent !== barsStr) counterBars.textContent = barsStr;
   const seconds = Math.max(0, beat * spb());
-  $("counterTime").textContent = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}.${Math.floor((seconds % 1) * 10)}`;
+  const secStr = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}.${Math.floor((seconds % 1) * 10)}`;
+  const counterTime = $("counterTime");
+  if (counterTime && counterTime.textContent !== secStr) counterTime.textContent = secStr;
 }
 
 function paintCycleShade() {
@@ -2203,6 +2354,10 @@ function drawEq() {
 }
 
 function renderDrums() {
+  if (typeof cachedStepPads !== "undefined") {
+    cachedStepPads = null;
+    lastStepColumn = -1;
+  }
   const table = $("stepSequencerTable");
   table.innerHTML = "";
   $("swDrums").checked = project.drums.on;
@@ -2248,12 +2403,14 @@ function openGear(tab, forceOpen) {
 //==============================================================================
 // Medidores y cabezal (cada cuadro)
 
-const meterData = new Float32Array(1024);
+const meterData = new Float32Array(2048);
 function peakOfAnalyser(analyser) {
-  const data = meterData.subarray(0, analyser.fftSize);
+  if (!analyser) return 0;
+  const size = Math.min(meterData.length, analyser.fftSize || 512);
+  const data = meterData.subarray(0, size);
   analyser.getFloatTimeDomainData(data);
   let peak = 0;
-  for (let i = 0; i < data.length; i += 1) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+  for (let i = 0; i < size; i += 1) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
   return peak;
 }
 
@@ -2263,10 +2420,35 @@ function meterHeight(peak) {
   return clamp((db + 60) / 60, 0, 1);
 }
 
+let cachedMeterFills = null;
+const lastMeterHeights = new Map();
+const lastMeterHots = new Map();
+const lastMeterClips = new Map();
+let cachedStepPads = null;
+let lastStepColumn = -1;
+
+function invalidateMeterFillsCache() {
+  cachedMeterFills = null;
+  lastMeterHeights.clear();
+  lastMeterHots.clear();
+  lastMeterClips.clear();
+}
+
 function frame() {
+  clearTimeout(T.idleTimer);
+  let maxMeterLevel = 0;
   if (A) {
+    A._inputPeakByCh ||= new Map();
+    A._inputPeakByCh.clear();
+    const readInputCh = (ch) => {
+      if (A._inputPeakByCh.has(ch)) return A._inputPeakByCh.get(ch);
+      const an = (typeof getChannelMeter === "function" ? getChannelMeter(A, ch) : A.channelMeters?.get(ch)) || (ch === 0 ? A.inputMeter : null) || A.inputMeter;
+      const p = an ? peakOfAnalyser(an) : 0;
+      A._inputPeakByCh.set(ch, p);
+      return p;
+    };
     const left = peakOfAnalyser(A.meterL), right = peakOfAnalyser(A.meterR);
-    const decay = (key, value) => { const v = Math.max(value, (meterLevels.get(key) || 0) * 0.85); meterLevels.set(key, v); return v; };
+    const decay = (key, value) => { const v = Math.max(value, (meterLevels.get(key) || 0) * 0.85); meterLevels.set(key, v); if (v > maxMeterLevel) maxMeterLevel = v; return v; };
     const l = decay("L", left), r = decay("R", right);
     $("needleLeft").style.width = `${meterHeight(l) * 100}%`;
     $("needleRight").style.width = `${meterHeight(r) * 100}%`;
@@ -2274,26 +2456,75 @@ function frame() {
     $("needleRight").classList.toggle("hot", r > 0.5);
     if (left >= 0.999 || right >= 0.999) ui.clipLatched = true;
     $("masterClipLed").classList.toggle("clip", ui.clipLatched);
-    const fills = document.querySelectorAll(".track-meter-fill");
+
+    if (!cachedMeterFills || cachedMeterFills.length !== project.tracks.length) {
+      cachedMeterFills = Array.from(document.querySelectorAll(".track-meter-fill"));
+    }
+    const fills = cachedMeterFills;
     project.tracks.forEach((track, index) => {
       const strip = A.strips.get(track.id);
-      if (!strip || !fills[index]) return;
+      const fill = fills[index];
+      if (!strip || !fill) return;
       let peak = peakOfAnalyser(strip.meter);
-      if (track.arm && A.inputMeter && !track.monitor) peak = Math.max(peak, peakOfAnalyser(A.inputMeter));
+      if ((track.arm || T.recording) && !track.monitor && A.input) {
+        const ch = typeof selectedInputChannel === "function" ? selectedInputChannel(track) : (track.inputChannel || 0);
+        peak = Math.max(peak, readInputCh(ch));
+      }
       const v = decay(track.id, peak);
-      fills[index].style.height = `${meterHeight(v) * 100}%`;
-      fills[index].classList.toggle("hot", v > 0.5);
-      fills[index].classList.toggle("clip", peak >= 0.999);
+      const h = Math.round(meterHeight(v) * 1000) / 10;
+      const prevH = lastMeterHeights.get(track.id);
+      if (prevH === undefined || Math.abs(h - prevH) >= 0.4 || (h === 0 && prevH > 0) || (prevH === 0 && h > 0)) {
+        fill.style.width = `${h}%`;
+        fill.style.height = `${h}%`;
+        lastMeterHeights.set(track.id, h);
+      }
+      const isHot = v > 0.5;
+      if (lastMeterHots.get(track.id) !== isHot) {
+        fill.classList.toggle("hot", isHot);
+        lastMeterHots.set(track.id, isHot);
+      }
+      const isClip = peak >= 0.999;
+      if (lastMeterClips.get(track.id) !== isClip) {
+        fill.classList.toggle("clip", isClip);
+        lastMeterClips.set(track.id, isClip);
+      }
     });
-    $("metronomePulse").classList.toggle("flash", T.playing && project.metronome && mod(currentBeat(), 1) < 0.12);
+    const metroFlash = T.playing && project.metronome && mod(currentBeat(), 1) < 0.12;
+    $("metronomePulse").classList.toggle("flash", metroFlash);
   }
   if (T.playing) {
     paintPlayhead();
     const beat = currentBeat();
-    document.querySelectorAll(".step-pad").forEach((pad, index) => pad.classList.toggle("current", index % 16 === Math.floor(mod(beat, 4) * 4)));
+    const stepCol = Math.floor(mod(beat, 4) * 4);
+    if (stepCol !== lastStepColumn) {
+      if (!cachedStepPads || cachedStepPads.length === 0) {
+        cachedStepPads = Array.from(document.querySelectorAll(".step-pad"));
+      }
+      if (cachedStepPads.length) {
+        for (let i = 0; i < cachedStepPads.length; i++) {
+          const isCurrent = i % 16 === stepCol;
+          if (cachedStepPads[i].classList.contains("current") !== isCurrent) {
+            cachedStepPads[i].classList.toggle("current", isCurrent);
+          }
+        }
+      }
+      lastStepColumn = stepCol;
+    }
+    if (T.recording) {
+      const neededWidth = songBeats() * ui.pxPerBeat;
+      const gridEl = $("timelineGrid");
+      if (gridEl && neededWidth > parseFloat(gridEl.style.minWidth || "0") + 0.5) {
+        renderLanes();
+        drawRuler();
+      }
+    }
     followPlayhead(beat);
   }
-  if (T.playing || A) T.raf = requestAnimationFrame(frame);
+  if (T.playing || T.recording || A?.input || maxMeterLevel >= 5e-4) {
+    T.raf = requestAnimationFrame(frame);
+  } else if (A) {
+    T.idleTimer = setTimeout(() => { T.raf = requestAnimationFrame(frame); }, 100);
+  }
 }
 
 function followPlayhead(beat) {
@@ -2406,7 +2637,15 @@ function onKey(event) {
   else if (key === "m" || key === "s" || key === "a") {
     const track = selectedTrack();
     if (!track) return;
-    if (key === "a") { const next = !track.arm; project.tracks.forEach((t) => { t.arm = false; }); track.arm = next; }
+    if (key === "a") {
+      if (event.altKey) {
+        const next = !track.arm;
+        project.tracks.forEach((t) => { t.arm = false; });
+        track.arm = next;
+      } else {
+        track.arm = !track.arm;
+      }
+    }
     else track[key === "m" ? "mute" : "solo"] = !track[key === "m" ? "mute" : "solo"];
     if (A) syncEngine(A);
     commit(key === "m" ? "mute" : key === "s" ? "solo" : "armar");
@@ -2510,6 +2749,9 @@ function wireUi() {
     $("rulerScroll").scrollLeft = $("timelineScrollArea").scrollLeft;
     $("trackHeadersList").scrollTop = $("timelineScrollArea").scrollTop;
   });
+  $("trackHeadersList")?.addEventListener("wheel", (event) => {
+    $("timelineScrollArea").scrollTop += event.deltaY;
+  }, { passive: true });
   $("timelineScrollArea").addEventListener("wheel", (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();

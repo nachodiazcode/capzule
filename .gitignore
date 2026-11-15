@@ -6,3 +6,6 @@ node_modules/
 # Apps compiladas y respaldos locales
 dist/
 backups/
+
+# Canciones, stems y partituras locales. No van al repo público.
+Biblioteca/

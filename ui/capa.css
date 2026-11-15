@@ -692,3 +692,28 @@
   font: 700 10px ui-monospace, Menlo, monospace;
   cursor: pointer;
 }
+
+@media (max-width: 880px) {
+  #capaDialog:not(.capa-minimized) {
+    left: 12px !important;
+    top: 12px !important;
+    width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    overflow-y: auto !important;
+  }
+}
+@media (max-width: 640px) {
+  #capaDialog:not(.capa-minimized) {
+    left: 6px !important;
+    top: 6px !important;
+    width: calc(100vw - 12px) !important;
+    max-height: calc(100dvh - 12px) !important;
+    border-radius: 14px !important;
+  }
+  .capa-body { padding: 14px; gap: 12px; }
+  .capa-drag-handle { display: none; }
+  .capa-faders, .capa-switches { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .capa-ring { width: 74px; }
+  .capa-infinite-bar { flex-wrap: wrap; }
+  .capa-feedback-group { margin-left: 0; width: 100%; justify-content: space-between; }
+}

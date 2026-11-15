@@ -76,7 +76,8 @@
 .dk-stage-heading b{color:#f4d18a;font-family:ui-monospace,Menlo,monospace;margin:0 2px}
 
 /* Diálogo de duración para agregar batería a la pista */
-.dk-dialog{border:1px solid #4a5966;border-radius:12px;background:#151d24;color:#e4e7ea;padding:0;max-width:440px;width:calc(100% - 32px);box-shadow:0 20px 48px #000c;z-index:99}
+.dk-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;border:1px solid #4a5966;border-radius:14px;background:#151d24;color:#e4e7ea;padding:0!important;max-width:440px!important;width:calc(100% - 24px);box-shadow:0 24px 56px #000d;z-index:99}
+.dk-dialog label{margin:0}
 .dk-dialog::backdrop{background:#00000088;backdrop-filter:blur(4px)}
 .dk-dialog-box{padding:20px}
 .dk-dialog-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -97,4 +98,18 @@
 .dk-dur-custom input{width:70px;padding:5px 8px;background:#0d141a;border:1px solid #3d4c57;border-radius:6px;color:#fff;font:600 13px ui-monospace,Menlo,monospace}
 .dk-btn-accent{background:#e2b66e;border:0;border-radius:6px;padding:7px 14px;color:#1d170c;font:700 12px -apple-system,sans-serif;cursor:pointer}
 .dk-btn-accent:hover{background:#f0c57d}
+@media(max-width:960px){
+ #drumPanel{left:12px!important;top:12px!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 24px)!important;min-width:0!important;min-height:0!important}
+}
+@media(max-width:700px){
+ #drumPanel{left:6px!important;top:6px!important;width:calc(100vw - 12px)!important;height:calc(100dvh - 12px)!important;resize:none;border-radius:12px}
+ .dk-top{padding:10px 44px 10px 12px;gap:6px}
+ .dk-top .dk-close{right:10px;top:10px}
+ .dk-main{grid-template-columns:1fr;grid-template-rows:104px minmax(0,1fr)}
+ .dk-browser{border-right:0;border-bottom:1px solid #34404b;padding:8px}
+ .dk-stage{grid-template-rows:24px minmax(72px,1fr) 22px 104px}
+ .dk-pattern{height:104px}
+ .dk-mixer{padding:8px;gap:5px;-webkit-overflow-scrolling:touch}
+ .dk-dur-grid{grid-template-columns:1fr}
+}
 

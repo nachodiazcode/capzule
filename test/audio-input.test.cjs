@@ -23,9 +23,43 @@ test('unavailable channel and input errors do not leave E enabled',async()=>{
 test('concurrent input requests share the same stream',async()=>{
  const {api,track,calls}=setup();const out=await Promise.all([api.ensureInput(track),api.ensureInput(track)]);assert.deepEqual(out,[true,true]);assert.equal(calls.open,1);
 });
-test('generated app wires both monitoring controls and removes old drum presets',()=>{
+test('avoids Bluetooth headset mic automatically when a built-in or USB mic exists',async()=>{
+ const {api,calls}=setup();
+ let requestedAudio=null;
+ const e={ctx:{state:'running',async resume(){},createMediaStreamSource:()=>({connect(){},disconnect(){},channelCount:2}),createChannelSplitter:()=>({connect(){},disconnect(){}}),createGain:()=>({connect(){},disconnect(){},gain:{value:1}}),createAnalyser:()=>({connect(){},disconnect(){}}),audioWorklet:{async addModule(){}}},input:null,inputChannelCount:2};
+ const track={id:'guitar',name:'Guitarra',monitor:false,inputChannel:0,arm:false,mute:false};
+ const ctx={
+  A:e,ensureLive:()=>e,project:{tracks:[track]},selectedTrack:()=>track,selectedInputChannel:()=>0,desktopAudio:{input:''},
+  navigator:{mediaDevices:{
+   async enumerateDevices(){
+    return [
+     {kind:'audioinput',deviceId:'default',label:'AirPods Pro'},
+     {kind:'audioinput',deviceId:'bt-1',label:'AirPods Pro'},
+     {kind:'audioinput',deviceId:'mac-mic',label:'MacBook Pro Microphone'}
+    ];
+   },
+   async getUserMedia(constraints){
+    requestedAudio=constraints.audio;
+    return {getTracks:()=>[{stop(){}}],getAudioTracks:()=>[{label:'MacBook Pro Microphone',getSettings:()=>({channelCount:2})}]};
+   }
+  }},
+  AudioWorkletNode:function(){return {connect(){},disconnect(){},port:{}}},
+  routeInput(){},status(m){calls.btStatus=m},$:()=>({classList:{add(){},toggle(){}}}),syncEngine(){},commit(){},renderTracks(){},renderRack(){},syncTransportUi(){}
+ };
+ vm.runInNewContext(source+';globalThis.btApi={ensureInput};',ctx);
+ const ok=await ctx.btApi.ensureInput(track);
+ assert.equal(ok,true);
+ assert.equal(requestedAudio.deviceId.exact,'mac-mic');
+ assert.equal(requestedAudio.latency.ideal,0);
+ assert.equal(requestedAudio.sampleRate.ideal,48000);
+ assert.match(calls.btStatus,/Bluetooth evitado/);
+});
+test('generated app wires both monitoring controls, keeps low-latency interactive engine without master lookahead limiter, and removes old drum presets',()=>{
  const path=require('node:path'),app=fs.readFileSync(path.join(__dirname,'../ui/app.js'),'utf8'),html=fs.readFileSync(path.join(__dirname,'../ui/index.html'),'utf8');
  assert.match(app,/await desktopToggleMonitor\(track\);return;/);assert.match(app,/addEventListener\("click", \(\) => desktopToggleMonitor\(\)\)/);
+ assert.match(app,/new AudioContext\(\{ latencyHint: "interactive" \}\)/);
+ assert.doesNotMatch(app,/latencyHint:\s*0\.024/);
+ assert.doesNotMatch(app,/e\.limiter\s*=\s*ctx\.createDynamicsCompressor/);
  assert.match(app,/let project = newProjectData\(\);/);assert.match(app,/const clamp =/);assert.match(app,/const DRUM_PRESETS = \{\};/);assert.doesNotMatch(app,/structuredClone\(DRUM_PRESETS.reptilia\)/);
  const select=html.match(/<select[^>]*id="drumPatternSelect"[^>]*>([\s\S]*?)<\/select>/)[1];assert.doesNotMatch(select,/reptilia|joropo|huayno|funk|ballad/);
 });

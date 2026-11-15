@@ -44,6 +44,10 @@ function register({ ipcMain, getWindow, app, dialog }) {
 
   function vocalFile() {
     const file = path.join(modelsDir(), VOCAL_FILE);
+    const part = `${file}.part`;
+    try {
+      if (!fs.existsSync(file) && fs.statSync(part).size === VOCAL_BYTES) fs.renameSync(part, file);
+    } catch { /* no hay una descarga completa esperando */ }
     try {
       if (fs.statSync(file).size === VOCAL_BYTES) return file;
     } catch { /* la voz fina se baja la primera vez */ }
@@ -171,20 +175,43 @@ function register({ ipcMain, getWindow, app, dialog }) {
     });
   }
 
+  async function installerScript() {
+    const packed = path.join(__dirname, '..', '..', 'scripts', 'stems-engine.sh');
+    const insideAsar = packed.includes(`${path.sep}app.asar${path.sep}`);
+    if (!insideAsar && fs.existsSync(packed)) return packed;
+    let text;
+    try { text = fs.readFileSync(packed, 'utf8'); }
+    catch { return null; }
+    const copy = path.join(home(), 'stems-engine.sh');
+    await fsp.writeFile(copy, text, { mode: 0o755 });
+    return copy;
+  }
+
   async function ensureEngine(event) {
-    if (binary() && modelFile() && vocalFile()) return;
-    const script = path.join(__dirname, '..', '..', 'scripts', 'stems-engine.sh');
-    if (!fs.existsSync(script)) throw Error('Falta el instalador del separador');
-    tell(event, 'Descargando el separador. La primera vez son unos 150 MB.');
-    await run(event, '/bin/bash', [script], 'Sigue descargando el separador…', path.dirname(script));
-    if (!binary() || !modelFile() || !vocalFile()) throw Error('El separador no quedó instalado');
+    const coreReady = !!(binary() && modelFile());
+    if (coreReady && vocalFile()) return;
+    const script = await installerScript();
+    if (!script) {
+      if (coreReady) return;
+      throw Error('Falta el instalador del separador');
+    }
+    tell(event, coreReady ? 'Descargando el modelo fino de voz.' : 'Descargando el separador. La primera vez son unos 150 MB.');
+    try {
+      await run(event, '/bin/bash', [script], 'Sigue descargando el separador…', path.dirname(script));
+    } catch (error) {
+      if (job?.cancelled || /cancelad/i.test(error.message || '')) throw error;
+      if (coreReady) return;
+      throw error;
+    }
+    if (!binary() || !modelFile()) throw Error('El separador no quedó instalado');
   }
 
   async function separateVocals(event, exe, mix, dir) {
+    const model = vocalFile();
+    if (!model) return false;
     const vocalDir = path.join(dir, 'vocal');
     await fsp.rm(vocalDir, { recursive: true, force: true });
     await fsp.mkdir(vocalDir, { recursive: true });
-    const model = vocalFile();
     tell(event, 'Primero la voz, con el modelo más limpio.');
     try {
       await run(event, exe, vocalArgs(model, mix, vocalDir, 'gpu'), 'Sigue en la GPU, separando la voz…', path.dirname(exe));

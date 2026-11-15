@@ -74,3 +74,16 @@
 #peqPanel :is(button,select):focus-visible{outline:2px solid #f4d18a;outline-offset:2px}
 @media(max-width:850px){.peq-editor{gap:8px 12px;padding:12px}.peq-editor-side{grid-template-columns:1fr}.peq-knobs{gap:8px}.peq-knob{width:65px}.peq-footer span:first-child{max-width:70%}.peq-top{gap:8px}.peq-top label select{max-width:125px}}
 .peq-top{position:relative;padding-right:54px}.peq-top .peq-close{position:absolute;right:14px;top:14px}
+@media(max-width:960px){
+ #peqPanel{left:12px!important;top:12px!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 24px)!important;min-width:0!important;min-height:0!important}
+}
+@media(max-width:680px){
+ #peqPanel{left:6px!important;top:6px!important;width:calc(100vw - 12px)!important;height:calc(100dvh - 12px)!important;resize:none;border-radius:12px}
+ .peq-top{padding:10px 44px 10px 12px;gap:6px}
+ .peq-top .peq-close{right:10px;top:10px}
+ .peq-main{grid-template-columns:minmax(0,1fr) 56px}
+ .peq-editor{grid-template-columns:1fr;padding:10px 12px;gap:10px;max-height:44%;overflow-y:auto}
+ .peq-knobs{flex-wrap:wrap;justify-content:center;gap:10px}
+ .peq-footer{flex-wrap:wrap;gap:4px 10px;padding:7px 12px}
+ .peq-footer span:first-child{max-width:100%}
+}

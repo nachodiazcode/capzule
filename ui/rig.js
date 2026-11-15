@@ -258,9 +258,12 @@ function rigBlock(ctx,block,now){
    if(model.voice==='supersonic'){
     const withReverb=(input,level,setBase)=>{
      const o=make('Gain'),dry=make('Gain'),wet=make('Gain'),delay=ctx.createDelay(0.1),conv=make('Convolver'),verbCut=make('BiquadFilter',{type:'lowpass',frequency:5200,Q:0.5});nodes.push(delay);
-     delay.delayTime.value=0.016;conv.buffer=rigImpulse(ctx,1800,4,221961);
-     chain(level,dry,o);chain(level,delay,conv,verbCut,wet,o);
-     return {input,output:o,nodes,set:p=>{setBase(p);const wetLevel=p.reverb/10*0.5;P(dry.gain,1-wetLevel*0.2);P(wet.gain,wetLevel)}};
+     delay.delayTime.value=0.016;
+     chain(level,dry,o);chain(delay,conv,verbCut,wet,o);let revWired=false;
+     return {input,output:o,nodes,set:p=>{setBase(p);const wetLevel=p.reverb/10*0.5;
+      if(wetLevel>0.001){if(!conv.buffer)conv.buffer=rigImpulse(ctx,1800,4,221961);if(!revWired){level.connect(delay);revWired=true}}
+      else if(revWired){try{level.disconnect(delay)}catch{}revWired=false}
+      P(dry.gain,1-wetLevel*0.2);P(wet.gain,wetLevel)}};
     };
     const module=rigSupersonicModules.get(ctx);
     if(module){
@@ -285,16 +288,59 @@ function rigBlock(ctx,block,now){
     });
    }
    if(model.voice==='vox'){
-    // Aproximación musical propia: dos saturaciones suaves, brillo previo, tone stack interactivo
-    // y Tone Cut después de potencia. No se reutiliza DSP del editor USB de VOX.
-    const [i,hp,pre,bright,stage,bass,mid,treble,power,drive,cut,trem,o]=chain(make('Gain'),make('BiquadFilter',{type:'highpass',frequency:65,Q:0.6}),make('Gain'),make('BiquadFilter',{type:'highshelf',frequency:1800}),make('WaveShaper',{oversample:'4x'}),make('BiquadFilter',{type:'lowshelf',frequency:180}),make('BiquadFilter',{type:'peaking',frequency:model.mid[0],Q:model.mid[1]}),make('BiquadFilter',{type:'highshelf',frequency:model.treble}),make('Gain'),make('WaveShaper',{oversample:'4x'}),make('BiquadFilter',{type:'lowpass',Q:0.55}),make('Gain'),make('Gain'));
-    stage.curve=rigCurve(model.hard,0.06);drive.curve=rigCurve(0.8,0.025);
-    const osc=make('Oscillator',{type:'sine'}),depth=make('Gain');osc.connect(depth);depth.connect(trem.gain);osc.start(0);
-    return {input:i,output:o,nodes,set:p=>{const tone=R.voxTone(p),tb=model.channel==='topboost';
-     P(pre.gain,dbToGain(R.ampGainDb(model,p.gain)));P(bright.gain,tb?Math.max(0,4.5-p.gain*0.35):0);
-     P(bass.gain,tb?tone.bass:R.knobDb(p.bass,6));P(mid.gain,R.knobDb(p.middle,5));P(treble.gain,tb?tone.treble:R.knobDb(p.treble,6));
-     P(power.gain,0.65+p.master/10*model.power*3);P(cut.frequency,Math.min(ctx.sampleRate*0.45,tone.cutHz));
-     const d=(p.tremDepth??0)/100*0.48;P(trem.gain,1-d);P(depth.gain,d);P(osc.frequency,p.tremSpeed??4);P(o.gain,dbToGain(model.out+(p.master-5)*1.5));
+    // Modelo VOX AC30 Pro: previo 12AX7 con saturación orgánica EL84 Clase A sin NFB, Chime británico,
+    // Tone Stack interactivo (Top Boost) o directo (Normal), filtro pasivo Tone Cut,
+    // tanque de reverb a resortes Accutronics con tono dedicado y trémolo óptico clásico.
+    const [i,hp,pre,chime,stage,bass,mid,treble,power,drive,cut]=chain(
+      make('Gain'),
+      make('BiquadFilter',{type:'highpass',frequency:62,Q:0.65}),
+      make('Gain'),
+      make('BiquadFilter',{type:'peaking',frequency:3200,Q:0.75}),
+      make('WaveShaper',{oversample:'4x'}),
+      make('BiquadFilter',{type:'lowshelf',frequency:160}),
+      make('BiquadFilter',{type:'peaking',frequency:model.mid[0],Q:model.mid[1]}),
+      make('BiquadFilter',{type:'highshelf',frequency:model.treble}),
+      make('Gain'),
+      make('WaveShaper',{oversample:'4x'}),
+      make('BiquadFilter',{type:'lowpass',Q:0.55})
+    );
+    stage.curve=rigCurve(model.hard,0.06);
+    drive.curve=rigCurve(0.82,0.028);
+
+    const dry=make('Gain'),wet=make('Gain'),mix=make('Gain'),trem=make('Gain'),out=make('Gain'),
+          conv=make('Convolver'),verbTone=make('BiquadFilter',{type:'lowpass',Q:0.6});
+    chain(cut,dry,mix);
+    chain(conv,verbTone,wet,mix);
+    chain(mix,trem,out);
+    let revWired=false;
+
+    const osc=make('Oscillator',{type:'sine'}),depth=make('Gain');
+    osc.connect(depth);depth.connect(trem.gain);osc.start(0);
+
+    return {input:i,output:out,nodes,set:p=>{
+     const tone=R.voxTone(p),tb=model.channel==='topboost';
+     P(pre.gain,dbToGain(R.ampGainDb(model,p.gain)));
+     P(chime.gain,tb?Math.max(0,5.0-p.gain*0.4):1.0);
+     P(bass.gain,tb?tone.bass:R.knobDb(p.bass,6));
+     P(mid.gain,R.knobDb(p.middle,5));
+     P(treble.gain,tb?tone.treble:R.knobDb(p.treble,6));
+     P(power.gain,0.65+p.master/10*model.power*3);
+     P(cut.frequency,Math.min(ctx.sampleRate*0.45,tone.cutHz));
+
+     const wetLevel=((p.reverb??p.reverbLevel??0)/10)*0.52;
+     if(wetLevel>0.001){if(!conv.buffer)conv.buffer=rigImpulse(ctx,2100,4,3030);if(!revWired){cut.connect(conv);revWired=true}}
+     else if(revWired){try{cut.disconnect(conv)}catch{}revWired=false}
+     P(dry.gain,1-wetLevel*0.25);
+     P(wet.gain,wetLevel);
+     const rTone=p.reverbTone??5;
+     P(verbTone.frequency,clamp(1600+rTone*620,1200,8500));
+
+     const d=(p.tremDepth??0)/100*0.48;
+     P(trem.gain,1-d);
+     P(depth.gain,d);
+     P(osc.frequency,p.tremSpeed??4);
+
+     P(out.gain,dbToGain(model.out+(p.master-5)*1.5));
     }};
    }
    if(model.voice==='superbeatle'){
@@ -304,12 +350,15 @@ function rigBlock(ctx,block,now){
     stage.curve=rigCurve(model.hard,0.08);
     if(model.blend){const low=make('BiquadFilter',{type:'lowpass',frequency:250,Q:0.6}),lowGain=make('Gain',{gain:model.blend});chain(i,low,lowGain,o)}
     const dry=make('Gain'),wet=make('Gain'),mix=make('Gain'),trem=make('Gain'),out=make('Gain'),conv=make('Convolver'),cut=make('BiquadFilter',{type:'lowpass',frequency:5200,Q:0.5});
-    conv.buffer=rigImpulse(ctx,1700,5,1141);chain(o,dry,mix);chain(o,conv,cut,wet,mix);chain(mix,trem,out);
+    chain(o,dry,mix);chain(conv,cut,wet,mix);chain(mix,trem,out);let revWired=false;
     const osc=make('Oscillator',{type:'sine'}),depth=make('Gain');osc.connect(depth);depth.connect(trem.gain);osc.start(0);
     return {input:i,output:out,nodes,set:p=>{
      P(pre.gain,dbToGain(R.ampGainDb(model,p.gain)));P(bass.gain,R.knobDb(p.bass,10));P(treble.gain,R.knobDb(p.treble,10));
      P(power.gain,0.35+p.master/10*model.power*3);P(o.gain,dbToGain(model.out-3+(p.master-5)*1.5));
-     const wetLevel=(p.reverb??0)/10*0.45;P(dry.gain,1-wetLevel*0.2);P(wet.gain,wetLevel);
+     const wetLevel=(p.reverb??0)/10*0.45;
+     if(wetLevel>0.001){if(!conv.buffer)conv.buffer=rigImpulse(ctx,1700,5,1141);if(!revWired){o.connect(conv);revWired=true}}
+     else if(revWired){try{o.disconnect(conv)}catch{}revWired=false}
+     P(dry.gain,1-wetLevel*0.2);P(wet.gain,wetLevel);
      const d=(p.tremDepth??0)/100*0.4;P(trem.gain,1-d);P(depth.gain,d);P(osc.frequency,p.tremSpeed??4);
     }};
    }
@@ -330,10 +379,12 @@ function rigBlock(ctx,block,now){
    if(model.voice==='twin'){
     // Retain the existing Normal-channel signal path and legacy parameters.
     const dry=make('Gain'),wet=make('Gain'),mix=make('Gain'),trem=make('Gain'),out=make('Gain'),conv=make('Convolver'),cut=make('BiquadFilter',{type:'lowpass',frequency:5200,Q:0.5});
-    conv.buffer=rigImpulse(ctx,1900,4,651965);chain(o,dry,mix);chain(o,conv,cut,wet,mix);chain(mix,trem,out);
+    chain(o,dry,mix);chain(conv,cut,wet,mix);chain(mix,trem,out);let revWired=false;
     const osc=make('Oscillator',{type:'sine'}),depth=make('Gain');osc.connect(depth);depth.connect(trem.gain);osc.start(0);
     return {input:i,output:out,nodes,set:p=>{const t=R.twinParams(p);setBase(t);
      P(presence.gain,R.knobDb(t.presence,9)+(t.bright?3:0));
+     if(t.wet>0.001){if(!conv.buffer)conv.buffer=rigImpulse(ctx,1900,4,651965);if(!revWired){o.connect(conv);revWired=true}}
+     else if(revWired){try{o.disconnect(conv)}catch{}revWired=false}
      P(dry.gain,1-t.wet*0.2);P(wet.gain,t.wet);P(trem.gain,1-t.depth);P(depth.gain,t.depth);P(osc.frequency,t.speed);P(out.gain,t.gain===0?0:1);
     }};
    }
@@ -341,8 +392,7 @@ function rigBlock(ctx,block,now){
   }
   case 'cab':case 'ir':{
    const input=make('Gain'),body=make('Gain'),roomConv=make('Convolver'),room=make('Gain'),o=make('Gain');
-   roomConv.buffer=rigImpulse(ctx,700,8,99);
-   let set;
+   let set,roomWired=false;
    if(kind==='ir'){
     const conv=make('Convolver'),buffer=rigNormalizedIr(buffers.get(block.ir?.bufferId));conv.normalize=false;
     if(buffer){conv.buffer=buffer;chain(input,conv,body)}else input.connect(body);
@@ -354,8 +404,11 @@ function rigBlock(ctx,block,now){
     // Micrófono: centro = brillante; borde = oscuro. Cerca: más graves (efecto de proximidad).
     set=p=>{const cut=R.micCutoff(cab,p.mic);P(hp.frequency,cab.hpf+p.distance*70);P(res.gain,cab.res[1]+(1-p.distance)*2.5);P(peak.gain,cab.peak[1]*(1-p.mic*0.8));P(lp1.frequency,cut);P(lp2.frequency,cut*1.35);P(o.gain,dbToGain(p.level-4))};
    }
-   body.connect(o);body.connect(roomConv);roomConv.connect(room);room.connect(o);
-   return {input,output:o,nodes,set:p=>{set(p);P(room.gain,p.room*0.9)}};
+   body.connect(o);roomConv.connect(room);room.connect(o);
+   return {input,output:o,nodes,set:p=>{set(p);const rm=(p.room||0)*0.9;
+    if(rm>0.001){if(!roomConv.buffer)roomConv.buffer=rigImpulse(ctx,700,8,99);if(!roomWired){body.connect(roomConv);roomWired=true}}
+    else if(roomWired){try{body.disconnect(roomConv)}catch{}roomWired=false}
+    P(room.gain,rm)}};
   }
  }
  const g=make('Gain');return {input:g,output:g,nodes,set(){}};
@@ -376,7 +429,7 @@ function rigBuild(e,s,rig){
 }
 function rigApply(e,s,track){
  const ctx=e.ctx,rig=track.fx.rig?CapzuleRig.normalize(track.fx.rig):null;
- const needsGate=!!rig?.on&&rig.stomps.some(b=>b?.on&&['gate','fet','opto','capture'].includes(b.kind));
+ const needsGate=!!rig?.on&&[...rig.stomps,...rig.racks].some(b=>b?.on&&['gate','fet','opto','capture'].includes(b.kind));
  const needsSupersonic=!!rig?.on&&rig.amp?.on&&rig.amp.kind==='supersonic';
  const needsDS1=!!rig?.on&&rig.stomps.some(b=>b?.on&&b.kind==='bossds1');
  if(needsGate&&!rigReady.has(ctx))rigPrepare(ctx).then(ok=>{if(ok&&A?.ctx===ctx)syncEngine(A)});

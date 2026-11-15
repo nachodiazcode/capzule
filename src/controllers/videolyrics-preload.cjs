@@ -24,3 +24,9 @@ contextBridge.exposeInMainWorld('capzuleLive',{
  beginSave:name=>ipcRenderer.invoke('capzule-live-begin-save',{name}),
  autosave:name=>ipcRenderer.invoke('capzule-live-autosave',{name})
 });
+contextBridge.exposeInMainWorld('capzuleMedia',{
+ pathForFile:file=>webUtils.getPathForFile(file),
+ extractAudio:filePath=>ipcRenderer.invoke('capzule-media-audio',filePath),
+ transcodeVideo:filePath=>ipcRenderer.invoke('capzule-media-transcode',filePath),
+ exportCover:payload=>ipcRenderer.invoke('capzule-cover-video-export',payload)
+});

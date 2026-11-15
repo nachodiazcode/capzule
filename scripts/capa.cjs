@@ -44,7 +44,7 @@ module.exports=function capa(html,ui){
      </div>
     </div>
     <div class="capa-smart-toggles">
-     <button type="button" id="capaAutoTrigger" class="capa-toggle-pill active" title="Empieza a grabar automáticamente al detectar el primer sonido de la guitarra o voz (¡sin atrasos!)">
+     <button type="button" id="capaAutoTrigger" class="capa-toggle-pill" title="Empieza a grabar automáticamente al detectar el primer sonido de la guitarra o voz (¡sin atrasos!)">
       <span class="capa-pill-dot">⚡</span>
       <span>AUTO-DISPARO AUDIO</span>
      </button>

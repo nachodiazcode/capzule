@@ -42,7 +42,8 @@
 #scoreToggle{background:none;border:1px solid transparent;border-radius:4px;color:var(--text-dim,#8a9198);font:inherit;padding:1px 8px;margin-right:4px;cursor:pointer}
 #scoreToggle:hover{color:var(--text,#d9dcdf);border-color:#ffffff24}
 #scoreToggle.active{color:var(--text,#d9dcdf);background:#ffffff12;border-color:#ffffff24}
-#scorePasteDialog{width:min(640px,calc(100vw - 48px));max-width:none}
+#scorePasteDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(640px,calc(100vw - 24px));max-width:none!important;border-radius:14px}
+@media (max-width:640px){.score-toolbar{padding:6px 10px;gap:6px 8px}.score-view{margin:0 10px 10px}}
 #scorePasteDialog textarea{box-sizing:border-box;width:100%;min-height:220px;background:#14171a;color:#e1e5eb;border:1px solid #465463;border-radius:6px;padding:10px;font:12px/1.35 ui-monospace,Menlo,monospace;resize:vertical;white-space:pre;overflow:auto}
 #scorePasteDialog .score-paste-actions{display:flex;justify-content:flex-end;gap:8px}
 #scorePasteError{color:#ff8a80}
