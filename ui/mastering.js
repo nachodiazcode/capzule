@@ -45,7 +45,7 @@ function ensureMasteringDialog() {
     <div class="mst-console">
       <header class="mst-header">
         <div class="mst-title-block">
-          <span class="mst-kicker">CAPSULE V2.2.1 · SALA DE MASTERIZACIÓN</span>
+          <span class="mst-kicker">CAPSULE V2.5.0 · SALA DE MASTERIZACIÓN</span>
           <h2 id="mstTitle">Consola de Masterización Analógica &amp; Digital</h2>
         </div>
         <div class="mst-header-actions">

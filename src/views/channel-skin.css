@@ -1,4 +1,4 @@
-/* Panel de Sonido & Efectos (Capsule V2.2.1 Studio Channel Strip).
+/* Panel de Sonido & Efectos (Capsule V2.5.0 Studio Channel Strip).
    Se carga después de channel.css y gana por especificidad (#gearSection). */
 
 body.theme-desktop #gearSection:not(.is-closed) {

@@ -9,7 +9,7 @@ const EQ_FREQS = [60, 150, 400, 1000, 2500, 6000, 14000];
 const EQ_LABELS = ["60 Hz", "150 Hz", "400 Hz", "1 kHz", "2.5 kHz", "6 kHz", "14 kHz"];
 const VOICES = ["Bombo", "Caja", "Charles", "Aro", "Tom"];
 const COLORS = ["#4f8fd6", "#d65f4f", "#5fb46a", "#d6a94f", "#9a6fd6", "#4fc1c9", "#d66fa8", "#8fb44f"];
-const ROW = 84;               // alto de una pista (px), igual que en el CSS
+let ROW = 84;                 // alto de una pista (px), igual que en el CSS
 const MIN_BARS = 16;
 const RULER_H = 42, STRIP_H = 14;
 const PEAK_STEP = 256;        // muestras por punto de la forma de onda
@@ -1037,6 +1037,7 @@ function finalizeMultitrackRecording(pending) {
       ? `${createdClips.length} tomas apiladas en "${trackSummaries[0]}": suena la última · latencia compensada ${latencyMs} ms`
       : `Toma guardada en "${trackSummaries[0]}" · ${buf ? buf.duration.toFixed(1) : ""} s en PCM · latencia compensada ${latencyMs} ms`);
   }
+  if (typeof promptSaveRecording === "function") void promptSaveRecording(createdClips);
 }
 
 function clipCount(track) {
@@ -1124,6 +1125,210 @@ function splitAt(beat) {
   commit("dividir");
   renderLanes();
   reschedule();
+}
+
+// X: un clic divide en ese punto. Arrastrar saca ese tiempo de la canción y adelanta lo que sigue.
+let cutArmed = false;
+let cancelCutGesture = null;
+
+function trimClipEnd(clip, beat) {
+  if (clip.kind === "audio") clip.dur = Math.max(0, (beat - clip.start) * spb());
+  else clip.length = Math.max(0, beat - clip.start);
+}
+
+function trimClipStart(clip, beat) {
+  const cut = beat - clip.start;
+  if (clip.kind === "audio") {
+    clip.offset += cut * spb();
+    clip.dur -= cut * spb();
+  } else {
+    clip.noteOffset = (clip.noteOffset || 0) + cut;
+    clip.length -= cut;
+  }
+  clip.start = beat;
+}
+
+function pieceTooSmall(clip) {
+  return clip.kind === "audio" ? clip.dur < 0.03 : clip.length < 0.05;
+}
+
+function cutTimeRange(tracks, startBeat, endBeat) {
+  const span = endBeat - startBeat;
+  if (!(span > 0) || span * spb() < 0.02) return false;
+  let changed = false;
+  for (const track of tracks) {
+    const next = [];
+    for (const clip of track.clips) {
+      const c0 = clip.start;
+      const c1 = clipEnd(clip);
+      if (c1 <= startBeat + 1e-4) { next.push(clip); continue; }
+      if (c0 >= endBeat - 1e-4) { clip.start -= span; next.push(clip); changed = true; continue; }
+      changed = true;
+      const keepLeft = c0 < startBeat - 1e-4;
+      const keepRight = c1 > endBeat + 1e-4;
+      if (keepLeft && keepRight) {
+        const right = structuredClone(clip);
+        right.id = nextId("c");
+        trimClipEnd(clip, startBeat);
+        trimClipStart(right, endBeat);
+        right.start = startBeat;
+        if (!pieceTooSmall(clip)) next.push(clip);
+        if (!pieceTooSmall(right)) next.push(right);
+      } else if (keepLeft) {
+        trimClipEnd(clip, startBeat);
+        if (!pieceTooSmall(clip)) next.push(clip);
+      } else if (keepRight) {
+        trimClipStart(clip, endBeat);
+        clip.start = startBeat;
+        if (!pieceTooSmall(clip)) next.push(clip);
+      }
+    }
+    track.clips = next;
+  }
+  if (changed) {
+    const live = new Set(project.tracks.flatMap((track) => track.clips.map((clip) => clip.id)));
+    ui.sel = new Set([...ui.sel].filter((id) => live.has(id)));
+  }
+  return changed;
+}
+
+function timeAfterCut(beat, startBeat, endBeat) {
+  if (beat >= endBeat) return beat - (endBeat - startBeat);
+  if (beat > startBeat) return startBeat;
+  return beat;
+}
+
+function shiftCycleAfterCut(startBeat, endBeat) {
+  const cycle = project.cycle;
+  if (!cycle || !(endBeat > startBeat)) return;
+  const start = timeAfterCut(cycle.start, startBeat, endBeat);
+  const end = timeAfterCut(cycle.end, startBeat, endBeat);
+  cycle.start = Math.min(start, end);
+  cycle.end = Math.max(start, end);
+  if (!(cycle.end > cycle.start + 0.01)) cycle.on = false;
+}
+
+function splitTracksAt(tracks, beat) {
+  const rights = [];
+  for (const track of tracks) {
+    for (const clip of [...track.clips]) {
+      if (!(beat > clip.start + 1e-3 && beat < clipEnd(clip) - 1e-3)) continue;
+      const right = structuredClone(clip);
+      right.id = nextId("c");
+      const cut = beat - clip.start;
+      if (clip.kind === "audio") {
+        right.offset = clip.offset + cut * spb();
+        right.dur = clip.dur - cut * spb();
+        clip.dur = cut * spb();
+      } else {
+        right.noteOffset = (clip.noteOffset || 0) + cut;
+        right.length = clip.length - cut;
+        clip.length = cut;
+      }
+      right.start = beat;
+      track.clips.push(right);
+      rights.push(right.id);
+    }
+  }
+  if (rights.length) ui.sel = new Set(rights);
+  return rights.length;
+}
+
+function hideCutShade() {
+  const shade = $("cutShade");
+  if (!shade) return;
+  shade.classList.add("hidden");
+}
+
+function showCutShade(a, b, trackIndex) {
+  const shade = $("cutShade");
+  if (!shade) return;
+  const start = Math.min(a, b);
+  const end = Math.max(a, b);
+  shade.classList.remove("hidden");
+  shade.style.left = `${start * ui.pxPerBeat}px`;
+  shade.style.width = `${Math.max(1, (end - start) * ui.pxPerBeat)}px`;
+  if (trackIndex == null) {
+    shade.style.top = "0";
+    shade.style.height = "100%";
+  } else {
+    const lane = $("trackLanesList")?.children[trackIndex];
+    shade.style.top = lane ? `${lane.offsetTop}px` : "0";
+    shade.style.height = lane ? `${lane.offsetHeight}px` : "100%";
+  }
+}
+
+function finishCut() {
+  cutArmed = false;
+  document.body.classList.remove("cut-armed");
+  hideCutShade();
+  if (cancelCutGesture) cancelCutGesture();
+}
+
+function armCut() {
+  if (T.recording) { status("Detén la grabación para cortar", true); return; }
+  if (cutArmed) { finishCut(); status("Corte cancelado"); return; }
+  cutArmed = true;
+  document.body.classList.add("cut-armed");
+  status("Arrastra el tiempo que sale de la canción. Un clic divide. X cancela.");
+}
+
+function beatFromCutEvent(event, useRuler) {
+  const el = useRuler ? $("rulerCanvas") : $("timelineGrid");
+  return Math.max(0, (event.clientX - el.getBoundingClientRect().left) / ui.pxPerBeat);
+}
+
+function beginCutGesture(event, trackIndex) {
+  if (T.recording) { status("Detén la grabación para cortar", true); return; }
+  hideMenu();
+  const useRuler = trackIndex == null;
+  const origin = beatFromCutEvent(event, useRuler);
+  let last = origin;
+  let moved = false;
+  let dropped = false;
+  const move = (ev) => {
+    if (dropped) return;
+    if (!moved && Math.abs(ev.clientX - event.clientX) < 4 && Math.abs(ev.clientY - event.clientY) < 4) return;
+    moved = true;
+    last = beatFromCutEvent(ev, useRuler);
+    showCutShade(origin, last, null);
+  };
+  const up = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    cancelCutGesture = null;
+    hideCutShade();
+    if (dropped) return;
+    finishCut();
+    if (!moved) {
+      const tracks = trackIndex == null ? project.tracks : [project.tracks[trackIndex]].filter(Boolean);
+      const count = splitTracksAt(tracks, origin);
+      if (!count) { status("Ahí no hay una toma para dividir", true); return; }
+      commit("dividir");
+      renderLanes();
+      reschedule();
+      status("Dividido · ⌘Z para deshacer");
+      return;
+    }
+    const start = Math.min(origin, last);
+    const end = Math.max(origin, last);
+    if (!cutTimeRange(project.tracks, start, end)) { status("Ese tramo no corta nada", true); return; }
+    shiftCycleAfterCut(start, end);
+    const beatNow = T.playing ? currentBeat() : ui.playBeat;
+    commit("cortar tramo");
+    refreshAll();
+    seek(timeAfterCut(beatNow, start, end));
+    status(`La canción se acortó ${((end - start) * spb()).toFixed(2)} s · ⌘Z para deshacer`);
+  };
+  cancelCutGesture = () => {
+    dropped = true;
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    cancelCutGesture = null;
+    hideCutShade();
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
 }
 
 function repeatSelection() {
@@ -1538,6 +1743,72 @@ function encodeWav24(buffer) {
   return new Blob([out], { type: "audio/wav" });
 }
 
+function recordingFileName(track, clip) {
+  const raw = `${track?.name || "Pista"} - ${clip?.name || "Toma"}`.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  return `${raw || "Grabacion"}.wav`;
+}
+
+function clipsToSave(explicit) {
+  const audio = (list) => (list || []).filter((clip) => clip && clip.kind === "audio" && clip.bufferId && buffers.get(clip.bufferId));
+  const given = audio(explicit);
+  if (given.length) return given;
+  const selected = audio(project.tracks.flatMap((track) => track.clips.filter((clip) => ui.sel?.has(clip.id))));
+  if (selected.length) return selected;
+  const all = audio(project.tracks.flatMap((track) => track.clips));
+  return all.length ? [all[all.length - 1]] : [];
+}
+
+let saveRecordingBusy = false;
+async function promptSaveRecording(explicit) {
+  if (saveRecordingBusy) return;
+  if (T.recording) { status("Detén la grabación para guardarla en una carpeta", true); return; }
+  const clips = clipsToSave(explicit);
+  if (!clips.length) { status("No hay una grabación para guardar", true); return; }
+  const items = [];
+  const seen = new Set();
+  for (const clip of clips) {
+    if (seen.has(clip.bufferId)) continue;
+    seen.add(clip.bufferId);
+    const track = project.tracks.find((item) => item.clips.includes(clip));
+    items.push({ buffer: buffers.get(clip.bufferId), name: recordingFileName(track, clip) });
+  }
+  if (!items.length) { status("No hay una grabación para guardar", true); return; }
+  saveRecordingBusy = true;
+  try {
+    if (typeof saveNow === "function") void saveNow();
+    const bridge = globalThis.capzuleFiles;
+    if (!bridge?.pickWav || !bridge?.writeWav) {
+      for (const item of items) {
+        const blob = encodeWav24(item.buffer);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = item.name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      status(items.length === 1 ? "Grabación guardada en la carpeta que elegiste" : `${items.length} grabaciones guardadas`);
+      return;
+    }
+    const picked = await bridge.pickWav({ names: items.map((item) => item.name) });
+    if (picked?.canceled || !picked.files?.length) return;
+    status(items.length === 1 ? "Guardando la grabación…" : "Guardando las grabaciones…", true);
+    let saved = 0;
+    for (let i = 0; i < items.length; i += 1) {
+      const file = picked.files[i];
+      if (!file?.path) break;
+      const bytes = new Uint8Array(await encodeWav24(items[i].buffer).arrayBuffer());
+      const wrote = await bridge.writeWav({ path: file.path, bytes });
+      if (wrote?.canceled) break;
+      saved += 1;
+    }
+    if (saved) status(saved === 1 ? "Grabación guardada en la carpeta que elegiste" : `${saved} grabaciones guardadas en la misma carpeta`);
+  } catch (error) {
+    status(`No se pudo guardar la grabación: ${error?.message || "error"}`, true);
+  } finally {
+    saveRecordingBusy = false;
+  }
+}
+
 async function renderMix() {
   let endBeat = contentEndBeats();
   if (!endBeat && project.drums.on && VOICES.some((voice) => project.drums.steps[voice].some(Boolean))) endBeat = 16;
@@ -1869,6 +2140,7 @@ function renderLanes() {
     const ordered = [...track.clips].sort((a, b) => (a.muted === b.muted ? 0 : a.muted ? -1 : 1));   // las apagadas debajo
     for (const clip of ordered) lane.appendChild(clipElement(track, index, clip));
     lane.addEventListener("pointerdown", (event) => {
+      if (cutArmed && event.button === 0) { event.preventDefault(); beginCutGesture(event, index); return; }
       if (event.target.closest(".audio-clip") || event.button !== 0) return;
       selectTrack(index);
       ui.sel.clear();
@@ -2023,6 +2295,7 @@ function drawRuler() {
 
 function startClipDrag(event, track, trackIndex, clip) {
   if (event.button !== 0) return;
+  if (cutArmed) { event.preventDefault(); event.stopPropagation(); beginCutGesture(event, trackIndex); return; }
   event.stopPropagation();
   hideMenu();
   const el = event.currentTarget;
@@ -2139,6 +2412,7 @@ function trimClip(clip, edge, original, dxBeats, free) {
 function wireRuler() {
   const canvas = $("rulerCanvas");
   canvas.addEventListener("pointerdown", (event) => {
+    if (cutArmed && event.button === 0) { event.preventDefault(); beginCutGesture(event, null); return; }
     const beatAt = (ev) => Math.max(0, (ev.clientX - canvas.getBoundingClientRect().left) / ui.pxPerBeat);
     const y = event.offsetY;
     if (y > STRIP_H) {
@@ -2621,18 +2895,23 @@ function onKey(event) {
   if (!$("loginOverlay").classList.contains("hidden")) return;
   const key = event.key.toLowerCase();
   const cmd = event.metaKey || event.ctrlKey;
-  if (event.key === "Escape") { closeModals(); ui.sel.clear(); renderLanes(); return; }
+  if (event.key === "Escape") {
+    if (cutArmed) { finishCut(); status("Corte cancelado"); return; }
+    closeModals(); ui.sel.clear(); renderLanes(); return;
+  }
   if (event.key === "?") { $("helpModal").classList.toggle("hidden"); return; }
   if (cmd && key === "z") { event.preventDefault(); undoRedo(event.shiftKey); return; }
   if (cmd && key === "t") { event.preventDefault(); splitAt(T.playing ? currentBeat() : ui.playBeat); return; }
   if (cmd && key === "r") { event.preventDefault(); repeatSelection(); return; }
   if (cmd && key === "e") { event.preventDefault(); exportMix(); return; }
+  if (cmd && key === "s" && !event.shiftKey && !event.altKey) { event.preventDefault(); promptSaveRecording(); return; }
   if (cmd && key === "a") { event.preventDefault(); ui.sel = new Set(project.tracks.flatMap((t) => t.clips.map((c) => c.id))); renderLanes(); return; }
   if (cmd && event.altKey && key === "n") { event.preventDefault(); addTrack(); return; }
   if (cmd) return;
   if (event.code === "Space") { event.preventDefault(); togglePlay(); }
   else if (key === "r") { event.preventDefault(); T.recording ? stopTransport(true) : startRecording(); }
   else if (key === "l") toggleCycle();
+  else if (key === "x" && !event.shiftKey && !event.altKey) { event.preventDefault(); armCut(); }
   else if (key === "c") { project.metronome = !project.metronome; commit("metrónomo"); syncTransportUi(); }
   else if (key === "m" || key === "s" || key === "a") {
     const track = selectedTrack();
@@ -2703,6 +2982,7 @@ function wireUi() {
     if (files.length) importFiles(files, ui.selTrack, ui.playBeat);
   });
   $("btnExportWav").addEventListener("click", exportMix);
+  $("btnSaveRecording").addEventListener("click", () => promptSaveRecording());
   $("btnNewProject").addEventListener("click", newProject);
   $("btnDemo").addEventListener("click", loadDemo);
   $("btnHelp").addEventListener("click", () => $("helpModal").classList.toggle("hidden"));

@@ -95,8 +95,8 @@ function bootDesktop(){
   refreshAll();
   renderPedals();
   renderRack();
-  $('footerEngine').textContent='Capsule V2.2.1 · guardado local en este Mac';
-  status('Capsule V2.2.1 listo · E escucha la entrada sin grabar');
+  $('footerEngine').textContent='Capsule V2.5.0 · guardado local en este Mac';
+  status('Capsule V2.5.0 listo · E escucha la entrada sin grabar');
  });
 }
 bootDesktop();

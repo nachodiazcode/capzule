@@ -1,8 +1,8 @@
 {
   "name": "capzule-desktop",
-  "version": "2.2.1",
+  "version": "2.5.0",
   "private": true,
-  "description": "Capsule V2.2.1 — estudio local de grabación, mezcla inteligente, cover y masterización para macOS",
+  "description": "Capsule V2.5.0 — estudio local de grabación, mezcla inteligente, cover y masterización para macOS",
   "main": "src/controllers/main.cjs",
   "scripts": {
     "start": "node scripts/dev-name.cjs && electron .",

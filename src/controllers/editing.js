@@ -183,8 +183,18 @@ function makeFloating(panel,handle,key){
 }
 
 // Paneles inferiores: una manija en el borde superior para cambiar su alto; doble clic vuelve al tamaño original.
-const DOCK_PANELS=[['gearSection',220,720],['desktopPedalboard',180,520],['desktopMixer',200,620],['desktopScore',150,560]];
+const DOCK_PANELS=[['gearSection',220,720],['desktopPedalboard',180,520],['desktopMixer',236,480],['desktopScore',150,560]];
+// El mezclador pasó de ~296/342 px a 252. Una sola vez, un alto guardado más grande vuelve al tamaño nuevo.
+function compactMixerDock(){
+ try{
+  if(localStorage.getItem('capzule.mixerDockCompact')==='1')return;
+  const key='capzule.dock.desktopMixer',prev=Number(localStorage.getItem(key));
+  if(prev>252)localStorage.setItem(key,'252');
+  localStorage.setItem('capzule.mixerDockCompact','1');
+ }catch{}
+}
 function setupDockResize(){
+ compactMixerDock();
  for(const [id,min,max] of DOCK_PANELS){
   const panel=$(id);if(!panel||panel.querySelector(':scope > .dock-grip'))continue;
   const key=`capzule.dock.${id}`,apply=h=>{if(h)panel.style.setProperty('--dock-h',`${clamp(h,min,Math.min(max,innerHeight-220))}px`);else panel.style.removeProperty('--dock-h')};

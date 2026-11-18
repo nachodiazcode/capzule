@@ -304,8 +304,9 @@ function rigBlock(ctx,block,now){
       make('WaveShaper',{oversample:'4x'}),
       make('BiquadFilter',{type:'lowpass',Q:0.55})
     );
-    stage.curve=rigCurve(model.hard,0.06);
-    drive.curve=rigCurve(0.82,0.028);
+    const cleanChannel=model.channel==='normal';
+    stage.curve=rigCurve(cleanChannel?model.hard*0.62:model.hard,0.06);
+    drive.curve=rigCurve(cleanChannel?0.46:0.82,0.028);
 
     const dry=make('Gain'),wet=make('Gain'),mix=make('Gain'),trem=make('Gain'),out=make('Gain'),
           conv=make('Convolver'),verbTone=make('BiquadFilter',{type:'lowpass',Q:0.6});
@@ -318,8 +319,8 @@ function rigBlock(ctx,block,now){
     osc.connect(depth);depth.connect(trem.gain);osc.start(0);
 
     return {input:i,output:out,nodes,set:p=>{
-     const tone=R.voxTone(p),tb=model.channel==='topboost';
-     P(pre.gain,dbToGain(R.ampGainDb(model,p.gain)));
+     const tone=R.voxTone(p),tb=model.channel==='topboost',head=R.voxDrive(model,p.gain);
+     P(pre.gain,dbToGain(head.preDb));
      P(chime.gain,tb?Math.max(0,5.0-p.gain*0.4):1.0);
      P(bass.gain,tb?tone.bass:R.knobDb(p.bass,6));
      P(mid.gain,R.knobDb(p.middle,5));
@@ -328,8 +329,9 @@ function rigBlock(ctx,block,now){
      P(cut.frequency,Math.min(ctx.sampleRate*0.45,tone.cutHz));
 
      const wetLevel=((p.reverb??p.reverbLevel??0)/10)*0.52;
-     if(wetLevel>0.001){if(!conv.buffer)conv.buffer=rigImpulse(ctx,2100,4,3030);if(!revWired){cut.connect(conv);revWired=true}}
-     else if(revWired){try{cut.disconnect(conv)}catch{}revWired=false}
+     // El spring toma la señal después del volumen de potencia y antes del recorte EL84.
+     if(wetLevel>0.001){if(!conv.buffer)conv.buffer=rigImpulse(ctx,2100,4,3030);if(!revWired){power.connect(conv);revWired=true}}
+     else if(revWired){try{power.disconnect(conv)}catch{}revWired=false}
      P(dry.gain,1-wetLevel*0.25);
      P(wet.gain,wetLevel);
      const rTone=p.reverbTone??5;
@@ -340,7 +342,7 @@ function rigBlock(ctx,block,now){
      P(depth.gain,d);
      P(osc.frequency,p.tremSpeed??4);
 
-     P(out.gain,dbToGain(model.out+(p.master-5)*1.5));
+     P(out.gain,dbToGain(model.out+(p.master-5)*1.5+head.postDb));
     }};
    }
    if(model.voice==='superbeatle'){

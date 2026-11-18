@@ -5,7 +5,7 @@ module.exports=function sidebar(html,js){
  const old=html.match(/<div class="header-corner">[\s\S]*?<\/div>\s*<\/div>/);if(!old)throw Error('No se encontró el encabezado de pistas');
  html=html.replace(old[0],`<div class="header-corner desktop-sidebar-heading"><div class="sidebar-heading-title"><strong>PISTAS</strong><span id="trackCountLabel">0</span></div><div class="sidebar-heading-actions">${button('btnAddTrack')}</div><div id="sidebarOptions" popover hidden><strong>EDITAR REGIONES</strong>${option('btnSplitClip','Dividir en el cursor')}${option('btnDuplicateClip','Repetir selección')}${option('btnDeleteClip','Eliminar selección')}<hr>${option('btnZoomOut','Alejar timeline')}${option('btnZoomIn','Acercar timeline')}</div></div>`);
  html=html.replace('<script src="app.js">','<script src="sidebar.js"></script><script src="app.js">');
- js=js.replace('const ROW = 84;','const ROW = 104;');
+ js=js.replace('let ROW = 84;','let ROW = 104;');
  const start=js.indexOf('    header.innerHTML = `',js.indexOf('function renderTracks()'));
  const end=js.indexOf('    header.addEventListener("pointerdown"',start);
  if(start<0||end<0)throw Error('No se encontró el render de pistas');

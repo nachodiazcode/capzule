@@ -2,6 +2,37 @@
    en un tono profundo del mismo color, casi a todo el alto; el audio estéreo se ve en dos carriles (L arriba, R abajo). */
 const levelCache=new Map();
 const MAX_CANVAS_PX=8192;
+// Un bitmap de toda la canción estirado en pantalla se ve borroso. Esto recorta el tramo visible y lo pinta a resolución real.
+function sharpSlice(fullW,anchorLeft,viewLeft,viewW,ratio){
+ const maxPx=7680,dpr=ratio>0?ratio:1;
+ fullW=Math.max(4,Math.floor(Number(fullW)||0));
+ if(fullW*dpr<=maxPx)return {origin:0,sliceW:fullW,paintRatio:dpr,pad:fullW};
+ const view=Math.max(0,Number(viewW)||0),anchor=Number(anchorLeft)||0,left=Number(viewLeft)||0;
+ let pad=Math.max(320,view);
+ const maxSlice=Math.max(view+8,Math.floor(maxPx/dpr));
+ if(view+2*pad>maxSlice)pad=Math.max(48,Math.floor((maxSlice-view)/2));
+ const origin=Math.max(0,Math.floor(left-pad-anchor));
+ const end=Math.min(fullW,Math.max(origin+4,Math.ceil(left+view+pad-anchor)));
+ const sliceW=Math.max(4,end-origin);
+ let paintRatio=dpr;
+ if(sliceW*paintRatio>maxPx)paintRatio=maxPx/sliceW;
+ return {origin,sliceW,paintRatio,pad};
+}
+function sliceCoversView(slice,anchorLeft,fullW,viewLeft,viewW){
+ if(!slice||!(slice.sliceW>0))return false;
+ fullW=Math.max(0,Number(fullW)||0);
+ const origin=slice.origin||0;
+ if(origin<=0.5&&origin+slice.sliceW>=fullW-1)return true;
+ const view=Math.max(0,Number(viewW)||0);
+ const pad=slice.pad>0?slice.pad:Math.max(0,(slice.sliceW-view)/2);
+ const margin=Math.max(32,Math.min(Math.max(48,view*0.3),pad*0.45));
+ const left=(Number(anchorLeft)||0)+origin,right=left+slice.sliceW,v0=Number(viewLeft)||0,v1=v0+view;
+ return (origin<=0.5||v0>=left+margin)&&(origin+slice.sliceW>=fullW-1||v1<=right-margin);
+}
+function arrangeView(){
+ const area=$('timelineScrollArea');
+ return {left:area?area.scrollLeft||0:0,width:area?area.clientWidth||0:0};
+}
 // Pico y RMS por bloque de PEAK_STEP muestras, para cada canal.
 function levelsOf(bufferId,channel){
  const buffer=buffers.get(bufferId);if(!buffer||channel>=buffer.numberOfChannels)return null;
@@ -48,44 +79,67 @@ clipElement=function(track,trackIndex,clip){
  return el;
 };
 drawWave=function(canvas,clip,widthPx,ink){
- const width=Math.max(4,Math.floor(widthPx)),height=ROW-22,ratio=window.devicePixelRatio||1;
- const wPx=Math.min(MAX_CANVAS_PX,Math.max(4,Math.round(width*ratio))),hPx=Math.max(4,Math.round(height*ratio));
- const scaleX=wPx/width;
+ const width=Math.max(4,Math.floor(widthPx)),height=Math.max(8,ROW-22),ratio=window.devicePixelRatio||1;
+ const view=arrangeView(),anchor=(clip.start||0)*(ui?.pxPerBeat||1);
+ const slice=sharpSlice(width,anchor,view.left,view.width,ratio);
  const deep=canvas.dataset.deep||ink,edge=canvas.dataset.edge||ink;
  const buffer=clip.kind==='audio'?buffers.get(clip.bufferId):null;
- const sig=`${clip.bufferId||clip.kind}:${buffer?.length||0}:${clip.gainDb||0}:${clip.offset||0}:${clip.dur||0}:${width}:${wPx}:${deep}:${edge}:${clip.muted}:${clip.notes?.length||0}`;
+ const wPx=Math.max(4,Math.round(slice.sliceW*slice.paintRatio)),hPx=Math.max(4,Math.round(height*slice.paintRatio));
+ const sig=`${clip.bufferId||clip.kind}:${buffer?.length||0}:${clip.gainDb||0}:${clip.offset||0}:${clip.dur||0}:${width}:${slice.origin}:${slice.sliceW}:${wPx}:${height}:${deep}:${edge}:${clip.muted}:${clip.notes?.length||0}`;
+ canvas._slice=slice;
+ canvas.style.left=`${slice.origin}px`;canvas.style.width=`${slice.sliceW}px`;canvas.style.height=`${height}px`;
  if(canvas._waveSig===sig&&canvas.width===wPx&&canvas.height===hPx)return;
  if(canvas.width!==wPx||canvas.height!==hPx){canvas.width=wPx;canvas.height=hPx;}
- canvas.style.width=`${width}px`;canvas.style.height=`${height}px`;
  const pen=canvas.getContext('2d');
- pen.setTransform(scaleX,0,0,ratio,0,0);
- pen.clearRect(0,0,width,height);
+ pen.setTransform(slice.paintRatio,0,0,slice.paintRatio,0,0);
+ pen.clearRect(0,0,slice.sliceW,height);
  if(clip.kind!=='audio'){
-  pen.fillStyle='rgba(0,0,0,0.18)';pen.fillRect(0,height/2-0.5,width,1);
-  const pxBeat=width/clip.length;pen.fillStyle=deep;
-  for(const note of clip.notes){const beat=note.beat-(clip.noteOffset||0);if(beat<0||beat>=clip.length)continue;const y=height-6-((Math.log2(note.freq/70)/3.5)*(height-12));pen.fillRect(beat*pxBeat,clamp(y,2,height-4),Math.max(2,note.dur*pxBeat-1),3)}
+  pen.fillStyle='rgba(0,0,0,0.18)';pen.fillRect(0,height/2-0.5,slice.sliceW,1);
+  const pxBeat=width/Math.max(0.001,clip.length||1);pen.fillStyle=deep;
+  for(const note of clip.notes||[]){
+   const beat=note.beat-(clip.noteOffset||0);if(beat<0||beat>=clip.length)continue;
+   const x=beat*pxBeat-slice.origin,w=Math.max(2,note.dur*pxBeat-1);
+   if(x+w<0||x>slice.sliceW)continue;
+   const y=height-6-((Math.log2(note.freq/70)/3.5)*(height-12));
+   pen.fillRect(x,clamp(y,2,height-4),w,3);
+  }
   canvas._waveSig=sig;
   return;
  }
  if(!buffer)return;
- const cols=Math.min(width,Math.max(4,Math.round(wPx/ratio))),colW=width/cols;
- const lanes=Math.min(2,buffer.numberOfChannels),laneH=height/lanes,g=dbToGain(clip.gainDb||0),secondsPerCol=clip.dur/cols;
+ const cols=Math.min(slice.sliceW,Math.max(4,Math.round(wPx/slice.paintRatio))),colW=slice.sliceW/cols;
+ const lanes=Math.min(2,buffer.numberOfChannels),laneH=height/lanes,g=dbToGain(clip.gainDb||0);
+ const sliceDur=clip.dur*(slice.sliceW/width),secondsPerCol=sliceDur/cols,t0=(clip.offset||0)+(slice.origin/width)*clip.dur;
  for(let lane=0;lane<lanes;lane++){
   const levels=levelsOf(clip.bufferId,lane);if(!levels)continue;
   const mid=laneH*lane+laneH/2,half=laneH*0.47,peak=new Float32Array(cols),body=new Float32Array(cols);
   for(let x=0;x<cols;x++){
-   const p0=Math.floor(((clip.offset+x*secondsPerCol)*buffer.sampleRate)/PEAK_STEP),p1=Math.max(p0+1,Math.floor(((clip.offset+(x+1)*secondsPerCol)*buffer.sampleRate)/PEAK_STEP));
+   const p0=Math.floor(((t0+x*secondsPerCol)*buffer.sampleRate)/PEAK_STEP),p1=Math.max(p0+1,Math.floor(((t0+(x+1)*secondsPerCol)*buffer.sampleRate)/PEAK_STEP));
    let m=0,r=0,n=0;for(let p=p0;p<p1&&p<levels.peak.length;p++){if(levels.peak[p]>m)m=levels.peak[p];r+=levels.rms[p]*levels.rms[p];n++}
    peak[x]=Math.max(0.5,Math.min(1,m*g)*half);body[x]=Math.min(peak[x],Math.min(1,Math.sqrt(r/Math.max(1,n))*g*1.4)*half);
   }
   const shape=values=>{pen.beginPath();pen.moveTo(0,mid-values[0]);for(let x=1;x<cols;x++)pen.lineTo((x+0.5)*colW,mid-values[x]);for(let x=cols-1;x>=0;x--)pen.lineTo((x+0.5)*colW,mid+values[x]);pen.closePath()};
-  pen.fillStyle=edge;pen.globalAlpha=0.55;pen.fillRect(0,mid-0.5,width,1);
+  pen.fillStyle=edge;pen.globalAlpha=0.55;pen.fillRect(0,mid-0.5,slice.sliceW,1);
   shape(peak);pen.globalAlpha=0.62;pen.fillStyle=deep;pen.fill();
   shape(body);pen.globalAlpha=0.95;pen.fillStyle=deep;pen.fill();pen.lineWidth=0.75;pen.strokeStyle=edge;pen.globalAlpha=0.5;pen.stroke();pen.globalAlpha=1;
-  if(lanes>1&&lane===0){pen.fillStyle='rgba(0,0,0,0.12)';pen.fillRect(0,laneH-0.5,width,1)}
+  if(lanes>1&&lane===0){pen.fillStyle='rgba(0,0,0,0.12)';pen.fillRect(0,laneH-0.5,slice.sliceW,1)}
  }
  canvas._waveSig=sig;
 };
+function refreshVisibleWaves(){
+ const view=arrangeView();
+ for(const track of project.tracks){
+  for(const clip of track.clips){
+   const cached=clipDomMap.get(clip.id);
+   if(!cached?.canvas||!cached.el?.isConnected)continue;
+   const widthPx=Math.max(6,clipBeats(clip)*ui.pxPerBeat),fullW=Math.max(4,Math.floor(widthPx));
+   const anchor=clip.start*ui.pxPerBeat;
+   if(anchor+fullW<view.left-480||anchor>view.left+view.width+480)continue;
+   if(sliceCoversView(cached.canvas._slice,anchor,fullW,view.left,view.width))continue;
+   drawWave(cached.canvas,clip,widthPx,cached.el.style.color);
+  }
+ }
+}
 // Pistas: cada cabecera y su carril reciben el color de la pista como variable CSS (--track-color).
 function paintTrackColors(){
  document.querySelectorAll('#trackHeadersList .track-header-row').forEach((row,i)=>{const t=project.tracks[i];if(t)row.style.setProperty('--track-color',t.color)});
@@ -191,6 +245,7 @@ renderLanes=function(){
  pruneClipDomMap(activeClipIds);
  paintCycleShade();
  paintPlayhead();
+ if(typeof paintSongEnd==='function')paintSongEnd();
 };
 // Grabación en vivo: mientras grabas, un clip crece en cada pista armada con la onda que entra por la interfaz.
 // Optimizado con buffers tipados planos, límite de textura GPU y refresco a ~20 FPS para grabar 2+ pistas sin calentar la RAM.

@@ -114,6 +114,10 @@
           <svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.2"/></svg>
           <span class="lbl">REC</span>
         </button>
+        <button id="btnSaveRecording" class="icon-btn save-rec-btn" title="Guardar la grabación en una carpeta del Mac (⌘S)">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.5h6.2L10.5 3.8V10.5H2z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 1.5V4h4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 8.2h4" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span>Guardar</span>
+        </button>
       </div>
 
       <div class="clock-display">
@@ -230,6 +234,7 @@
           <div class="timeline-scroll-area" id="timelineScrollArea">
             <div class="timeline-grid" id="timelineGrid">
               <div class="cycle-shade hidden" id="cycleShade"></div>
+              <div class="cut-shade hidden" id="cutShade"></div>
               <div class="playhead-line" id="playheadLine">
                 <div class="playhead-tag"></div>
               </div>
@@ -466,6 +471,7 @@
           <p>Bordes: recortar · clic derecho: menú (tomas apiladas, normalizar, silenciar)</p>
           <p><kbd>⇧</kbd>clic suma a la selección · <kbd>⌘A</kbd> todas</p>
           <p><kbd>⌘T</kbd> dividir · <kbd>⌘R</kbd> repetir · <kbd>⌫</kbd> borrar · <kbd>←</kbd><kbd>→</kbd> empujar</p>
+          <p><kbd>X</kbd> cortar: arrastra un tramo y ese tiempo sale de todas las pistas. La canción se acorta. Un clic divide.</p>
           <p><kbd>⌘Z</kbd> deshacer · <kbd>⇧⌘Z</kbd> rehacer · <kbd>⌘E</kbd> exportar</p>
           <h4>EL PROYECTO</h4>
           <p>Se guarda solo en este navegador (no sale de tu equipo). Graba en ciclo y cada vuelta queda como una toma.</p>

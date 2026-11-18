@@ -985,7 +985,7 @@
 
   /* Mezclador y paneles acoplados inferiores adaptados para pulgar sin tapar toda la pantalla */
   #desktopMixer {
-    flex: 0 0 var(--dock-h, clamp(232px, 42dvh, 292px)) !important;
+    flex: 0 0 var(--dock-h, clamp(220px, 36dvh, 260px)) !important;
   }
   #desktopMixer .mixer-toolbar {
     padding: 0 10px !important;

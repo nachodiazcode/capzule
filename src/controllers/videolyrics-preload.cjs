@@ -24,6 +24,10 @@ contextBridge.exposeInMainWorld('capzuleLive',{
  beginSave:name=>ipcRenderer.invoke('capzule-live-begin-save',{name}),
  autosave:name=>ipcRenderer.invoke('capzule-live-autosave',{name})
 });
+contextBridge.exposeInMainWorld('capzuleFiles',{
+ pickWav:payload=>ipcRenderer.invoke('capzule-save-wav-pick',typeof payload==='string'?{name:payload}:(payload||{})),
+ writeWav:payload=>ipcRenderer.invoke('capzule-save-wav-write',payload)
+});
 contextBridge.exposeInMainWorld('capzuleMedia',{
  pathForFile:file=>webUtils.getPathForFile(file),
  extractAudio:filePath=>ipcRenderer.invoke('capzule-media-audio',filePath),

@@ -793,6 +793,16 @@ body.theme-desktop .cycle-shade {
   border-left: 1px solid rgba(61, 155, 233, 0.6);
   border-right: 1px solid rgba(61, 155, 233, 0.6);
 }
+body.theme-desktop .cut-shade {
+  position: absolute; z-index: 6; pointer-events: none; box-sizing: border-box;
+  background: rgba(226, 75, 59, 0.22);
+  border-left: 1px solid rgba(226, 75, 59, 0.9);
+  border-right: 1px solid rgba(226, 75, 59, 0.9);
+}
+body.theme-desktop.cut-armed #rulerCanvas,
+body.theme-desktop.cut-armed .timeline-scroll-area,
+body.theme-desktop.cut-armed .audio-clip,
+body.theme-desktop.cut-armed .audio-clip .clip-edge { cursor: crosshair !important; }
 
 /* Rack */
 body.theme-desktop .rack-readout { font-size: 11px; color: var(--text-dim); padding: 6px 10px 8px; line-height: 1.35; }

@@ -569,7 +569,7 @@ function ensureCoverDialog() {
     <div class="cvr-shell">
       <header class="cvr-header">
         <div class="cvr-brand">
-          <span class="cvr-kicker">CAPSULE V2.2.1 · VIDEO COVER SUITE</span>
+          <span class="cvr-kicker">CAPSULE V2.5.0 · VIDEO COVER SUITE</span>
           <div class="cvr-title-row">
             <h2 id="cvrHeading">Capzule Cover</h2>
             <span class="cvr-badge-pro">ESTUDIO DE VIDEO</span>

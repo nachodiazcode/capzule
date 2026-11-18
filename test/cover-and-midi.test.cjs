@@ -207,7 +207,7 @@ test("CapzuleCover: Filtros FFmpeg 16:9 / 9:16 / 1:1 (fill, blur, fit) son 100% 
   }
 });
 
-test("UI/UX V2.2.1: transporte, pedalera, esquina de scroll, títulos de toma y nombre de paquete Capsule están alineados", () => {
+test("UI/UX V2.5.0: transporte, pedalera, esquina de scroll, títulos de toma y nombre de paquete Capsule están alineados", () => {
   const rootDir = path.join(__dirname, "..");
   const indexHtml = fs.readFileSync(path.join(rootDir, "ui", "index.html"), "utf8");
   const clipsCss = fs.readFileSync(path.join(rootDir, "ui", "clips.css"), "utf8");
@@ -218,12 +218,12 @@ test("UI/UX V2.2.1: transporte, pedalera, esquina de scroll, títulos de toma y 
 
   assert.ok(indexHtml.includes('id="btnOpenCoverBar"'), "Botón rápido Cover en barra de transporte");
   assert.ok(indexHtml.includes("<span>Interfaz</span>"), "Botón de interfaz de audio con etiqueta clara");
-  assert.ok(indexHtml.includes(">V2.2.1</span>"), "Badge V2.2.1 en barra de transporte");
+  assert.ok(indexHtml.includes(">V2.5.0</span>"), "Badge V2.5.0 en barra de transporte");
   assert.ok(!indexHtml.includes(">Audio…</button>"), "No muestra el texto ambiguo Audio…");
   assert.ok(clipsCss.includes("::-webkit-scrollbar-corner"), "Esquina de barras de desplazamiento estilizada en oscuro");
   assert.ok(pedalCss.includes("#pedalTarget{display:none!important}"), "Oculta el nombre de pista duplicado en la pedalera");
   assert.ok(clipsJs.includes("formatClipDisplayTitle"), "Formatea títulos heredados como Pista 1 1 -> Guitarra 1 · Toma 1");
-  assert.ok(pkgCjs.includes("name:'Capsule'") && pkgCjs.includes("appVersion:'2.2.1'"), "Paquete macOS nombrado Capsule V2.2.1");
+  assert.ok(pkgCjs.includes("name:'Capsule'") && pkgCjs.includes("appVersion:'2.5.0'"), "Paquete macOS nombrado Capsule V2.5.0");
   assert.ok(
     mainCjs.indexOf("{label:'Ventana'") < mainCjs.indexOf("{label:'Ayuda'"),
     "Menú Ventana antecede a Ayuda según las guías de macOS"

@@ -13,7 +13,7 @@ const mixerBusy=input=>document.activeElement===input||input.matches(':active');
 function mixerDb(db){return db<=-60?'−∞ dB':fmtDb(db)}
 // Marcas de la escala alineadas con el recorrido real de la tapa del fader.
 function mixerScale(min,max,marks){
- const body=parseFloat(getComputedStyle($('desktopMixer')).getPropertyValue('--mx-body'))||136;
+ const body=parseFloat(getComputedStyle($('desktopMixer')).getPropertyValue('--mx-body'))||112;
  return marks.map(db=>{const y=MIXER_THUMB/2+(db-min)/(max-min)*(body-MIXER_THUMB);return `<span class="${db===0?'zero':''}" style="bottom:${y.toFixed(1)}px">${db===min&&min<=-60?'∞':db>0?'+'+db:Math.abs(db)}</span>`}).join('');
 }
 function mixerPanFill(input,pan){const at=50+pan*50;input.style.setProperty('--pl',`${Math.min(50,at)}%`);input.style.setProperty('--pr',`${Math.max(50,at)}%`)}

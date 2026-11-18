@@ -86,6 +86,15 @@ test('VOX models retain tremolo controls and presets survive save normalization'
  for(const kind of ['voxac30','voxtb']){const b=rig.makeBlock('amp',kind,{tremDepth:150,tremSpeed:99,reverb:15,reverbTone:12});const r=rig.normalize({...rig.emptyRig('guitar'),amp:b});assert.equal(r.amp.p.tremDepth,100);assert.equal(r.amp.p.tremSpeed,10);assert.equal(r.amp.p.reverb,10);assert.equal(r.amp.p.reverbTone,10);assert.ok(rig.knobsOf(r.amp).some(k=>k.label==='Tone Cut'));assert.ok(rig.knobsOf(r.amp).some(k=>k.name==='reverbTone'))}
  for(const id of ['beatclean','beatjangle','beatcrunch'])assert.equal(rig.preset(id),null,id);
 });
+test('AC30 Normal devuelve nivel limpio y Top Boost sigue empujando el previo',()=>{
+ const normal=rig.AMPS.voxac30,boost=rig.AMPS.voxtb,knob=6;
+ const neck=rig.voxDrive(normal,knob),bridge=rig.voxDrive(boost,knob);
+ assert.equal(neck.postDb,7);
+ assert.equal(neck.preDb+neck.postDb,rig.ampGainDb(normal,knob));
+ assert.ok(neck.preDb<bridge.preDb);
+ assert.equal(bridge.postDb,0);
+ assert.equal(bridge.preDb,rig.ampGainDb(boost,knob));
+});
 test('VOX Tone Cut decreases cutoff; Top Boost bass and treble interact',()=>{
  const base={bass:5,treble:5,presence:0},a=rig.voxTone(base),b=rig.voxTone({...base,presence:10});assert.equal(a.cutHz,14000);assert.ok(Math.abs(b.cutHz-1800)<1e-8);
  assert.ok(rig.voxTone({...base,treble:10}).bass<a.bass);assert.ok(rig.voxTone({...base,bass:10}).treble<a.treble);

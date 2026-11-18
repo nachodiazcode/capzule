@@ -5,7 +5,7 @@ DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$DIR/dist"
 APP_NAME="Capsule"
 APP_BUNDLE="$DIST/$APP_NAME-darwin-arm64/$APP_NAME.app"
-DMG_NAME="Capsule-V2.2.1-arm64.dmg"
+DMG_NAME="Capsule-V2.5.0-arm64.dmg"
 TEMP_DMG="/tmp/Capzule_temp.dmg"
 MOUNT_DIR="/Volumes/$APP_NAME"
 

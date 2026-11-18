@@ -261,3 +261,15 @@ test('achicar la ventana no detiene la grabación ni limita el largo del timelin
   assert.ok(ctxObj.currentBeat() >= 239, 'el cabezal sigue avanzando más allá del compás 16/60');
   assert.ok(ctxObj.songBeats() > 248, 'songBeats() crece dinámicamente por delante de la grabación aunque la ventana sea pequeña');
 });
+
+test('guardar la grabación pregunta el archivo una sola vez', () => {
+  const appJs = fs.readFileSync(path.join(__dirname, '../base/app.js'), 'utf8');
+  const fn = appJs.slice(appJs.indexOf('async function promptSaveRecording'), appJs.indexOf('async function renderMix'));
+  assert.equal((fn.match(/\.pickWav\(/g) || []).length, 1, 'la ventana del archivo se abre una sola vez por guardado');
+  assert.match(fn, /pickWav\(\{\s*names:/);
+
+  const main = fs.readFileSync(path.join(__dirname, '../src/controllers/main.cjs'), 'utf8');
+  const handler = main.slice(main.indexOf("ipcMain.handle('capzule-save-wav-pick'"), main.indexOf("ipcMain.handle('capzule-save-wav-write'"));
+  assert.equal((handler.match(/showSaveDialog/g) || []).length, 1);
+  assert.match(handler, /files\.push/);
+});

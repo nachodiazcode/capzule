@@ -4,16 +4,17 @@ const {resolveSrc,copyToUi}=require('./mvc-paths.cjs');
 const ui=path.join(__dirname,'..','ui'),original=path.join(__dirname,'..','base');
 let html=fs.readFileSync(path.join(original,'index.html'),'utf8');
 html=html.replace(/<!-- This site is hosted on Netlify[\s\S]*?-->/,'').replace(/<script async src="\/\.netlify[\s\S]*?<\/script>/,'');
-html=html.replace('Capzule Web 0.7.0 — Guitar DAW','Capsule V2.2.1').replace('<link rel="stylesheet" href="desktop.css">','<link rel="stylesheet" href="desktop.css"><link rel="stylesheet" href="desktop-extra.css">');
+html=html.replace('Capzule Web 0.7.0 — Guitar DAW','Capsule V2.5.0').replace('<link rel="stylesheet" href="desktop.css">','<link rel="stylesheet" href="desktop.css"><link rel="stylesheet" href="desktop-extra.css">');
+html=html.replace('<body class="theme-desktop">','<body class="theme-desktop"><script>try{var t=localStorage.getItem("capzule.studioTheme");if(t&&t!=="oscuro")document.body.dataset.studioTheme=t}catch(e){}</script>');
 html=html.replace('<script src="app.js">','<script src="analysis-core.js"></script><script src="app.js">');
-html=html.replace('Capzule Web 0.7.0 · se guarda solo en este navegador','Capsule V2.2.1 · guardado local en este Mac').replace('title="Cerrar sesión">Salir','title="Guardar la sesión en este Mac">Guardar');
+html=html.replace('Capzule Web 0.7.0 · se guarda solo en este navegador','Capsule V2.5.0 · guardado local en este Mac').replace('title="Cerrar sesión">Salir','title="Guardar la sesión en este Mac">Guardar');
 html=html.replace('PRISMA EQ · 7 BANDAS','PRISMA EQ · PARAMÉTRICO').replace('✨ EQ INTELIGENTE','ANALIZAR Y PROPONER');
 html=html.replace('<div class="prisma-sliders-row" id="eqSliders"></div>',`<div class="prisma-sliders-row" id="eqSliders"></div><div class="desktop-eq-actions"><label>Salida EQ <input id="eqOutputGain" type="range" min="-12" max="12" step="0.1" value="0"><span id="eqOutputValue">0.0 dB</span></label><button id="eqReset">Restablecer EQ</button></div>
 <div class="desktop-assistant"><h4>ASISTENTE LOCAL · DSP + REGLAS</h4><p>Sin proveedor de IA conectado · nada sale de este Mac.</p><label>Aplicación del EQ <select id="assistantPurpose"><option value="auto">Según el objetivo</option><option value="corrective">Correctiva · revisar excesos</option><option value="tonal">Tonal · dar carácter</option></select></label><p class="channel-help">Correctiva: revisa posibles problemas. Tonal: elige brillo, cuerpo o suavidad. Compara siempre dentro de la mezcla.</p><label>Instrumento para el balance <select id="assistantRole"><option value="general">Elegir instrumento…</option><option value="kick">Bombo</option><option value="drums">Batería y percusión</option><option value="lead">Voz principal</option><option value="backing">Coros y dobles</option><option value="bass">Bajo</option><option value="acoustic">Guitarra acústica</option><option value="electric">Guitarra eléctrica</option></select></label><button type="button" id="assistantBalance">Guía de balance antes del EQ</button><textarea id="assistantGoal" rows="2" placeholder="Ej. Más brillo, pero sin agudos molestos"></textarea><div><select id="assistantMode"><option value="proposal">Mostrar propuesta</option><option value="explicit">Aplicar por instrucción explícita</option><option value="manual">Manual</option></select><button id="assistantAnalyze">Analizar y proponer</button></div><p>Alcance: pista seleccionada. Ctrl/⌘Z deshace. No incluye comparación A/B igualada.</p></div>`);
 html=html.replace('<button id="btnLiveMic"', '<button id="desktopAudio" class="btn" title="Configurar interfaz de audio USB, entradas y salidas"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 5h11M2.5 11h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="5" r="2" fill="#1f2631" stroke="currentColor" stroke-width="1.5"/><circle cx="10.5" cy="11" r="2" fill="#1f2631" stroke="currentColor" stroke-width="1.5"/></svg><span>Interfaz</span></button><button id="btnLiveMic"');
 html=html.replace('</body>',require('./audio-dialog.cjs')+'</body>');
 html=html.replace('<footer class="console-footer">',`<section id="desktopPedalboard"><div class="pedalboard-toolbar"><strong>PEDALERA</strong><label>Pista <select id="pedalTrack"></select></label><label>USB / entrada mono <select id="pedalInput"></select></label><span id="pedalTarget"></span><button id="pedalHide" title="Ocultar pedalera · ⌘⇧P">Ocultar</button></div><div id="pedalCards"></div></section><footer class="console-footer">`);
-html=html.replace('<script src="app.js">','<script src="features.js"></script><script src="app.js">').replaceAll('Capzule Web 0.7.0','Capsule V2.2.1');
+html=html.replace('<script src="app.js">','<script src="features.js"></script><script src="app.js">').replaceAll('Capzule Web 0.7.0','Capsule V2.5.0');
 html=html.replace(/<div id="arrangeEmpty"[^>]*>[\s\S]*?<\/div>/,'');
 html=html.replace('<input type="checkbox" id="swDrums" checked>','<input type="checkbox" id="swDrums">');
 html=html.replace(/<option value="reptilia">[\s\S]*?<\/option>\s*<option value="ballad">[\s\S]*?<\/option>/,'');
@@ -28,7 +29,7 @@ js=js.replace('project.drums = { ...newProjectData().drums, ...(data.drums || {}
 js=js.replace('project.drums.steps = structuredClone(DRUM_PRESETS.reptilia);','project.drums.steps = emptySteps();');
 js=js.replace('project.drums.pattern = "reptilia";','project.drums.pattern = "";');
 js=js.replace('  $("arrangeEmpty").classList.toggle("hidden", clips > 0);','');
-js=js.replace('const VERSION = "0.7.0"','const VERSION = "2.2.1"');
+js=js.replace('const VERSION = "0.7.0"','const VERSION = "2.5.0"');
 js=js.replace('eqOn: true, driveOn:', 'eqOn: true, eqFreq: [...EQ_FREQS], eqQ: Array(7).fill(1), eqEnabled: Array(7).fill(true), eqOutput: 0, compOn: false, compThreshold: -18, compRatio: 3, driveOn:');
 js=js.replace('s.drivePre = ctx.createGain();','s.eqOut = ctx.createGain();s.comp=ctx.createDynamicsCompressor();\n  s.drivePre = ctx.createGain();');
 js=js.replace('...s.eq, s.drivePre','...s.eq, s.eqOut, s.comp, s.drivePre');
@@ -115,5 +116,7 @@ for(const file of ['live-core.js','live.js','live.css'])copyToUi(file,ui);
 {const target=path.join(ui,'index.html');let page=fs.readFileSync(target,'utf8');page=page.replace('</head>','<link rel="stylesheet" href="live.css"></head>').replace('</body>','<script src="live-core.js"></script><script src="live.js"></script></body>');fs.writeFileSync(target,page);}
 
 
+fs.copyFileSync(path.join(original,'desktop.css'),path.join(ui,'desktop.css'));
+fs.copyFileSync(path.join(original,'styles.css'),path.join(ui,'styles.css'));
 copyToUi('typography.css',ui);
-{const target=path.join(ui,'index.html');const page=fs.readFileSync(target,'utf8').replace('</head>','<link rel="stylesheet" href="typography.css"></head>');fs.writeFileSync(target,page);}
+{const target=path.join(ui,'index.html');let page=fs.readFileSync(target,'utf8').replace('</head>','<link rel="stylesheet" href="typography.css"></head>');page=page.replace('<link rel="stylesheet" href="themes.css">','');page=page.replace('</head>','<link rel="stylesheet" href="themes.css"></head>');fs.writeFileSync(target,page);}

@@ -52,7 +52,7 @@ const INSTRUMENTS={
 const instrumentOf=rig=>INSTRUMENTS[rig?.instrument]?rig.instrument:'guitar';
 // Amplificadores: rango de ganancia del previo, dureza del recorte y voz del ecualizador.
 const AMPS={
- voxac30:{name:'Vox · AC30 Normal',voice:'vox',channel:'normal',panel:'#9b7652',tolex:'#25201a',gain:[-10,22],hard:0.72,mid:[850,0.65],treble:2800,power:0.28,out:-6,desc:'Clásico británico VOX AC30: canal Normal cálido y redondo, compresión de válvulas EL84, trémolo y spring reverb.'},
+ voxac30:{name:'Vox · AC30 Normal',voice:'vox',channel:'normal',panel:'#9b7652',tolex:'#25201a',gain:[-10,22],hard:0.72,mid:[850,0.65],treble:2800,power:0.28,out:-6,desc:'Canal Normal cálido, con más techo limpio para el mástil. El volumen devuelve nivel antes de romper y el spring sale antes de la etapa de potencia.'},
  voxtb:{name:'Vox · AC30 Top Boost',voice:'vox',channel:'topboost',panel:'#9b7652',tolex:'#25201a',gain:[-8,25],hard:0.88,mid:[1100,0.7],treble:2400,power:0.32,out:-7,desc:'Circuito Top Boost legendario: agudos chime cristalinos, EQ interactivo, Tone Cut pasivo, compresión EL84, trémolo y spring reverb.'},
  supersonic:{name:'Fender · Super-Sonic 22',voice:'supersonic',panel:'#191818',tolex:'#e4ddbe',gain:[-6,30],hard:1.2,mid:[650,0.7],treble:2800,power:0.22,out:-8,desc:'Canales Vintage y Burn, voz Normal/Fat, dos ganancias en cascada y reverb.'},
  clean:{name:'Fender · Twin Reverb',voice:'twin',panel:'#c7ccd1',tolex:'#1b1c1e',gain:[0,24],hard:0.6,mid:[500,0.6],treble:2600,power:0.15,out:-2,desc:'Limpio americano clásico con enorme techo limpio, agudos abiertos y dinámica suave.'},
@@ -116,6 +116,13 @@ const supersonicParams=p=>{
   level:burn?(p.master/10)**1.2*0.7:(p.vintageVolume/10)**0.5*4,wet:p.reverb/10*0.5};
 };
 const voxTone=p=>({bass:knobDb(p.bass,10)-(p.treble/10)*2.5,treble:knobDb(p.treble,12)-(p.bass/10)*1.5,cutHz:14000*(1800/14000)**(p.presence/10)});
+// Canal Normal: 7 dB del Volume salen después del recorte. El mástil (Filter'Tron de abajo)
+// sube de nivel limpio; Top Boost sigue empujando el previo, donde el puente rompe antes.
+function voxDrive(model,gain){
+ const db=ampGainDb(model,gain);
+ if(model.channel!=='normal')return {preDb:db,postDb:0};
+ return {preDb:db-7,postDb:7};
+}
 const CAB_KNOBS=[k('mic','Micrófono',0,1,0.3,'',0.01),k('distance','Distancia',0,1,0.2,'',0.01),k('room','Sala',0,1,0.1,'',0.01),k('level','Nivel',-12,12,0,'dB',0.1)];
 
 const defaults=knobs=>Object.fromEntries(knobs.map(x=>[x.name,x.def]));
@@ -238,6 +245,6 @@ const PRESETS=[
 ];
 function preset(id){const p=PRESETS.find(x=>x.id===id);return p?{...normalize(JSON.parse(JSON.stringify(p.rig))),preset:p.id}:null}
 
-const api={GEAR,AMPS,CABS,INSTRUMENTS,instrumentOf,gearFor,AMP_KNOBS,VOX_KNOBS,SUPERBEATLE_KNOBS,SUPERSONIC_KNOBS,TWIN_KNOBS,twinParams,mesaParams,ampKnobs,voxTone,supersonicParams,CAB_KNOBS,PRESETS,makeBlock,emptyRig,normalize,structure,knobsOf,curve,knobDb,compMakeupDb,compCurve,COMP_STYLES,FET_RATIOS,optoGainDb,optoPeakDb,OPTO_FINISHES,fetInputDb,fetOutputDb,fetAttack,fetRelease,ampGainDb,micCutoff,impulse,preset,clamp};
+const api={GEAR,AMPS,CABS,INSTRUMENTS,instrumentOf,gearFor,AMP_KNOBS,VOX_KNOBS,SUPERBEATLE_KNOBS,SUPERSONIC_KNOBS,TWIN_KNOBS,twinParams,mesaParams,ampKnobs,voxTone,voxDrive,supersonicParams,CAB_KNOBS,PRESETS,makeBlock,emptyRig,normalize,structure,knobsOf,curve,knobDb,compMakeupDb,compCurve,COMP_STYLES,FET_RATIOS,optoGainDb,optoPeakDb,OPTO_FINISHES,fetInputDb,fetOutputDb,fetAttack,fetRelease,ampGainDb,micCutoff,impulse,preset,clamp};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.CapzuleRig=api;
 })(typeof self!=='undefined'?self:globalThis);

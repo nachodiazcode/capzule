@@ -17,7 +17,7 @@ body.theme-desktop .track-headers-column::-webkit-scrollbar-track,body.theme-des
 body.theme-desktop .track-headers-column::-webkit-scrollbar-corner,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-corner,body.theme-desktop *::-webkit-scrollbar-corner{background:#14181f!important}
 body.theme-desktop .track-headers-column::-webkit-scrollbar-thumb,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-thumb{background:#343e4d!important;border-radius:4px!important;border:1px solid #14181f!important}
 body.theme-desktop .track-headers-column::-webkit-scrollbar-thumb:hover,body.theme-desktop .timeline-scroll-area::-webkit-scrollbar-thumb:hover{background:#465366!important}
-body.theme-desktop .track-header-row{--track-color:#4f8fd6;flex:0 0 104px!important;height:104px!important;min-height:104px!important;background:#1e232b!important;border-bottom:1px solid #12151a!important;box-shadow:inset 0 1px 0 #ffffff0a!important;cursor:default;display:flex!important;flex-direction:row!important;align-items:center!important;padding:0!important;box-sizing:border-box!important;font-family:"Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important}
+body.theme-desktop .track-header-row{--track-color:#4f8fd6;flex:0 0 var(--track-h,104px)!important;height:var(--track-h,104px)!important;min-height:var(--track-h,104px)!important;background:#1e232b!important;border-bottom:1px solid #12151a!important;box-shadow:inset 0 1px 0 #ffffff0a!important;cursor:default;display:flex!important;flex-direction:row!important;align-items:center!important;padding:0!important;box-sizing:border-box!important;font-family:"Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important}
 body.theme-desktop .track-header-row.selected{background:#272e38!important;box-shadow:inset 0 1px 0 #ffffff14!important}
 body.theme-desktop .track-header-row.armed{box-shadow:inset 0 0 0 1px rgba(229,65,59,0.5)!important}
 body.theme-desktop .track-header-row .track-color-indicator{width:3px!important;height:100%!important;opacity:1!important;background:var(--track-color)!important;border-radius:0!important;flex-shrink:0!important;box-shadow:none!important}
@@ -96,8 +96,32 @@ body.theme-desktop .track-header-row .track-db{position:absolute!important;right
 .pan-readout{display:none!important}
 .track-pan-rotary:hover .pan-scale-labels .pan-l,.track-pan-rotary:hover .pan-scale-labels .pan-r{display:none!important}
 .track-pan-rotary:hover .pan-readout{display:block!important;font:700 7.5px ui-monospace,SFMono-Regular,Menlo,monospace!important;color:#b4c5d6!important;text-align:center!important;width:100%!important}
-body.theme-desktop .track-lane-row{flex:0 0 104px!important;height:104px!important;min-height:104px!important;background-color:#1c2026!important;border-bottom:1px solid #12151a!important;box-shadow:none!important;background-image:linear-gradient(to right,var(--grid-bar) 1px,transparent 1px),linear-gradient(to right,var(--grid) 1px,transparent 1px)!important;background-size:calc(var(--beat) * 4) 100%,var(--beat) 100%!important}
+body.theme-desktop .track-lane-row{flex:0 0 var(--track-h,104px)!important;height:var(--track-h,104px)!important;min-height:var(--track-h,104px)!important;background-color:#1c2026!important;border-bottom:1px solid #12151a!important;box-shadow:none!important;background-image:linear-gradient(to right,var(--grid-bar) 1px,transparent 1px),linear-gradient(to right,var(--grid) 1px,transparent 1px)!important;background-size:calc(var(--beat) * 4) 100%,var(--beat) 100%!important}
 body.theme-desktop .track-lane-row.selected{background-color:#22272f!important;box-shadow:none!important}
+body.theme-desktop{--track-h:104px}
+body.theme-desktop .track-header-row{position:relative}
+body.theme-desktop .track-header-row::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;cursor:ns-resize;z-index:4}
+body.theme-desktop.track-compact .track-header-row .track-main-stack{gap:2px!important}
+body.theme-desktop.track-compact .track-header-row .track-top{height:16px!important}
+body.theme-desktop.track-compact .track-header-row .track-name-badge{font-size:12px!important;line-height:16px!important}
+body.theme-desktop.track-compact .track-header-row .track-icon-badge{flex-basis:30px!important;width:30px!important;height:24px!important;margin:0 8px!important}
+body.theme-desktop.track-compact .track-pan-rotary{height:32px!important;margin:0 0 0 8px!important}
+body.theme-desktop.track-compact .pan-knob-dial,body.theme-desktop.track-compact .pan-knob-svg{width:22px!important;height:22px!important}
+body.theme-desktop.track-mini .track-header-row .track-sub-row,body.theme-desktop.track-mini .track-pan-rotary{display:none!important}
+body.theme-desktop.track-mini .track-header-row .track-main-stack{gap:1px!important}
+body.theme-desktop.track-mini .track-header-row .track-top{height:15px!important}
+body.theme-desktop.track-mini .track-header-row .track-name-badge{font-size:11.5px!important;line-height:15px!important}
+body.theme-desktop.track-mini .track-header-row .track-icon-badge{flex-basis:26px!important;width:26px!important;height:22px!important;margin:0 6px!important}
+body.theme-desktop .audio-clip .clip-waveform-canvas{position:absolute!important;top:16px!important;left:0;flex:none!important;pointer-events:none}
+body.theme-desktop .timeline-ruler{position:relative!important}
+body.theme-desktop #rulerPaint{position:absolute;left:0;top:0;z-index:1;display:block;pointer-events:none}
+body.theme-desktop #rulerCanvas{position:relative;z-index:2;background:transparent}
+body.theme-desktop .song-end-flag{position:absolute;top:0;left:0;z-index:4;display:flex;align-items:center;height:14px;pointer-events:none;color:#fff;font:700 8.5px/14px "Capzule Outfit",-apple-system,sans-serif;letter-spacing:.15px;white-space:nowrap;filter:drop-shadow(0 1px 1px #0008)}
+body.theme-desktop .song-end-arrow{width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:7px solid var(--accent,#3d9be9)}
+body.theme-desktop .song-end-label{height:14px;padding:0 6px 0 3px;border-radius:0 2px 2px 0;background:var(--accent,#3d9be9)}
+body.theme-desktop[data-studio-theme="gold"] .song-end-flag{color:#1a140c}
+body.theme-desktop .song-end-line{position:absolute;top:0;bottom:0;left:0;z-index:6;width:2px;margin-left:-1px;background:var(--accent,#3d9be9);box-shadow:0 0 0 1px #0006;pointer-events:none}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions .corner-btn:disabled{opacity:.35;cursor:default;transform:none}
 body.theme-desktop .audio-clip.recording-live{position:absolute;top:0;height:100%;border:1px solid #ff4b3a!important;box-shadow:0 0 0 1px #ff4b3a66,0 0 14px #ff4b3a55!important;pointer-events:none;z-index:3}
 body.theme-desktop .audio-clip.recording-live .clip-title-bar{background:linear-gradient(#e5413bcc,#b8281fb3)!important}
 body.theme-desktop .audio-clip.recording-live canvas{display:block}
@@ -182,15 +206,15 @@ body.theme-desktop .header-corner.desktop-sidebar-heading{box-sizing:border-box!
 body.theme-desktop .desktop-sidebar-heading .sidebar-heading-title{display:inline-flex!important;align-items:center!important;gap:7px!important;height:25px!important;margin:0!important;padding:0!important}
 body.theme-desktop .desktop-sidebar-heading .sidebar-heading-title strong{font:650 11px/1 "Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important;letter-spacing:1px!important;color:#d2dde8!important;margin:0!important;padding:0!important}
 body.theme-desktop .desktop-sidebar-heading .sidebar-heading-title #trackCountLabel{box-sizing:border-box!important;height:18px!important;min-width:19px!important;padding:0 5px!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:9px!important;background:#232a34!important;border:1px solid #344050!important;box-shadow:0 1px 2px #0004!important;font:600 10px/18px "Capzule Outfit",-apple-system,sans-serif!important;font-variant-numeric:tabular-nums!important;color:#9cb1c6!important}
-body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions{display:inline-flex!important;align-items:center!important;gap:5px!important;height:25px!important;margin:0!important;padding:0!important}
-.ruler-mode{position:relative!important;display:inline-flex!important;align-items:center!important;height:25px!important;padding:0!important;margin:0!important;background:none!important;border:none!important;box-shadow:none!important;outline:none!important}
+body.theme-desktop .desktop-sidebar-heading .sidebar-heading-actions{display:inline-flex!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;height:25px!important;min-width:0!important;flex:1 1 auto!important;margin:0!important;padding:0!important}
+.ruler-mode{position:relative!important;display:inline-flex!important;align-items:center!important;height:25px!important;min-width:0!important;padding:0!important;margin:0!important;background:none!important;border:none!important;box-shadow:none!important;outline:none!important}
 .ruler-mode:focus-within{outline:none!important}
 .ruler-mode-btn{box-sizing:border-box!important;height:25px!important;padding:0 8px 0 7px!important;margin:0!important;display:inline-flex!important;align-items:center!important;gap:5px!important;border-radius:6px!important;background:linear-gradient(180deg,#2b3340 0%,#212732 100%)!important;border:1px solid #141820!important;box-shadow:inset 0 1px 0 #ffffff14,0 1px 2px #0006!important;color:#dce5f0!important;font:500 10.5px/1 "Capzule Outfit",-apple-system,BlinkMacSystemFont,sans-serif!important;cursor:pointer!important;outline:none!important;transition:background-color .12s ease,border-color .12s ease,color .12s ease,box-shadow .12s ease!important}
 .ruler-mode-btn:hover,.ruler-mode.open .ruler-mode-btn{background:linear-gradient(180deg,#343e4e 0%,#29313e 100%)!important;border-color:#3a4759!important;color:#fff!important;box-shadow:inset 0 1px 0 #ffffff1e,0 1px 3px #0008!important}
 .ruler-mode-btn:focus,.ruler-mode-btn:focus-visible{outline:none!important}
 .ruler-mode-clock{width:12px!important;height:12px!important;flex-shrink:0!important;fill:none!important;stroke:#8ea2b7!important;stroke-width:1.4!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
 .ruler-mode-btn:hover .ruler-mode-clock,.ruler-mode.open .ruler-mode-clock{stroke:#b8cde2!important}
-.ruler-mode-label{white-space:nowrap!important;line-height:1!important;pointer-events:none!important}
+.ruler-mode-label{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;line-height:1!important;pointer-events:none!important}
 .ruler-mode-caret{width:6.5px!important;height:4px!important;flex-shrink:0!important;margin-left:1px!important;fill:none!important;stroke:#8ea2b7!important;stroke-width:1.3!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
 .ruler-mode select{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;opacity:0!important;pointer-events:none!important;border:none!important}
 .ruler-mode-menu{min-width:150px!important;padding:4px!important}
@@ -1270,8 +1294,26 @@ body.theme-desktop .desktop-transport :is(#desktopAudio, #btnOpenCoverBar, #btnO
 body.theme-desktop header.desktop-transport.nf1 .logo-mastering-tag { display: none !important; }
 /* 2 · el reloj deja el conmutador (tocar el reloj sigue alternando Básico/Avanzado) */
 body.theme-desktop header.desktop-transport.nf2 .clock-mode-toggle { display: none !important; }
-/* 3 · Interfaz solo con icono */
-body.theme-desktop header.desktop-transport.nf3 #desktopAudio > span { display: none !important; }
+/* 3 · Interfaz y Guardar solo con icono */
+body.theme-desktop header.desktop-transport.nf3 #desktopAudio > span,
+body.theme-desktop header.desktop-transport.nf3 #btnSaveRecording > span { display: none !important; }
+body.theme-desktop .desktop-transport #btnSaveRecording {
+  width: auto !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  gap: 6px;
+  border: 1px solid #526070;
+  border-radius: 5px;
+  background: #303945;
+  color: #d5e4c8;
+  font: 600 10px -apple-system, sans-serif;
+}
+body.theme-desktop .desktop-transport #btnSaveRecording span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+body.theme-desktop header.desktop-transport.nf3 #btnSaveRecording {
+  flex: 0 0 var(--transport-control-height) !important;
+  width: var(--transport-control-height) !important;
+  padding: 0 !important;
+}
 body.theme-desktop header.desktop-transport.nf3 #desktopAudio {
   flex: 0 0 var(--transport-control-height) !important;
   width: var(--transport-control-height) !important;
