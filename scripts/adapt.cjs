@@ -114,6 +114,9 @@ if(fs.existsSync(pedalsDir)){
 }
 for(const file of ['live-core.js','live.js','live.css'])copyToUi(file,ui);
 {const target=path.join(ui,'index.html');let page=fs.readFileSync(target,'utf8');page=page.replace('</head>','<link rel="stylesheet" href="live.css"></head>').replace('</body>','<script src="live-core.js"></script><script src="live.js"></script></body>');fs.writeFileSync(target,page);}
+// Archivo → Abrir recientes: va al final para envolver la importación ya ampliada por media.js.
+copyToUi('recent.js',ui);
+{const target=path.join(ui,'index.html');let page=fs.readFileSync(target,'utf8');page=page.replace('</body>','<script src="recent.js"></script></body>');fs.writeFileSync(target,page);}
 
 
 fs.copyFileSync(path.join(original,'desktop.css'),path.join(ui,'desktop.css'));

@@ -33,8 +33,11 @@ function mediaBytes(audio) {
   return new Uint8Array(audio);
 }
 
+// Archivos rearmados en la ventana (Archivo → Abrir recientes): conservan su ruta en el disco.
+const mediaKnownPaths = new WeakMap();
+
 function mediaPathOf(file) {
-  try { return window.capzuleMedia?.pathForFile(file) || ''; } catch { return ''; }
+  try { return mediaKnownPaths.get(file) || window.capzuleMedia?.pathForFile(file) || ''; } catch { return ''; }
 }
 
 // Lee la cabecera del video: tamaño del cuadro y duración. null si Chromium no sabe mostrarlo.

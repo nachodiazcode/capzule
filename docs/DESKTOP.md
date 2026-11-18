@@ -10,6 +10,8 @@ Aplicación instalada: `/Users/nachovinilo/Applications/Capzule Desktop.app`.
 
 La sesión abre directamente, sin cuentas, servidor Netlify o conexión de red. La sesión y el audio se guardan en IndexedDB del perfil privado de esta app, separado de Firefox. No borres el perfil de la aplicación para conservar las tomas. El guardado es automático; ⌘S fuerza el guardado local. Actualmente no hay un archivo de proyecto portátil ni sincronización con el sitio.
 
+Archivo → Abrir recientes muestra los últimos 10 audios, MIDI y videos abiertos desde el disco (Importar, ⌘I o arrastrados desde el Finder). Elegir uno lo vuelve a importar como el botón Importar: en la pista seleccionada y en el cursor. Si el archivo se movió o se borró, desaparece de la lista. «Borrar menú» la vacía. La lista se guarda en `recent-files.json` dentro del perfil de la app; los audios que genera la propia app (tomas grabadas, pistas separadas) no entran.
+
 ## Interfaz USB y escucha
 
 1. Audio → Interfaz y entradas… permite elegir el dispositivo por su nombre real. La UM2 no depende de un nombre fijo.
