@@ -278,14 +278,15 @@ const DrumUI=(()=>{
  function drawPattern(beatNow){
   const canvas=panel.querySelector('.dk-pattern');const ratio=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(!w)return;
   if(canvas.width!==Math.round(w*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
-  const pen=canvas.getContext('2d');pen.setTransform(ratio,0,0,ratio,0,0);pen.fillStyle='#0d0f12';pen.fillRect(0,0,w,h);
+  const light=document.body?.dataset?.studioTheme==='claro';
+  const pen=canvas.getContext('2d');pen.setTransform(ratio,0,0,ratio,0,0);pen.fillStyle=light?'#f4f7fb':'#0d0f12';pen.fillRect(0,0,w,h);
   const rows=DG.PIECES,left=92,rowH=(h-8)/rows.length,total=kitState.bars*4,x=b=>left+b/total*(w-left-8);
-  for(let b=0;b<=total;b++){pen.fillStyle=b%4===0?'#ffffff22':'#ffffff0a';pen.fillRect(Math.round(x(b)),4,1,h-8)}
+  for(let b=0;b<=total;b++){pen.fillStyle=light?(b%4===0?'#0f172a24':'#0f172a0c'):(b%4===0?'#ffffff22':'#ffffff0a');pen.fillRect(Math.round(x(b)),4,1,h-8)}
   pen.font='600 10px Capzule Ubuntu, sans-serif';pen.textBaseline='middle';
-  rows.forEach((p,i)=>{const y=4+i*rowH;pen.fillStyle=i%2?'#ffffff05':'#ffffff02';pen.fillRect(0,y,w,rowH);pen.fillStyle='#9aa4ae';pen.fillText(p.name,8,y+rowH/2)});
+  rows.forEach((p,i)=>{const y=4+i*rowH;pen.fillStyle=light?(i%2?'#0f172a07':'transparent'):(i%2?'#ffffff05':'#ffffff02');pen.fillRect(0,y,w,rowH);pen.fillStyle=light?'#334155':'#9aa4ae';pen.fillText(p.name,8,y+rowH/2)});
   for(const hit of hitsFor()){const i=rows.findIndex(p=>p.id===hit.piece),c=channelOf(hit.piece).color,y=4+i*rowH;pen.globalAlpha=0.35+hit.vel*0.65;pen.fillStyle=c;pen.fillRect(x(hit.beat),y+rowH*(1-hit.vel)*0.5+1,Math.max(3,(w-left)/total/6),Math.max(3,rowH*hit.vel-2))}
   pen.globalAlpha=1;
-  if(beatNow!=null){const px=x(beatNow%total);pen.fillStyle='#fff';pen.fillRect(px,0,1.5,h)}
+  if(beatNow!=null){const px=x(beatNow%total);pen.fillStyle=light?'#0f6cbd':'#fff';pen.fillRect(px,0,1.5,h)}
  }
  function stop(){if(!playing)return;clearInterval(playing.timer);const p=playing;playing=null;setTimeout(()=>p.bus.disconnect(),2500);panel.querySelector('.dk-play').textContent='▶ Escuchar';panel.querySelector('.dk-play').classList.remove('on');drawPattern(null)}
  async function play(){
@@ -460,6 +461,7 @@ const DrumUI=(()=>{
   },true);
   makeFloating(panel,panel.querySelector('.dk-top'),'capzule.drumPanel');
   new ResizeObserver(()=>drawPattern(playing?null:null)).observe(panel.querySelector('.dk-pattern'));
+  window.addEventListener('capzule:themechange',()=>{if(panel&&!panel.hidden&&!playing)drawPattern(null)});
   panel.querySelector('.dk-kitsel').onchange=async e=>{const was=!!playing;stop();kitState.kit=e.target.value;saveKit();renderMixer();await renderKitSelect();await ensureKit();if(was)play()};
   renderBrowser();renderMixer();renderKitSelect().then(ensureKit);
  }

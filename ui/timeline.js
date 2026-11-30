@@ -15,7 +15,7 @@ function rulerTime(seconds,step){
 }
 function rulerPalette(){
  const theme=document.body?.dataset?.studioTheme;
- if(theme==='claro')return {top:'#ffffff',bottom:'#f2f6fb',strip:'#e5f0f8',tick:'#4e6882',label:'#14304c',minor:'#93a8bc',beat:'#d3deea',line:'#c5d4e4',time:'#1c7a45',timeInk:'#0f5c32',timeMinor:'#b7d4c4',cycle:'#1a6cb5',cycleOff:'rgba(90,110,130,0.4)',cycleText:'#14304c'};
+ if(theme==='claro')return {top:'#ffffff',bottom:'#f1f5fa',strip:'#e6eef7',tick:'#3b5570',label:'#0f2742',minor:'#8da3ba',beat:'#cbd8e6',line:'#c5d3e2',time:'#0f766e',timeInk:'#0d5c56',timeMinor:'#a8cfc9',cycle:'#1565c0',cycleOff:'rgba(71,98,130,0.28)',cycleText:'#153454'};
  if(theme==='morado')return {top:'#3a2754',bottom:'#241833',strip:'#140c1e',tick:'#c7b0e4',label:'#f6edff',minor:'#6a5088',beat:'#4a3664',line:'#0e0914',time:'#d7b6ff',timeInk:'#f0e4ff',timeMinor:'#6d548c',cycle:'#c084fc',cycleOff:'rgba(176,140,220,0.35)',cycleText:'#e7d6ff'};
  if(theme==='protools')return {top:'#2c2c2c',bottom:'#161616',strip:'#0c0c0c',tick:'#8eb8dc',label:'#e7f3ff',minor:'#4a4a4a',beat:'#333',line:'#050505',time:'#6eb6ef',timeInk:'#d7ecff',timeMinor:'#3d5d78',cycle:'#3d8fd4',cycleOff:'rgba(120,160,190,0.35)',cycleText:'#d7ecff'};
  if(theme==='logic')return {top:'#3a3f47',bottom:'#2a2e34',strip:'#101318',tick:'#aeb8c4',label:'#f2f5f8',minor:'#5a636e',beat:'#3e4650',line:'#0c0e12',time:'#6fce96',timeInk:'#b6f0cc',timeMinor:'#3d5c4a',cycle:'#4aa3ff',cycleOff:'rgba(150,170,190,0.35)',cycleText:'#d5e4f5'};
